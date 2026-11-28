@@ -9,7 +9,10 @@ import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.time.LocalDate
 
-/** The daily check (REMINDERS §1): which reminders to send today, with the current data, once per day. */
+/**
+ * The check of each reminder at its own time (REMINDERS §1 and §6): which of [reminders] to send
+ * today, with the current data, each at most once per day.
+ */
 class ReminderCheck(
     private val reminderRepository: ReminderRepository,
     private val historyRepository: HistoryRepository,
@@ -17,13 +20,14 @@ class ReminderCheck(
     private val dailyLogRepository: DailyLogRepository,
     private val clock: Clock,
 ) {
-    suspend fun run(): Set<Reminder> {
+    suspend fun run(reminders: Set<Reminder>): Set<Reminder> {
         val today = LocalDate.now(clock)
         val settings = reminderRepository.settings.first()
-        if (settings.enabled.isEmpty() || !reminderRepository.markRun(today)) return emptySet()
+        val toCheck = reminders.intersect(settings.enabled).filter { reminderRepository.markRun(it, today) }.toSet()
+        if (toCheck.isEmpty()) return emptySet()
 
         return ReminderRules.due(
-            enabled = settings.enabled,
+            enabled = toCheck,
             records = historyRepository.records.first(),
             manualCycleLengthDays = setupRepository.manualCycleLengthDays.first(),
             loggedToday = today in dailyLogRepository.logs.first(),

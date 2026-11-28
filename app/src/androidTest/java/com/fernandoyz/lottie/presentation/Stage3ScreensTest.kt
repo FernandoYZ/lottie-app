@@ -1,14 +1,17 @@
 package com.fernandoyz.lottie.presentation
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.fernandoyz.lottie.R
@@ -255,10 +258,34 @@ class Stage3ScreensTest {
         }
 
         composeRule.onNodeWithText(text(R.string.reminders_title)).assertExists()
-        composeRule.onNodeWithText("09:00", substring = true).assertExists()
+        composeRule.onAllNodesWithText("09:00", substring = true).assertCountEquals(Reminder.entries.size)
         composeRule.onNodeWithText(text(R.string.reminders_permission_denied)).assertExists()
-        composeRule.onNodeWithText(text(R.string.reminders_daily_log)).performClick()
+        composeRule.onNodeWithText(text(R.string.reminders_pill)).assertExists()
+        // Tapping the row opens its detail (REMINDERS §6.1); its switch sends the toggle.
+        composeRule.onNodeWithText(text(R.string.reminders_daily_log)).performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.reminders_enabled)).performClick()
         assertEquals(Reminder.DailyLog to true, toggled)
+    }
+
+    @Test
+    fun settingsReminderDetailSendsTheEditedTextWhenClosing() {
+        var edited: Pair<Reminder, String>? = null
+        composeRule.setContent {
+            LottieTheme {
+                SettingsScreen(
+                    uiState = SettingsUiState(isLoading = false),
+                    onCycleLengthChanged = {},
+                    onSave = {},
+                    onReminderTextChanged = { reminder, text -> edited = reminder to text },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(text(R.string.reminders_pill)).performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.reminders_text)).performTextInput("a".repeat(120))
+        composeRule.onNodeWithText("100/100").assertExists()
+        composeRule.onNodeWithText(text(R.string.action_close)).performClick()
+        assertEquals(Reminder.Pill to "a".repeat(100), edited)
     }
 
     @Test

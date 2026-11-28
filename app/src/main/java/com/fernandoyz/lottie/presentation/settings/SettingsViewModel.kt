@@ -38,7 +38,7 @@ data class SettingsUiState(
     val isSaving: Boolean = false,
     val isSaved: Boolean = false,
     val saveFailed: Boolean = false,
-    /** Reminder switches and time (REMINDERS §2). */
+    /** Each reminder's switch, time and text (REMINDERS §6). */
     val reminders: ReminderSettings = ReminderSettings(),
     val reminderSaveFailed: Boolean = false,
     val notificationPermissionDenied: Boolean = false,
@@ -156,7 +156,10 @@ class SettingsViewModel(
         saveReminders { reminderRepository.setEnabled(reminder, enabled) }
     }
 
-    fun onReminderTimeChanged(time: LocalTime) = saveReminders { reminderRepository.setTime(time) }
+    fun onReminderTimeChanged(reminder: Reminder, time: LocalTime) = saveReminders { reminderRepository.setTime(reminder, time) }
+
+    /** At most 100 characters; empty goes back to the original text (REMINDERS §6.1). */
+    fun onReminderTextChanged(reminder: Reminder, text: String) = saveReminders { reminderRepository.setText(reminder, text) }
 
     /** The switch stays off and the reason is shown (REMINDERS §2). */
     fun onNotificationPermissionDenied() {

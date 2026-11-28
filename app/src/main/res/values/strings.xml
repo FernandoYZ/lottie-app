@@ -313,8 +313,19 @@
     <string name="reminders_period_soon">Menstruación próxima</string>
     <string name="reminders_fertile_window">Ventana fértil</string>
     <string name="reminders_daily_log">Registro diario</string>
+    <string name="reminder_period_start">Tu menstruación empezaría hoy.</string>
+    <string name="reminder_period_end">Hoy es el último día marcado de tu menstruación. Si sigue, edítala en el calendario.</string>
+    <string name="reminder_pill">Es hora de tu pastilla.</string>
+    <string name="reminders_period_start">Inicio de la menstruación</string>
+    <string name="reminders_period_end">Fin de la menstruación</string>
+    <string name="reminders_pill">Pastilla</string>
+    <string name="reminders_open_detail">ver hora y texto</string>
+    <string name="reminders_enabled">Activado</string>
+    <string name="reminders_text">Texto</string>
+    <string name="reminders_text_counter">%1$d/%2$d</string>
+    <string name="reminders_text_hint">Si lo dejas vacío, se usa el texto original.</string>
     <string name="reminders_time">Hora</string>
-    <string name="reminders_time_dialog_title">Hora de los recordatorios</string>
+    <string name="reminders_time_dialog_title">Hora del recordatorio</string>
     <string name="reminders_permission_denied">Lottie no tiene permiso para enviar notificaciones. Puedes activarlo en los ajustes del teléfono.</string>
     <!-- Privacy (SECURITY §1) -->
     <string name="privacy_title">Privacidad</string>

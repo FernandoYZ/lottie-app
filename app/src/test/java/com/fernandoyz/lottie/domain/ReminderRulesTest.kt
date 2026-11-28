@@ -13,6 +13,7 @@ class ReminderRulesTest {
     // 01/06 - 04/06 with a 28 day cycle: next start 29/06, fertile window 10/06 - 15/06.
     private val record = MenstruationRecord(1, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 4))
     private val all = Reminder.entries.toSet()
+    private val periodSoon = setOf(Reminder.PeriodSoon)
 
     private fun due(
         today: LocalDate,
@@ -23,9 +24,9 @@ class ReminderRulesTest {
 
     @Test
     fun `period reminder is due two days before the estimated start`() {
-        assertEquals(setOf(Reminder.PeriodSoon), due(LocalDate.of(2026, 6, 27)))
-        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 26)))
-        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 28)))
+        assertEquals(setOf(Reminder.PeriodSoon), due(LocalDate.of(2026, 6, 27), enabled = periodSoon))
+        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 26), enabled = periodSoon))
+        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 28), enabled = periodSoon))
     }
 
     @Test
@@ -33,25 +34,68 @@ class ReminderRulesTest {
         // A long ongoing menstruation reaching two days before the estimated start.
         val ongoing = MenstruationRecord(1, LocalDate.of(2026, 6, 1), null)
 
-        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 27), records = listOf(ongoing)))
+        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 27), records = listOf(ongoing), enabled = periodSoon))
     }
 
     @Test
     fun `fertile window reminder is due only on its first day`() {
-        assertEquals(setOf(Reminder.FertileWindow), due(LocalDate.of(2026, 6, 10)))
-        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 9)))
-        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 11)))
+        val fertile = setOf(Reminder.FertileWindow)
+        assertEquals(fertile, due(LocalDate.of(2026, 6, 10), enabled = fertile))
+        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 9), enabled = fertile))
+        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 11), enabled = fertile))
     }
 
     @Test
     fun `daily log reminder is due only when today has no log`() {
-        assertEquals(setOf(Reminder.DailyLog), due(LocalDate.of(2026, 6, 20), loggedToday = false))
-        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 20), loggedToday = true))
+        val dailyLog = setOf(Reminder.DailyLog)
+        assertEquals(dailyLog, due(LocalDate.of(2026, 6, 20), loggedToday = false, enabled = dailyLog))
+        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 20), loggedToday = true, enabled = dailyLog))
     }
 
     @Test
-    fun `without records only the daily log reminder can be due`() {
-        assertEquals(setOf(Reminder.DailyLog), due(LocalDate.of(2026, 6, 20), records = emptyList(), loggedToday = false))
+    fun `without records only the daily log and pill reminders can be due`() {
+        assertEquals(
+            setOf(Reminder.DailyLog, Reminder.Pill),
+            due(LocalDate.of(2026, 6, 20), records = emptyList(), loggedToday = false),
+        )
+    }
+
+    @Test
+    fun `period start reminder is due on the estimated start day`() {
+        assertEquals(setOf(Reminder.PeriodStart, Reminder.Pill), due(LocalDate.of(2026, 6, 29)))
+        assertEquals(setOf(Reminder.Pill), due(LocalDate.of(2026, 6, 28)))
+        assertEquals(setOf(Reminder.Pill), due(LocalDate.of(2026, 6, 30)))
+    }
+
+    @Test
+    fun `period start reminder is not due during a menstruation in progress`() {
+        // A long ongoing menstruation reaching the estimated start.
+        val ongoing = MenstruationRecord(1, LocalDate.of(2026, 6, 1), null)
+
+        assertEquals(setOf(Reminder.Pill), due(LocalDate.of(2026, 6, 29), records = listOf(ongoing)))
+    }
+
+    @Test
+    fun `period end reminder is due on the last marked day`() {
+        val ongoing = MenstruationRecord(1, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 4))
+
+        assertEquals(setOf(Reminder.PeriodEnd, Reminder.Pill), due(LocalDate.of(2026, 6, 4), records = listOf(ongoing)))
+        assertEquals(setOf(Reminder.Pill), due(LocalDate.of(2026, 6, 3), records = listOf(ongoing)))
+        assertEquals(setOf(Reminder.Pill), due(LocalDate.of(2026, 6, 5), records = listOf(ongoing)))
+    }
+
+    @Test
+    fun `period end reminder is not due for a menstruation without a marked end`() {
+        val noEnd = MenstruationRecord(1, LocalDate.of(2026, 6, 1), null)
+
+        assertEquals(setOf(Reminder.Pill), due(LocalDate.of(2026, 6, 4), records = listOf(noEnd)))
+    }
+
+    @Test
+    fun `pill reminder is due every day`() {
+        listOf(LocalDate.of(2026, 6, 2), LocalDate.of(2026, 6, 20), LocalDate.of(2026, 7, 15)).forEach { day ->
+            assertEquals(setOf(Reminder.Pill), due(day, enabled = setOf(Reminder.Pill)))
+        }
     }
 
     @Test

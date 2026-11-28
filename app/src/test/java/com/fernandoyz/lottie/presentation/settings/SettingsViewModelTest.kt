@@ -170,7 +170,10 @@ class SettingsViewModelTest {
     fun `reminders start off at 09_00`() = runTest {
         completeSetup()
 
-        assertEquals(ReminderSettings(emptySet(), LocalTime.of(9, 0)), viewModel().uiState.value.reminders)
+        val settings = viewModel().uiState.value.reminders
+        assertEquals(ReminderSettings(), settings)
+        assertEquals(emptySet<Reminder>(), settings.enabled)
+        Reminder.entries.forEach { assertEquals(LocalTime.of(9, 0), settings.timeOf(it)) }
     }
 
     @Test
@@ -178,25 +181,40 @@ class SettingsViewModelTest {
         completeSetup()
         val vm = viewModel()
 
-        vm.onReminderToggled(Reminder.DailyLog, true)
+        vm.onReminderToggled(Reminder.Pill, true)
 
-        val expected = ReminderSettings(setOf(Reminder.DailyLog), LocalTime.of(9, 0))
+        val expected = ReminderSettings(enabled = setOf(Reminder.Pill))
         assertEquals(expected, reminders.settings.first())
         assertEquals(expected, vm.uiState.value.reminders)
         assertEquals(listOf(expected), scheduled)
     }
 
     @Test
-    fun `changing the time saves it and reschedules the check`() = runTest {
+    fun `changing a reminder time saves only that one and reschedules the check`() = runTest {
         completeSetup()
         reminders.setEnabled(Reminder.PeriodSoon, true)
         val vm = viewModel()
 
-        vm.onReminderTimeChanged(LocalTime.of(20, 15))
+        vm.onReminderTimeChanged(Reminder.PeriodSoon, LocalTime.of(20, 15))
 
-        val expected = ReminderSettings(setOf(Reminder.PeriodSoon), LocalTime.of(20, 15))
-        assertEquals(expected, reminders.settings.first())
-        assertEquals(listOf(expected), scheduled)
+        val saved = reminders.settings.first()
+        assertEquals(LocalTime.of(20, 15), saved.timeOf(Reminder.PeriodSoon))
+        assertEquals(LocalTime.of(9, 0), saved.timeOf(Reminder.DailyLog))
+        assertEquals(setOf(Reminder.PeriodSoon), saved.enabled)
+        assertEquals(listOf(saved), scheduled)
+    }
+
+    @Test
+    fun `changing a reminder text saves it and an empty text goes back to the original`() = runTest {
+        completeSetup()
+        val vm = viewModel()
+
+        vm.onReminderTextChanged(Reminder.Pill, "Pastilla de la noche")
+        assertEquals("Pastilla de la noche", reminders.settings.first().textOf(Reminder.Pill))
+        assertEquals("Pastilla de la noche", vm.uiState.value.reminders.textOf(Reminder.Pill))
+
+        vm.onReminderTextChanged(Reminder.Pill, "")
+        assertEquals(null, reminders.settings.first().textOf(Reminder.Pill))
     }
 
     @Test

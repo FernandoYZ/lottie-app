@@ -7,6 +7,7 @@ import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +56,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.security.DeviceAuthenticator
 import com.fernandoyz.lottie.domain.Reminder
+import com.fernandoyz.lottie.domain.ReminderSettings
+import com.fernandoyz.lottie.reminders.ReminderNotifier
 import com.fernandoyz.lottie.presentation.common.CycleLengthField
 import com.fernandoyz.lottie.ui.theme.LottieTheme
 import java.time.LocalTime
@@ -94,6 +98,7 @@ fun SettingsRoute(
             }
         },
         onReminderTimeChanged = viewModel::onReminderTimeChanged,
+        onReminderTextChanged = viewModel::onReminderTextChanged,
         // Turning the lock on needs the phone lock first; turning it off does not (SECURITY §1).
         onAppLockToggled = { enabled ->
             when {
@@ -116,7 +121,8 @@ fun SettingsScreen(
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
     onReminderToggled: (Reminder, Boolean) -> Unit = { _, _ -> },
-    onReminderTimeChanged: (LocalTime) -> Unit = {},
+    onReminderTimeChanged: (Reminder, LocalTime) -> Unit = { _, _ -> },
+    onReminderTextChanged: (Reminder, String) -> Unit = { _, _ -> },
     onAppLockToggled: (Boolean) -> Unit = {},
     onEraseRequested: () -> Unit = {},
     onEraseConfirmed: () -> Unit = {},
@@ -178,7 +184,7 @@ fun SettingsScreen(
         }
 
         HorizontalDivider()
-        RemindersSection(uiState, onReminderToggled, onReminderTimeChanged)
+        RemindersSection(uiState, onReminderToggled, onReminderTimeChanged, onReminderTextChanged)
         HorizontalDivider()
         PrivacySection(uiState, onAppLockToggled, onEraseRequested)
     }
@@ -226,16 +232,27 @@ private fun PrivacySection(uiState: SettingsUiState, onAppLockToggled: (Boolean)
     }
 }
 
-/** One switch per reminder and one time for all (REMINDERS §2). */
+/** Order of the rows in Settings: the cycle reminders first, the daily ones last. */
+private val reminderRows = listOf(
+    Reminder.PeriodSoon,
+    Reminder.PeriodStart,
+    Reminder.PeriodEnd,
+    Reminder.FertileWindow,
+    Reminder.DailyLog,
+    Reminder.Pill,
+)
+
+/** One row with its switch per reminder; tapping the row opens its detail (REMINDERS §6.1). */
 @Composable
 private fun RemindersSection(
     uiState: SettingsUiState,
     onReminderToggled: (Reminder, Boolean) -> Unit,
-    onReminderTimeChanged: (LocalTime) -> Unit,
+    onReminderTimeChanged: (Reminder, LocalTime) -> Unit,
+    onReminderTextChanged: (Reminder, String) -> Unit,
 ) {
-    var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    var detail by rememberSaveable { mutableStateOf<String?>(null) }
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    val time = uiState.reminders.time
+    val timeFormat = DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a")
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -243,23 +260,24 @@ private fun RemindersSection(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() },
         )
-        Reminder.entries.forEach { reminder ->
+        reminderRows.forEach { reminder ->
             val checked = reminder in uiState.reminders.enabled
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .toggleable(value = checked, role = Role.Switch, onValueChange = { onReminderToggled(reminder, it) })
+                    .clickable(onClickLabel = stringResource(R.string.reminders_open_detail)) { detail = reminder.name }
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(reminder.labelRes()), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(checked = checked, onCheckedChange = null)
-            }
-        }
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.reminders_time), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            TextButton(onClick = { showTimePicker = true }) {
-                Text(time.format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a")))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(reminder.labelRes()), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = uiState.reminders.timeOf(reminder).format(timeFormat),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = checked, onCheckedChange = { onReminderToggled(reminder, it) })
             }
         }
 
@@ -267,13 +285,81 @@ private fun RemindersSection(
         if (uiState.reminderSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
     }
 
+    Reminder.entries.firstOrNull { it.name == detail }?.let { reminder ->
+        ReminderDetailDialog(
+            reminder = reminder,
+            uiState = uiState,
+            is24Hour = is24Hour,
+            timeFormat = timeFormat,
+            onToggled = { onReminderToggled(reminder, it) },
+            onTimeChanged = { onReminderTimeChanged(reminder, it) },
+            onClose = { text ->
+                detail = null
+                if (ReminderSettings.cleanText(text) != uiState.reminders.textOf(reminder)) onReminderTextChanged(reminder, text)
+            },
+        )
+    }
+}
+
+/** Switch, time and text of one reminder. The switch and time apply at once; the text when closing. */
+@Composable
+private fun ReminderDetailDialog(
+    reminder: Reminder,
+    uiState: SettingsUiState,
+    is24Hour: Boolean,
+    timeFormat: DateTimeFormatter,
+    onToggled: (Boolean) -> Unit,
+    onTimeChanged: (LocalTime) -> Unit,
+    onClose: (String) -> Unit,
+) {
+    var text by rememberSaveable(reminder) { mutableStateOf(uiState.reminders.textOf(reminder).orEmpty()) }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    val checked = reminder in uiState.reminders.enabled
+    val time = uiState.reminders.timeOf(reminder)
+
+    AlertDialog(
+        onDismissRequest = { onClose(text) },
+        title = { Text(stringResource(reminder.labelRes())) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = checked, role = Role.Switch, onValueChange = onToggled)
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.reminders_enabled), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(checked = checked, onCheckedChange = null)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.reminders_time), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { showTimePicker = true }) { Text(time.format(timeFormat)) }
+                }
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(ReminderSettings.MAX_TEXT_LENGTH) },
+                    label = { Text(stringResource(R.string.reminders_text)) },
+                    placeholder = { Text(stringResource(ReminderNotifier.originalTextRes(reminder))) },
+                    supportingText = {
+                        Text(stringResource(R.string.reminders_text_counter, text.length, ReminderSettings.MAX_TEXT_LENGTH))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.reminders_text_hint), style = MaterialTheme.typography.bodySmall)
+                if (uiState.notificationPermissionDenied) ErrorText(stringResource(R.string.reminders_permission_denied))
+            }
+        },
+        confirmButton = { TextButton(onClick = { onClose(text) }) { Text(stringResource(R.string.action_close)) } },
+    )
+
     if (showTimePicker) {
         ReminderTimeDialog(
             initial = time,
             is24Hour = is24Hour,
             onConfirm = {
                 showTimePicker = false
-                onReminderTimeChanged(it)
+                onTimeChanged(it)
             },
             onDismiss = { showTimePicker = false },
         )
@@ -309,6 +395,9 @@ private fun Reminder.labelRes(): Int = when (this) {
     Reminder.PeriodSoon -> R.string.reminders_period_soon
     Reminder.FertileWindow -> R.string.reminders_fertile_window
     Reminder.DailyLog -> R.string.reminders_daily_log
+    Reminder.PeriodStart -> R.string.reminders_period_start
+    Reminder.PeriodEnd -> R.string.reminders_period_end
+    Reminder.Pill -> R.string.reminders_pill
 }
 
 @Preview(showBackground = true)

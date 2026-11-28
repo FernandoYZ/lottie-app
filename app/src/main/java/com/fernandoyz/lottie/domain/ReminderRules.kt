@@ -5,22 +5,38 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
-/** Stored by name in the settings: never rename the entries. */
-enum class Reminder { PeriodSoon, FertileWindow, DailyLog }
+/**
+ * Stored by name in the settings and used as notification ids by position: never rename or
+ * reorder the entries, only append.
+ */
+enum class Reminder { PeriodSoon, FertileWindow, DailyLog, PeriodStart, PeriodEnd, Pill }
 
-/** All reminders start off at 09:00 (REMINDERS §2). */
+/**
+ * Each reminder has its own switch, time and optional text (REMINDERS §6). All start off at
+ * 09:00 with the original text. [times] always holds every reminder.
+ */
 data class ReminderSettings(
     val enabled: Set<Reminder> = emptySet(),
-    val time: LocalTime = DEFAULT_TIME,
+    val times: Map<Reminder, LocalTime> = Reminder.entries.associateWith { DEFAULT_TIME },
+    /** Custom texts; a missing entry means the original text. */
+    val texts: Map<Reminder, String> = emptyMap(),
 ) {
+    fun timeOf(reminder: Reminder): LocalTime = times[reminder] ?: DEFAULT_TIME
+
+    fun textOf(reminder: Reminder): String? = texts[reminder]
+
     companion object {
         val DEFAULT_TIME: LocalTime = LocalTime.of(9, 0)
+        const val MAX_TEXT_LENGTH = 100
+
+        /** Trimmed and cut to [MAX_TEXT_LENGTH]; null when blank, which means the original text (REMINDERS §6.1). */
+        fun cleanText(text: String): String? = text.trim().take(MAX_TEXT_LENGTH).trim().ifEmpty { null }
     }
 }
 
 /**
- * When each reminder is sent (REMINDERS §1, approved 2026-11-21). Uses the same estimate as Home
- * and Calendar; adds no rule of its own beyond the 2 days of notice.
+ * When each reminder is sent (REMINDERS §1 and §6, approved 2026-11-21 and 2026-11-28). Uses the
+ * same estimate as Home and Calendar; adds no rule of its own beyond the 2 days of notice.
  */
 object ReminderRules {
 
@@ -37,13 +53,19 @@ object ReminderRules {
         today: LocalDate,
     ): Set<Reminder> {
         val estimate = PeriodEstimation.estimate(records, manualCycleLengthDays, today)
-        val ongoing = records.any { !today.isBefore(it.startDate) && !today.isAfter(it.shownEnd(today)) }
+        val ongoing = records.filter { !today.isBefore(it.startDate) && !today.isAfter(it.shownEnd(today)) }
         fun fertile(date: LocalDate) = CyclePhases.dayInfo(date, records, estimate, today)?.inFertileWindow == true
 
         return buildSet {
-            if (estimate != null && !ongoing && estimate.start == today.plusDays(PERIOD_DAYS_BEFORE)) add(Reminder.PeriodSoon)
+            if (estimate != null && ongoing.isEmpty()) {
+                if (estimate.start == today.plusDays(PERIOD_DAYS_BEFORE)) add(Reminder.PeriodSoon)
+                if (estimate.start == today) add(Reminder.PeriodStart)
+            }
             if (fertile(today) && !fertile(today.minusDays(1))) add(Reminder.FertileWindow)
             if (!loggedToday) add(Reminder.DailyLog)
+            // Only a marked end is a "last marked day"; without one there is nothing to announce.
+            if (ongoing.any { it.endDate == today }) add(Reminder.PeriodEnd)
+            add(Reminder.Pill)
         }.intersect(enabled)
     }
 
