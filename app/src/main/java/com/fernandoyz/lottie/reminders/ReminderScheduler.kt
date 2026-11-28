@@ -35,7 +35,10 @@ class ReminderScheduler(private val context: Context, private val clock: Clock) 
     /** Schedules every enabled reminder and cancels the others. */
     fun schedule(settings: ReminderSettings, mode: Mode) {
         // The single daily check of the previous version; each reminder has its own work now.
-        WorkManager.getInstance(context).cancelUniqueWork(LEGACY_WORK_NAME)
+        // Not on app start: WorkManager may have started the process to run that very work, and
+        // cancelling it would lose today's reminders. It hands over by itself when it runs, and the
+        // per-reminder last run keeps the new works from repeating what it sent.
+        if (mode != Mode.KeepPending) WorkManager.getInstance(context).cancelUniqueWork(LEGACY_WORK_NAME)
         Reminder.entries.forEach { schedule(it, settings, mode) }
     }
 
