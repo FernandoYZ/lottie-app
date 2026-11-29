@@ -15,6 +15,7 @@ import com.fernandoyz.lottie.domain.LogLayout
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.MenstrualFlow
 import com.fernandoyz.lottie.domain.model.Mood
+import com.fernandoyz.lottie.domain.model.Symptom
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -203,5 +204,20 @@ class DailyLogViewModelTest {
         assertTrue(vm.uiState.value.layoutSaveFailed)
         assertEquals(LogLayout.DEFAULT.hide(LogCategory.Water), vm.uiState.value.categoryDraft)
         assertEquals(LogLayout.DEFAULT, vm.uiState.value.layout)
+    }
+
+    @Test
+    fun `the quick row suggests what was logged lately`() = runTest {
+        repository.save(DailyLog(today.minusDays(1), symptoms = setOf(Symptom.Cramps)))
+
+        val state = viewModel().uiState.value
+
+        assertEquals(listOf<Any>(Symptom.Cramps), state.quickOptions)
+        assertFalse(state.quickByPhase)
+    }
+
+    @Test
+    fun `without history there is no quick row`() = runTest {
+        assertEquals(emptyList<Any>(), viewModel().uiState.value.quickOptions)
     }
 }

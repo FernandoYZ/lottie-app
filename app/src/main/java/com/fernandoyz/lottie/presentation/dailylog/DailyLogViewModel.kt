@@ -7,7 +7,11 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
 import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
+import com.fernandoyz.lottie.domain.LogCategory
 import com.fernandoyz.lottie.domain.LogLayout
+import com.fernandoyz.lottie.domain.QuickLog
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
 import com.fernandoyz.lottie.domain.CyclePhases
@@ -44,6 +48,9 @@ data class DailyLogUiState(
     val categoryDraft: LogLayout? = null,
     val confirmReset: Boolean = false,
     val layoutSaveFailed: Boolean = false,
+    /** "Lo que más registras" (DAILY_LOG §10.2); empty hides the row. */
+    val quickOptions: List<Any> = emptyList(),
+    val quickByPhase: Boolean = false,
 ) {
     /** Future days cannot be logged (DAILY_LOG §3). */
     val canGoNext: Boolean = date.isBefore(today)
@@ -93,8 +100,30 @@ class DailyLogViewModel(
                 // Every card stays visible: the log still works with the default layout.
             }
         }
+        viewModelScope.launch {
+            try {
+                // Recalculated from the stored logs: nothing new is saved (DAILY_LOG §10.3).
+                val inputs = _uiState.map { QuickInputs(it.date, it.records, it.estimate, it.layout.visible) }.distinctUntilChanged()
+                combine(repository.logs, inputs) { logs, input ->
+                    QuickLog.suggest(input.date, logs, input.records, input.estimate, input.visible, today)
+                }.distinctUntilChanged().collect { quick ->
+                    _uiState.update { it.copy(quickOptions = quick.options, quickByPhase = quick.byPhase) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The quick row is optional: the log still works without it. Never log personal data.
+            }
+        }
         load(_uiState.value.date)
     }
+
+    private data class QuickInputs(
+        val date: LocalDate,
+        val records: List<MenstruationRecord>,
+        val estimate: PeriodEstimate?,
+        val visible: List<LogCategory>,
+    )
 
     fun onEditCategories() = _uiState.update { it.copy(categoryDraft = it.layout, layoutSaveFailed = false) }
 

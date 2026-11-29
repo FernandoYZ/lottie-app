@@ -17,6 +17,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +51,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.DailyLogEditing
 import com.fernandoyz.lottie.domain.LogCategory
+import com.fernandoyz.lottie.domain.LogOptions
+import com.fernandoyz.lottie.domain.LogSearch
 import com.fernandoyz.lottie.domain.ParsedValue
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.Digestion
@@ -105,6 +110,8 @@ fun DailyLogScreen(
     modifier: Modifier = Modifier,
     onEditCategories: () -> Unit = {},
 ) {
+    // Kept across days so the same search can be repeated on the next day (DAILY_LOG §10.1).
+    var query by rememberSaveable { mutableStateOf("") }
     Column(modifier = modifier.fillMaxSize()) {
         IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.daily_log_back))
@@ -124,7 +131,7 @@ fun DailyLogScreen(
                 Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
             }
             // key: a new day starts with its own note text.
-            else -> key(uiState.date) { Categories(uiState, onEdit, onEditCategories) }
+            else -> key(uiState.date) { Categories(uiState, query, { query = it }, onEdit, onEditCategories) }
         }
     }
 }
@@ -166,7 +173,13 @@ private fun DayHeader(uiState: DailyLogUiState, onPreviousDay: () -> Unit, onNex
 }
 
 @Composable
-private fun Categories(uiState: DailyLogUiState, onEdit: ((DailyLog) -> DailyLog) -> Unit, onEditCategories: () -> Unit) {
+private fun Categories(
+    uiState: DailyLogUiState,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onEdit: ((DailyLog) -> DailyLog) -> Unit,
+    onEditCategories: () -> Unit,
+) {
     val log = uiState.log
     Column(
         modifier = Modifier
@@ -178,6 +191,15 @@ private fun Categories(uiState: DailyLogUiState, onEdit: ((DailyLog) -> DailyLog
         if (uiState.writeFailed) {
             Text(stringResource(R.string.daily_log_write_error), color = MaterialTheme.colorScheme.error)
         }
+        SearchField(query, onQueryChange)
+
+        if (query.isNotBlank()) {
+            // The results replace the cards while there is text (DAILY_LOG §10.1).
+            SearchResults(query, uiState.layout.visible, log, onEdit)
+            return@Column
+        }
+
+        if (uiState.quickOptions.isNotEmpty()) QuickRow(uiState.quickOptions, uiState.quickByPhase, log, onEdit)
 
         // Only the visible cards, in the chosen order (DAILY_LOG §9.5).
         uiState.layout.visible.forEach { category -> key(category) { CategoryContent(category, log, onEdit) } }
@@ -185,6 +207,75 @@ private fun Categories(uiState: DailyLogUiState, onEdit: ((DailyLog) -> DailyLog
         OutlinedButton(onClick = onEditCategories, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.log_categories_title))
         }
+    }
+}
+
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = { Text(stringResource(R.string.log_search_hint)) },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = if (query.isEmpty()) {
+            null
+        } else {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.log_search_clear))
+                }
+            }
+        },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/**
+ * Matching cards in the chosen order. A card whose name matches is shown whole, the cards without
+ * chips included; otherwise only its matching chips, which save like on the card.
+ */
+@Composable
+private fun SearchResults(query: String, visible: List<LogCategory>, log: DailyLog, onEdit: ((DailyLog) -> DailyLog) -> Unit) {
+    val titles = LogCategory.entries.associateWith { stringResource(it.titleRes()) }
+    val labels = LogCategory.entries.flatMap(LogOptions::of).associateWith { stringResource(optionLabelRes(it)) }
+    val groups = LogSearch.search(query, visible, title = titles::getValue, label = labels::getValue)
+    if (groups.isEmpty()) {
+        Text(
+            text = stringResource(R.string.log_search_no_results, query.trim()),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    groups.forEach { group ->
+        key(group.category) {
+            if (group.wholeCategory) {
+                CategoryContent(group.category, log, onEdit)
+            } else {
+                CategoryCard(group.category.titleRes()) { OptionChips(group.options, log, onEdit) }
+            }
+        }
+    }
+}
+
+/** "Lo que más registras" (DAILY_LOG §10.2): one tap marks or clears the option for this day. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuickRow(options: List<Any>, byPhase: Boolean, log: DailyLog, onEdit: ((DailyLog) -> DailyLog) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(if (byPhase) R.string.log_quick_title_phase else R.string.log_quick_title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { OptionChips(options, log, onEdit) }
+    }
+}
+
+@Composable
+private fun OptionChips(options: List<Any>, log: DailyLog, onEdit: ((DailyLog) -> DailyLog) -> Unit) {
+    options.forEach { option ->
+        OptionChip(optionLabelRes(option), LogOptions.isMarked(log, option)) { onEdit { LogOptions.toggle(it, option) } }
     }
 }
 
