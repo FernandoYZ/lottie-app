@@ -76,13 +76,19 @@ fun HistoryScreen(uiState: HistoryUiState, onRetry: () -> Unit, modifier: Modifi
             if (uiState.records.isEmpty()) {
                 item { Text(stringResource(R.string.history_empty)) }
             } else {
-                item { Summary(uiState.averageCycleLengthDays, uiState.averagePeriodLengthDays) }
+                item { Summary(uiState.averageCycleLengthDays, uiState.averagePeriodLengthDays, uiState.allCyclesExcluded) }
                 val longest = maxOf(
                     uiState.cycles.maxOf { it.lengthDays ?: it.dayOfCycle ?: 1 },
                     uiState.averageCycleLengthDays ?: 1,
                 )
                 items(uiState.cycles, key = { it.start.toEpochDay() }) { cycle ->
-                    CycleRow(cycle = cycle, longestDays = longest, meanDays = uiState.averageCycleLengthDays, onClick = { onOpenCycle(cycle.start) })
+                    CycleRow(
+                        cycle = cycle,
+                        longestDays = longest,
+                        meanDays = uiState.averageCycleLengthDays,
+                        excluded = cycle.start in uiState.excludedStarts,
+                        onClick = { onOpenCycle(cycle.start) },
+                    )
                     HorizontalDivider()
                 }
             }
@@ -91,16 +97,16 @@ fun HistoryScreen(uiState: HistoryUiState, onRetry: () -> Unit, modifier: Modifi
 }
 
 @Composable
-private fun Summary(averageCycle: Int?, averagePeriod: Int?) {
+private fun Summary(averageCycle: Int?, averagePeriod: Int?, allExcluded: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = averageCycle?.let { pluralStringResource(R.plurals.stats_average_cycle, it, it) }
-                ?: stringResource(R.string.stats_average_cycle_missing),
+                ?: stringResource(if (allExcluded) R.string.stats_average_cycle_all_excluded else R.string.stats_average_cycle_missing),
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
             text = averagePeriod?.let { pluralStringResource(R.plurals.stats_average_period, it, it) }
-                ?: stringResource(R.string.stats_average_period_missing),
+                ?: stringResource(if (allExcluded) R.string.stats_average_period_all_excluded else R.string.stats_average_period_missing),
             style = MaterialTheme.typography.titleMedium,
         )
     }
@@ -108,7 +114,7 @@ private fun Summary(averageCycle: Int?, averagePeriod: Int?) {
 
 /** One cycle with its dates, menstruation and a bar to compare lengths (STATISTICS §3). */
 @Composable
-private fun CycleRow(cycle: CycleSummary, longestDays: Int, meanDays: Int?, onClick: () -> Unit) {
+private fun CycleRow(cycle: CycleSummary, longestDays: Int, meanDays: Int?, excluded: Boolean, onClick: () -> Unit) {
     val start = formatShortDate(cycle.start)
     Column(
         modifier = Modifier
@@ -136,6 +142,14 @@ private fun CycleRow(cycle: CycleSummary, longestDays: Int, meanDays: Int?, onCl
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Excluding deletes nothing: the cycle stays listed (PREDICTIONS §5.2).
+        if (excluded) {
+            Text(
+                text = stringResource(R.string.stats_excluded),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         CycleBar(
             cycleDays = cycle.lengthDays ?: cycle.dayOfCycle ?: 1,
             // While the menstruation is in progress, only the days already lived are coloured.

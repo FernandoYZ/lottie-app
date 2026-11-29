@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,6 +72,7 @@ fun CycleSummaryRoute(viewModel: HistoryViewModel, initialStart: LocalDate, onBa
         range = SummaryRange.entries[tab],
         onCycleChanged = { start = it.toEpochDay() },
         onRangeChanged = { tab = it.ordinal },
+        onExcludedChanged = { excluded -> viewModel.onCycleExcludedChanged(LocalDate.ofEpochDay(start), excluded) },
         onBack = onBack,
         modifier = modifier,
     )
@@ -83,6 +87,7 @@ fun CycleSummaryScreen(
     onRangeChanged: (SummaryRange) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onExcludedChanged: (Boolean) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
@@ -115,6 +120,8 @@ fun CycleSummaryScreen(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
         )
+        // The current cycle has no length yet, so it cannot be excluded (PREDICTIONS §5.2).
+        if (!cycle.isCurrent) ExcludeRow(excluded = cycle.start in uiState.excludedStarts, onExcludedChanged)
         PrimaryScrollableTabRow(selectedTabIndex = range.ordinal, edgePadding = 16.dp) {
             SummaryRange.entries.forEach { option ->
                 Tab(selected = option == range, onClick = { onRangeChanged(option) }, text = { Text(stringResource(option.labelRes())) })
@@ -243,4 +250,19 @@ private fun SummaryRange.labelRes(): Int = when (this) {
     SummaryRange.Follicular -> CyclePhase.Follicular.nameRes()
     SummaryRange.Ovulation -> CyclePhase.Ovulation.nameRes()
     SummaryRange.Luteal -> CyclePhase.Luteal.nameRes()
+}
+
+/** "Excluir de la predicción" (PREDICTIONS §5.2): the whole row toggles, so it reads as one switch. */
+@Composable
+private fun ExcludeRow(excluded: Boolean, onExcludedChanged: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = excluded, role = Role.Switch, onValueChange = onExcludedChanged)
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.summary_exclude), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Switch(checked = excluded, onCheckedChange = null)
+    }
 }

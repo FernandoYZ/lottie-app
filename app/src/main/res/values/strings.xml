@@ -51,6 +51,15 @@
         <item quantity="other">Duración media de la menstruación: %d días</item>
     </plurals>
     <string name="stats_average_period_missing">Duración media de la menstruación: aún sin datos</string>
+    <!-- PREDICTIONS §5 -->
+    <string name="stats_average_cycle_all_excluded">Duración media del ciclo: todos los ciclos están excluidos</string>
+    <string name="stats_average_period_all_excluded">Duración media de la menstruación: todos los ciclos están excluidos</string>
+    <string name="stats_excluded">Excluido de la predicción</string>
+    <string name="summary_exclude">Excluir de la predicción</string>
+    <string name="home_delay">¿Retraso?</string>
+    <string name="home_delay_body">¿Tu menstruación todavía no empezó? Podemos mover la fecha estimada a mañana, o puedes registrarla en el calendario.</string>
+    <string name="home_delay_move">Mover a mañana</string>
+    <string name="home_delay_register">Registrar en el calendario</string>
     <string name="stats_current_range">Ciclo actual: %1$s – %2$s</string>
     <string name="stats_current_since">Ciclo actual: desde %1$s</string>
     <string name="stats_current_day" tools:ignore="PluralsCandidate">Día %1$d</string>

@@ -79,6 +79,7 @@ fun HomeRoute(
         onEditMenstruations = onEditMenstruations,
         onDayTapped = viewModel::onDayTapped,
         onDismissDayDetail = viewModel::onDismissDayDetail,
+        onDelayToTomorrow = viewModel::onDelayToTomorrow,
         onOpenDailyLogFor = { date ->
             viewModel.onDismissDayDetail()
             onOpenDailyLog(date)
@@ -101,6 +102,7 @@ fun HomeScreen(
     onDayTapped: (LocalDate) -> Unit = {},
     onDismissDayDetail: () -> Unit = {},
     onOpenDailyLogFor: (LocalDate) -> Unit = {},
+    onDelayToTomorrow: () -> Unit = {},
 ) {
     when {
         uiState.isLoading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -118,7 +120,7 @@ fun HomeScreen(
             Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
         }
 
-        else -> HomeContent(uiState, onMainAction, onOpenDailyLog, onEditMenstruations, onDayTapped, modifier)
+        else -> HomeContent(uiState, onMainAction, onOpenDailyLog, onEditMenstruations, onDayTapped, onDelayToTomorrow, modifier)
     }
 
     uiState.selectedDay?.let { date ->
@@ -149,6 +151,7 @@ private fun HomeContent(
     onOpenDailyLog: () -> Unit,
     onEditMenstruations: () -> Unit,
     onDayTapped: (LocalDate) -> Unit,
+    onDelayToTomorrow: () -> Unit,
     modifier: Modifier,
 ) {
     val status = uiState.homeStatus
@@ -209,6 +212,7 @@ private fun HomeContent(
         OutlinedButton(onClick = onOpenDailyLog, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(if (uiState.hasTodayLog) R.string.home_edit_log_today else R.string.home_log_today))
         }
+        if (uiState.canDelay) DelayButton(enabled = !uiState.isWriting, onDelayToTomorrow, onEditMenstruations)
         uiState.rejection?.let { Text(stringResource(it.messageRes()), color = MaterialTheme.colorScheme.error) }
         if (uiState.writeFailed) {
             Text(stringResource(R.string.home_write_error), color = MaterialTheme.colorScheme.error)
@@ -350,6 +354,28 @@ private fun HomeScreenPreview() {
             onConfirmOneDay = {},
             onDismissOneDay = {},
             onOpenDailyLog = {},
+        )
+    }
+}
+
+/** "¿Retraso?" (PREDICTIONS §5.1): moves the estimated start to tomorrow, or opens the calendar to register it. */
+@Composable
+private fun DelayButton(enabled: Boolean, onDelayToTomorrow: () -> Unit, onEditMenstruations: () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { open = true }, enabled = enabled) { Text(stringResource(R.string.home_delay)) }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            text = { Text(stringResource(R.string.home_delay_body)) },
+            confirmButton = {
+                TextButton(onClick = { open = false; onDelayToTomorrow() }) { Text(stringResource(R.string.home_delay_move)) }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { open = false }) { Text(stringResource(R.string.action_cancel)) }
+                    TextButton(onClick = { open = false; onEditMenstruations() }) { Text(stringResource(R.string.home_delay_register)) }
+                }
+            },
         )
     }
 }
