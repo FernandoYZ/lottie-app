@@ -10,6 +10,7 @@ import com.fernandoyz.lottie.data.dailylog.FakeDailyLogDao
 import com.fernandoyz.lottie.data.history.FakeMenstruationRecordDao
 import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
+import com.fernandoyz.lottie.domain.HistoryChange
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.HomeHeadline
 import com.fernandoyz.lottie.domain.model.DailyLog
@@ -150,6 +151,34 @@ class HistoryViewModelTest {
 
         assertEquals(today, vm.uiState.value.records.single().endDate)
         assertNull(vm.uiState.value.pendingOneDay)
+    }
+
+    // undo-snackbars S1: Home taps can be undone.
+    @Test
+    fun `starting the menstruation offers undo and undoing removes it`() = runTest {
+        completeSetup()
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+
+        vm.onMainActionTapped()
+        assertEquals(2, repository.records.first().size)
+        assertTrue(vm.uiState.value.undo is HistoryChange.Added)
+
+        vm.onUndo()
+
+        assertEquals(1, repository.records.first().size)
+        assertNull(vm.uiState.value.undo)
+    }
+
+    @Test
+    fun `finishing the menstruation offers undo and undoing puts the end back`() = runTest {
+        repository.add(LocalDate.of(2026, 6, 13), LocalDate.of(2026, 6, 18), today)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+
+        vm.onMainActionTapped()
+        assertTrue(vm.uiState.value.undo is HistoryChange.Changed)
+        vm.onUndo()
+
+        assertEquals(LocalDate.of(2026, 6, 18), repository.records.first().single().endDate)
     }
 
     @Test

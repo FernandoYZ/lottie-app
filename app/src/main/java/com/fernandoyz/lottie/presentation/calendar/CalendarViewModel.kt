@@ -18,6 +18,8 @@ import com.fernandoyz.lottie.domain.CyclePhases
 import com.fernandoyz.lottie.domain.CycleStatistics
 import com.fernandoyz.lottie.domain.DayAction
 import com.fernandoyz.lottie.domain.DayMark
+import com.fernandoyz.lottie.domain.HistoryChange
+import com.fernandoyz.lottie.domain.HistoryWrite
 import com.fernandoyz.lottie.domain.HistoryValidationError
 import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.PeriodEstimation
@@ -48,8 +50,8 @@ data class CalendarUiState(
     val excludedRecordIds: Set<Long> = emptySet(),
     /** Manual menstruation length (PREDICTIONS §6), for the days filled when a start is tapped. */
     val manualPeriodDays: Int? = null,
-    /** Record waiting for delete confirmation after its start day was tapped. */
-    val pendingDelete: MenstruationRecord? = null,
+    /** The last change, while its "Deshacer" snackbar shows (undo-snackbars S1). */
+    val undo: HistoryChange? = null,
     val rejection: HistoryValidationError? = null,
     val writeFailed: Boolean = false,
     val isWriting: Boolean = false,
@@ -153,15 +155,16 @@ class CalendarViewModel(
             onDayLongPressed(date)
             return
         }
-        if (state.isLoading || state.loadFailed || state.isWriting || state.pendingDelete != null) return
+        if (state.isLoading || state.loadFailed || state.isWriting) return
         _uiState.update { it.copy(rejection = null, writeFailed = false) }
 
         when (val action = CalendarEditing.actionFor(date, state.records, state.today, state.periodLengthDays)) {
-            is DayAction.Add -> write { historyRepository.add(action.start, action.end, state.today) }
-            is DayAction.ChangeEnd -> write {
-                historyRepository.update(action.record.id, action.record.startDate, action.newEnd, state.today)
+            is DayAction.Add -> writeUndoable { historyRepository.addUndoable(action.start, action.end, state.today) }
+            is DayAction.ChangeEnd -> writeUndoable {
+                historyRepository.updateUndoable(action.record.id, action.record.startDate, action.newEnd, state.today)
             }
-            is DayAction.Delete -> _uiState.update { it.copy(pendingDelete = action.record) }
+            // No confirmation: "Deshacer" brings it back (undo-snackbars S2).
+            is DayAction.Delete -> writeUndoable { HistoryWrite(null, historyRepository.deleteUndoable(action.record.id)) }
             DayAction.StartInFuture -> _uiState.update { it.copy(rejection = HistoryValidationError.StartInFuture) }
         }
     }
@@ -177,23 +180,24 @@ class CalendarViewModel(
 
     fun onStartEditing() = _uiState.update { it.copy(isEditing = true) }
 
-    fun onConfirmDelete() {
-        val record = _uiState.value.pendingDelete ?: return
-        _uiState.update { it.copy(pendingDelete = null) }
-        write {
-            historyRepository.delete(record.id)
-            null
-        }
+    /** "Deshacer": puts the history back as it was before the last change. */
+    fun onUndo() {
+        val state = _uiState.value
+        val change = state.undo ?: return
+        _uiState.update { it.copy(undo = null, rejection = null, writeFailed = false) }
+        writeUndoable { HistoryWrite(historyRepository.undo(change, state.today), null) }
     }
 
-    fun onDismissDelete() = _uiState.update { it.copy(pendingDelete = null) }
+    /** The snackbar closed without "Deshacer": the change stays. */
+    fun onUndoDismissed() = _uiState.update { it.copy(undo = null) }
 
-    private fun write(block: suspend () -> HistoryValidationError?) {
+    /** Writes and, when it was stored, keeps what changed so it can be undone. */
+    private fun writeUndoable(block: suspend () -> HistoryWrite) {
         _uiState.update { it.copy(isWriting = true) }
         viewModelScope.launch {
             try {
-                val error = block()
-                _uiState.update { it.copy(isWriting = false, rejection = error) }
+                val result = block()
+                _uiState.update { it.copy(isWriting = false, rejection = result.error, undo = result.change ?: it.undo) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

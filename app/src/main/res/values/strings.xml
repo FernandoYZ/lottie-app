@@ -136,6 +136,10 @@
     <string name="calendar_edit_hint">Toca un día para marcar o terminar una menstruación. Toca su primer día para borrarla.</string>
     <string name="calendar_legend_action">Qué significa cada marca</string>
     <string name="calendar_legend_title">Marcas del calendario</string>
+    <string name="undo_action">Deshacer</string>
+    <string name="undo_added">Menstruación registrada</string>
+    <string name="undo_changed">Menstruación actualizada</string>
+    <string name="undo_deleted">Menstruación borrada</string>
     <string name="calendar_today">Hoy</string>
     <string name="calendar_day_today">Hoy, %1$s</string>
     <string name="action_close">Cerrar</string>

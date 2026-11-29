@@ -41,6 +41,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.presentation.common.UndoSnackbar
 import com.fernandoyz.lottie.domain.CycleRing
 import com.fernandoyz.lottie.domain.HomeAction
 import com.fernandoyz.lottie.domain.HomeHeadline
@@ -80,6 +81,8 @@ fun HomeRoute(
         onDayTapped = viewModel::onDayTapped,
         onDismissDayDetail = viewModel::onDismissDayDetail,
         onDelayToTomorrow = viewModel::onDelayToTomorrow,
+        onUndo = viewModel::onUndo,
+        onUndoDismissed = viewModel::onUndoDismissed,
         onOpenDailyLogFor = { date ->
             viewModel.onDismissDayDetail()
             onOpenDailyLog(date)
@@ -103,6 +106,8 @@ fun HomeScreen(
     onDismissDayDetail: () -> Unit = {},
     onOpenDailyLogFor: (LocalDate) -> Unit = {},
     onDelayToTomorrow: () -> Unit = {},
+    onUndo: () -> Unit = {},
+    onUndoDismissed: () -> Unit = {},
 ) {
     when {
         uiState.isLoading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -120,7 +125,11 @@ fun HomeScreen(
             Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
         }
 
-        else -> HomeContent(uiState, onMainAction, onOpenDailyLog, onEditMenstruations, onDayTapped, onDelayToTomorrow, modifier)
+        else -> Box(modifier.fillMaxSize()) {
+            HomeContent(uiState, onMainAction, onOpenDailyLog, onEditMenstruations, onDayTapped, onDelayToTomorrow)
+            // "Empezó/Terminó mi menstruación" can be undone (undo-snackbars S1).
+            UndoSnackbar(uiState.undo, onUndo, onUndoDismissed, Modifier.align(Alignment.BottomCenter))
+        }
     }
 
     uiState.selectedDay?.let { date ->
@@ -152,7 +161,7 @@ private fun HomeContent(
     onEditMenstruations: () -> Unit,
     onDayTapped: (LocalDate) -> Unit,
     onDelayToTomorrow: () -> Unit,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val status = uiState.homeStatus
     Column(

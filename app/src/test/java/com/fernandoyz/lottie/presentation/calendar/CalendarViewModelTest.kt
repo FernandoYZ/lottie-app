@@ -7,6 +7,7 @@ import com.fernandoyz.lottie.data.dailylog.FakeDailyLogDao
 import com.fernandoyz.lottie.data.history.FakeMenstruationRecordDao
 import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
+import com.fernandoyz.lottie.domain.HistoryChange
 import com.fernandoyz.lottie.domain.CalendarMarks
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.DayMark
@@ -133,29 +134,31 @@ class CalendarViewModelTest {
         assertEquals(day(6, 12), stored().single().endDate)
     }
 
+    // undo-snackbars S2: no confirmation; "Deshacer" brings it back.
     @Test
-    fun `tapping the start day deletes only after confirmation`() = runTest {
+    fun `tapping the start day deletes at once and undo brings it back`() = runTest {
         val vm = editingViewModel()
         vm.onDayTapped(day(6, 10))
+        val added = stored().single()
 
         vm.onDayTapped(day(6, 10))
-        assertEquals(day(6, 10), vm.uiState.value.pendingDelete?.startDate)
-        assertEquals(1, stored().size)
-
-        vm.onConfirmDelete()
         assertTrue(stored().isEmpty())
-        assertNull(vm.uiState.value.pendingDelete)
+        assertTrue(vm.uiState.value.undo is HistoryChange.Deleted)
+
+        vm.onUndo()
+        assertEquals(listOf(added), stored())
+        assertNull(vm.uiState.value.undo)
     }
 
     @Test
-    fun `dismissing the delete keeps the record`() = runTest {
+    fun `adding offers undo and dismissing it keeps the change`() = runTest {
         val vm = editingViewModel()
         vm.onDayTapped(day(6, 10))
-        vm.onDayTapped(day(6, 10))
+        assertTrue(vm.uiState.value.undo is HistoryChange.Added)
 
-        vm.onDismissDelete()
+        vm.onUndoDismissed()
 
-        assertNull(vm.uiState.value.pendingDelete)
+        assertNull(vm.uiState.value.undo)
         assertEquals(1, stored().size)
     }
 

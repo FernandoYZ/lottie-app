@@ -56,6 +56,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import com.fernandoyz.lottie.presentation.common.UndoSnackbar
 import com.fernandoyz.lottie.presentation.common.formatLongDate
 import com.fernandoyz.lottie.presentation.history.messageRes
 import com.fernandoyz.lottie.ui.theme.LottieTheme
@@ -81,8 +82,8 @@ fun CalendarRoute(
         uiState = uiState,
         onMonthChanged = viewModel::onMonthChanged,
         onDayTapped = viewModel::onDayTapped,
-        onConfirmDelete = viewModel::onConfirmDelete,
-        onDismissDelete = viewModel::onDismissDelete,
+        onUndo = viewModel::onUndo,
+        onUndoDismissed = viewModel::onUndoDismissed,
         onDayLongPressed = viewModel::onDayLongPressed,
         onDismissDayDetail = viewModel::onDismissDayDetail,
         onEditToggled = viewModel::onEditToggled,
@@ -95,13 +96,13 @@ fun CalendarScreen(
     uiState: CalendarUiState,
     onMonthChanged: (YearMonth) -> Unit,
     onDayTapped: (LocalDate) -> Unit,
-    onConfirmDelete: () -> Unit,
-    onDismissDelete: () -> Unit,
     onDayLongPressed: (LocalDate) -> Unit,
     onDismissDayDetail: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenDailyLog: (LocalDate) -> Unit = {},
     onEditToggled: () -> Unit = {},
+    onUndo: () -> Unit = {},
+    onUndoDismissed: () -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -230,6 +231,7 @@ fun CalendarScreen(
             )
         }
     }
+    UndoSnackbar(uiState.undo, onUndo, onUndoDismissed, Modifier.align(Alignment.BottomCenter))
     // "Hoy" only when the current month (or year) is off screen, pointing towards it (CALENDAR_VIEW §6.3).
     todayDirection?.let { direction ->
         val todayLabel = stringResource(R.string.calendar_today)
@@ -242,16 +244,6 @@ fun CalendarScreen(
                 .semantics { contentDescription = todayLabel },
         )
     }
-    }
-
-    uiState.pendingDelete?.let { record ->
-        AlertDialog(
-            onDismissRequest = onDismissDelete,
-            title = { Text(stringResource(R.string.calendar_delete_title)) },
-            text = { Text(stringResource(R.string.calendar_delete_body, formatLongDate(record.startDate))) },
-            confirmButton = { TextButton(onClick = onConfirmDelete) { Text(stringResource(R.string.calendar_delete_confirm)) } },
-            dismissButton = { TextButton(onClick = onDismissDelete) { Text(stringResource(R.string.action_cancel)) } },
-        )
     }
 
     uiState.selectedDay?.let { date ->
@@ -279,8 +271,6 @@ private fun CalendarScreenPreview() {
             ),
             onMonthChanged = {},
             onDayTapped = {},
-            onConfirmDelete = {},
-            onDismissDelete = {},
             onDayLongPressed = {},
             onDismissDayDetail = {},
         )

@@ -18,6 +18,8 @@ import com.fernandoyz.lottie.domain.CyclePhases
 import com.fernandoyz.lottie.domain.CycleStatistics
 import com.fernandoyz.lottie.domain.DayAction
 import com.fernandoyz.lottie.domain.DayMark
+import com.fernandoyz.lottie.domain.HistoryChange
+import com.fernandoyz.lottie.domain.HistoryWrite
 import com.fernandoyz.lottie.domain.HistoryValidationError
 import com.fernandoyz.lottie.domain.HomeAction
 import com.fernandoyz.lottie.domain.HomeHeadline
@@ -64,6 +66,8 @@ data class HistoryUiState(
     val selectedDay: LocalDate? = null,
     /** "¿Retraso?" and the excluded cycles (PREDICTIONS §5). */
     val adjustments: PredictionAdjustments = PredictionAdjustments(),
+    /** The last change from Home, while its "Deshacer" snackbar shows (undo-snackbars S1). */
+    val undo: HistoryChange? = null,
 ) {
     /** Ring, headline, phase and main action of Home (HOME §2-§5). */
     val homeStatus: HomeStatus by lazy { HomeStatus.of(records, estimate, today) }
@@ -147,8 +151,8 @@ class HistoryViewModel(
             HomeAction.Start -> {
                 val periodLength = CycleStatistics.periodLengthDays(state.records, state.today, state.adjustments.excludedRecordIds, state.adjustments.periodDays)
                 when (val day = CalendarEditing.actionFor(state.today, state.records, state.today, periodLength)) {
-                    is DayAction.Add -> write { repository.add(day.start, day.end, state.today) }
-                    is DayAction.ChangeEnd -> write { repository.update(day.record.id, day.record.startDate, day.newEnd, state.today) }
+                    is DayAction.Add -> writeUndoable { repository.addUndoable(day.start, day.end, state.today) }
+                    is DayAction.ChangeEnd -> writeUndoable { repository.updateUndoable(day.record.id, day.record.startDate, day.newEnd, state.today) }
                     // With the Start action today is never inside a record nor in the future.
                     is DayAction.Delete, DayAction.StartInFuture -> Unit
                 }
@@ -194,7 +198,25 @@ class HistoryViewModel(
 
     private fun finish(record: MenstruationRecord) {
         val today = _uiState.value.today
-        write { repository.update(record.id, record.startDate, today, today) }
+        writeUndoable { repository.updateUndoable(record.id, record.startDate, today, today) }
+    }
+
+    /** "Deshacer": puts the history back as it was before the last change. */
+    fun onUndo() {
+        val state = _uiState.value
+        val change = state.undo ?: return
+        _uiState.update { it.copy(undo = null, rejection = null, writeFailed = false) }
+        write { repository.undo(change, state.today) }
+    }
+
+    /** The snackbar closed without "Deshacer": the change stays. */
+    fun onUndoDismissed() = _uiState.update { it.copy(undo = null) }
+
+    /** Writes and, when it was stored, keeps what changed so it can be undone. */
+    private fun writeUndoable(block: suspend () -> HistoryWrite) = write {
+        val result = block()
+        result.change?.let { change -> _uiState.update { it.copy(undo = change) } }
+        result.error
     }
 
     private fun write(block: suspend () -> HistoryValidationError?) {

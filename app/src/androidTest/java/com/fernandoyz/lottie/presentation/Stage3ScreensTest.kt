@@ -17,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CycleDayInfo
 import com.fernandoyz.lottie.domain.CyclePhase
+import com.fernandoyz.lottie.domain.HistoryChange
 import com.fernandoyz.lottie.domain.DayMark
 import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.Reminder
@@ -120,18 +121,24 @@ class Stage3ScreensTest {
         assertEquals(true, edited)
     }
 
-    private fun setCalendar(state: CalendarUiState, onDayTapped: (LocalDate) -> Unit = {}, onEditToggled: () -> Unit = {}) {
+    private fun setCalendar(
+        state: CalendarUiState,
+        onDayTapped: (LocalDate) -> Unit = {},
+        onEditToggled: () -> Unit = {},
+        onUndo: () -> Unit = {},
+        onUndoDismissed: () -> Unit = {},
+    ) {
         composeRule.setContent {
             LottieTheme {
                 CalendarScreen(
                     uiState = state,
                     onMonthChanged = {},
-                    onDayTapped = onDayTapped,
-                    onConfirmDelete = {},
-                    onDismissDelete = {},
+                    onDayTapped = onDayTapped,
                     onDayLongPressed = {},
                     onDismissDayDetail = {},
                     onEditToggled = onEditToggled,
+                    onUndo = onUndo,
+                    onUndoDismissed = onUndoDismissed,
                 )
             }
         }
@@ -186,12 +193,51 @@ class Stage3ScreensTest {
         composeRule.onNodeWithText(text(R.string.calendar_edit_done)).assertExists()
     }
 
+    // undo-snackbars S1: "Empezó mi menstruación" can be undone from Home.
     @Test
-    fun tappingAStartDayAsksForConfirmation() {
-        setCalendar(CalendarUiState(today = today, isLoading = false, records = listOf(record), pendingDelete = record))
+    fun homeOffersUndoAfterTheMainAction() {
+        var undone = false
+        composeRule.setContent {
+            LottieTheme {
+                HomeScreen(
+                    uiState = HistoryUiState(today = today, isLoading = false, records = listOf(record), undo = HistoryChange.Added(record.id)),
+                    onRetry = {}, onMainAction = {}, onConfirmOneDay = {}, onDismissOneDay = {}, onOpenDailyLog = {},
+                    onUndo = { undone = true },
+                )
+            }
+        }
 
-        composeRule.onNodeWithText(text(R.string.calendar_delete_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.calendar_delete_confirm)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.undo_added)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.undo_action)).performClick()
+        assertEquals(true, undone)
+    }
+
+    // undo-snackbars S1-S2: a deletion shows "Menstruación borrada · Deshacer" instead of a confirmation.
+    @Test
+    fun aDeletionOffersUndo() {
+        var undone = false
+        setCalendar(
+            CalendarUiState(today = today, isLoading = false, undo = HistoryChange.Deleted(record)),
+            onUndo = { undone = true },
+        )
+
+        composeRule.onNodeWithText(text(R.string.undo_deleted)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.undo_action)).performClick()
+        assertEquals(true, undone)
+    }
+
+    @Test
+    fun closingTheSnackbarKeepsTheChange() {
+        var dismissed = false
+        setCalendar(
+            CalendarUiState(today = today, isLoading = false, records = listOf(record), undo = HistoryChange.Added(record.id)),
+            onUndoDismissed = { dismissed = true },
+        )
+
+        composeRule.onNodeWithText(text(R.string.undo_added)).assertIsDisplayed()
+        // It stays a few seconds, then closes by itself and the change stays.
+        composeRule.mainClock.advanceTimeBy(11_000)
+        composeRule.waitUntil(5_000) { dismissed }
     }
 
     // settings-day-detail S2: short chips; the explanations and the disclaimer open from ⓘ.

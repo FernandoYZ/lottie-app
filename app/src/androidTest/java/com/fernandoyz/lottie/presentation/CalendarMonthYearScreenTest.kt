@@ -43,8 +43,7 @@ class CalendarMonthYearScreenTest {
         composeRule.setContent {
             LottieTheme {
                 CalendarScreen(
-                    uiState = state, onMonthChanged = {}, onDayTapped = {}, onConfirmDelete = {}, onDismissDelete = {},
-                    onDayLongPressed = {}, onDismissDayDetail = {},
+                    uiState = state, onMonthChanged = {}, onDayTapped = {}, onDayLongPressed = {}, onDismissDayDetail = {},
                 )
             }
         }
