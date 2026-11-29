@@ -68,6 +68,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fernandoyz.lottie.presentation.common.InfoButton
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.security.DeviceAuthenticator
 import com.fernandoyz.lottie.domain.Reminder
@@ -231,38 +232,55 @@ fun SettingsScreen(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() },
         )
-        // The learned length is the placeholder, so an empty field already shows the value in use.
+        // settings-day-detail S1: the value Lottie uses is always visible; the explanations open from ⓘ.
+        var info by rememberSaveable { mutableStateOf<Int?>(null) }
         CycleLengthField(
             input = uiState.cycleLengthInput,
             error = uiState.cycleLengthError,
             showWarning = uiState.showReferenceRangeWarning,
             onValueChange = onCycleLengthChanged,
             placeholder = uiState.learnedCycleLengthDays.toString(),
-            emptyHint = if (uiState.learnedIsDefault) {
-                pluralStringResource(R.plurals.settings_cycle_learned_default, uiState.learnedCycleLengthDays, uiState.learnedCycleLengthDays)
-            } else {
-                stringResource(R.string.settings_cycle_empty_learned)
-            },
+            valueInUse = autoValue(uiState.learnedCycleLengthDays),
+            onInfo = { info = R.string.setup_cycle_label },
         )
         // PREDICTIONS §6: same behaviour as the cycle length, empty is calculated.
         LengthField(
             input = uiState.periodLengthInput,
             label = R.string.settings_period_label,
             placeholder = uiState.learnedPeriodDays.toString(),
-            hint = R.string.settings_period_hint,
+            valueInUse = autoValue(uiState.learnedPeriodDays),
             error = uiState.periodLengthError,
             rangeError = R.string.settings_period_error_range,
             onValueChange = onPeriodLengthChanged,
+            onInfo = { info = R.string.settings_period_label },
         )
         LengthField(
             input = uiState.lutealLengthInput,
             label = R.string.settings_luteal_label,
             placeholder = "14",
-            hint = R.string.settings_luteal_hint,
+            valueInUse = autoValue(DEFAULT_LUTEAL_DAYS),
             error = uiState.lutealLengthError,
             rangeError = R.string.settings_luteal_error_range,
             onValueChange = onLutealLengthChanged,
+            onInfo = { info = R.string.settings_luteal_label },
         )
+        info?.let { label ->
+            val body = when (label) {
+                R.string.setup_cycle_label -> stringResource(R.string.setup_cycle_hint) + "\n\n" + if (uiState.learnedIsDefault) {
+                    pluralStringResource(R.plurals.settings_cycle_learned_default, uiState.learnedCycleLengthDays, uiState.learnedCycleLengthDays)
+                } else {
+                    stringResource(R.string.settings_cycle_empty_learned)
+                }
+                R.string.settings_period_label -> stringResource(R.string.settings_period_hint)
+                else -> stringResource(R.string.settings_luteal_hint)
+            }
+            AlertDialog(
+                onDismissRequest = { info = null },
+                title = { Text(stringResource(label)) },
+                text = { Text(body) },
+                confirmButton = { TextButton(onClick = { info = null }) { Text(stringResource(R.string.action_close)) } },
+            )
+        }
 
         if (uiState.isSaved) {
             Text(
@@ -633,16 +651,23 @@ private fun launchPicker(authenticator: DeviceAuthenticator?, viewModel: Setting
     }
 }
 
-/** Manual menstruation or luteal length (PREDICTIONS §6): the value in use shows as placeholder. */
+/** The luteal phase is not learned: 14 days unless set (PREDICTIONS §6). */
+private const val DEFAULT_LUTEAL_DAYS = 14
+
+@Composable
+private fun autoValue(days: Int): String = pluralStringResource(R.plurals.settings_auto_value, days, days)
+
+/** Manual menstruation or luteal length (PREDICTIONS §6): the value in use is always shown below it. */
 @Composable
 private fun LengthField(
     input: String,
     @StringRes label: Int,
     placeholder: String,
-    @StringRes hint: Int,
+    valueInUse: String,
     error: LengthValidation?,
     @StringRes rangeError: Int,
     onValueChange: (String) -> Unit,
+    onInfo: () -> Unit,
 ) {
     val message = when (error) {
         LengthValidation.NotAWholeNumber -> stringResource(R.string.setup_cycle_error_not_number)
@@ -656,7 +681,8 @@ private fun LengthField(
         label = { Text(stringResource(label)) },
         placeholder = { Text(placeholder) },
         suffix = { Text(stringResource(R.string.setup_cycle_suffix)) },
-        supportingText = { Text(listOfNotNull(message, stringResource(hint)).joinToString("\n")) },
+        supportingText = { Text(listOfNotNull(message, valueInUse).joinToString("\n")) },
+        trailingIcon = { InfoButton(stringResource(label), onInfo) },
         isError = message != null,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

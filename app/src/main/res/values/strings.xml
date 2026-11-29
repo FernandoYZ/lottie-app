@@ -171,12 +171,18 @@
     <string name="phase_ovulation">Ovulación</string>
     <string name="phase_luteal">Lútea</string>
     <string name="day_detail_cycle_day" tools:ignore="PluralsCandidate">Día %1$d del ciclo</string>
-    <string name="day_detail_phase">Fase: %1$s</string>
     <string name="day_detail_phase_unavailable">Fase no disponible: este ciclo es demasiado corto para calcularla.</string>
     <string name="day_detail_based_on_estimate">Calculada con la fecha estimada de la próxima menstruación.</string>
     <string name="day_detail_no_cycle">Todavía no hay datos del ciclo para este día.</string>
     <string name="day_detail_disclaimer">Las fases y la ventana fértil son una aproximación del método del calendario: no son exactas con ciclos irregulares. No uses esta estimación para evitar ni buscar un embarazo.</string>
-    <string name="day_detail_fertile">Ventana fértil estimada</string>
+    <string name="day_detail_cycle_day_short">Día %1$d</string>
+    <string name="day_detail_fertile_short">Fértil</string>
+    <string name="day_detail_estimated_short">Estimado</string>
+    <string name="day_detail_phase_unavailable_short">Fase no disponible</string>
+    <string name="day_detail_mark_registered">Menstruación</string>
+    <string name="day_detail_mark_upcoming">Menstruación prevista</string>
+    <string name="day_detail_mark_estimated">Menstruación estimada</string>
+    <string name="day_detail_info_action">Cómo se calcula</string>
 
     <!-- Home (HOME §2-§5) -->
     <string name="home_headline_no_records">Registra tu última menstruación</string>
@@ -361,6 +367,11 @@
     <!-- Settings (STAGE_4 §3) -->
     <string name="settings_title">Ajustes</string>
     <string name="settings_cycle_title">Ciclo</string>
+    <plurals name="settings_auto_value">
+        <item quantity="one">Automático: %d día</item>
+        <item quantity="other">Automático: %d días</item>
+    </plurals>
+    <string name="settings_info_action">Más información: %1$s</string>
     <string name="settings_cycle_empty_learned">Si lo dejas vacío, Lottie lo calcula con tus registros.</string>
     <plurals name="settings_cycle_learned_default">
         <item quantity="one">Si lo dejas vacío, se usa %d día hasta que registres 2 menstruaciones.</item>

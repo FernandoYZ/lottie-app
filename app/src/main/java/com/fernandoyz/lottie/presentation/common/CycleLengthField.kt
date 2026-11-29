@@ -2,6 +2,10 @@ package com.fernandoyz.lottie.presentation.common
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,8 +24,10 @@ fun CycleLengthField(
     showWarning: Boolean,
     onValueChange: (String) -> Unit,
     placeholder: String? = null,
-    /** What happens when the field is left empty; shown above the definition of cycle length. */
-    emptyHint: String? = null,
+    /** The value in use, always shown below the field (settings-day-detail S1). */
+    valueInUse: String? = null,
+    /** When set, the definition leaves the field and opens from an ⓘ button instead (Settings). */
+    onInfo: (() -> Unit)? = null,
 ) {
     // Error or warning first; the hint that defines cycle length is always kept below it.
     val message = when (error) {
@@ -36,19 +42,29 @@ fun CycleLengthField(
         is CycleLengthValidation.Valid, null ->
             if (showWarning) stringResource(R.string.setup_cycle_warning_reference) else null
     }
-    val hint = stringResource(R.string.setup_cycle_hint)
-    val supportingText = listOfNotNull(message, emptyHint, hint).joinToString("\n")
+    val hint = if (onInfo == null) stringResource(R.string.setup_cycle_hint) else null
+    val supportingText = listOfNotNull(message, valueInUse, hint).joinToString("\n")
+    val label = stringResource(R.string.setup_cycle_label)
 
     OutlinedTextField(
         value = input,
         onValueChange = onValueChange,
-        label = { Text(stringResource(R.string.setup_cycle_label)) },
+        label = { Text(label) },
         placeholder = placeholder?.let { { Text(it) } },
         suffix = { Text(stringResource(R.string.setup_cycle_suffix)) },
         supportingText = { Text(supportingText) },
+        trailingIcon = onInfo?.let { open -> { InfoButton(label, open) } },
         isError = error != null,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/** ⓘ next to a field: opens the explanation that used to sit below it (settings-day-detail S1). */
+@Composable
+fun InfoButton(label: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.settings_info_action, label))
+    }
 }

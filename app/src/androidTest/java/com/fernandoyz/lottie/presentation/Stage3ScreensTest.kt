@@ -17,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CycleDayInfo
 import com.fernandoyz.lottie.domain.CyclePhase
+import com.fernandoyz.lottie.domain.DayMark
 import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.Reminder
 import com.fernandoyz.lottie.presentation.calendar.DayDetailContent
@@ -193,22 +194,63 @@ class Stage3ScreensTest {
         composeRule.onNodeWithText(text(R.string.calendar_delete_confirm)).assertIsDisplayed()
     }
 
+    // settings-day-detail S2: short chips; the explanations and the disclaimer open from ⓘ.
     @Test
-    fun dayDetailShowsCycleDayPhaseAndDisclaimer() {
+    fun dayDetailShowsChipsAndExplainsThemBehindInfo() {
+        composeRule.setContent {
+            LottieTheme {
+                DayDetailContent(
+                    date = LocalDate.of(2026, 6, 15),
+                    mark = DayMark.Estimated,
+                    info = CycleDayInfo(cycleDay = 15, phase = CyclePhase.Ovulation, basedOnEstimate = true, inFertileWindow = true),
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(text(R.string.day_detail_mark_estimated)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.day_detail_cycle_day_short, 15)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.phase_ovulation)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.day_detail_fertile_short)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.day_detail_estimated_short)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.day_detail_disclaimer)).assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription(text(R.string.day_detail_info_action)).performClick()
+        composeRule.onNodeWithText(text(R.string.day_detail_disclaimer)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.day_detail_based_on_estimate)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aMenstruationDayDoesNotRepeatItsPhase() {
+        composeRule.setContent {
+            LottieTheme {
+                DayDetailContent(
+                    date = LocalDate.of(2026, 6, 3),
+                    mark = DayMark.Registered,
+                    info = CycleDayInfo(cycleDay = 3, phase = CyclePhase.Menstrual, basedOnEstimate = false),
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(text(R.string.day_detail_mark_registered)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.day_detail_cycle_day_short, 3)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.phase_menstrual)).assertDoesNotExist()
+    }
+
+    @Test
+    fun dayDetailSaysWhenThePhaseIsUnavailable() {
         composeRule.setContent {
             LottieTheme {
                 DayDetailContent(
                     date = LocalDate.of(2026, 6, 15),
                     mark = null,
-                    info = CycleDayInfo(cycleDay = 15, phase = CyclePhase.Ovulation, basedOnEstimate = true),
+                    info = CycleDayInfo(cycleDay = 9, phase = null, basedOnEstimate = false),
                 )
             }
         }
 
-        composeRule.onNodeWithText(context.getString(R.string.day_detail_cycle_day, 15)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.day_detail_phase, text(R.string.phase_ovulation))).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.day_detail_based_on_estimate)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.day_detail_disclaimer)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.day_detail_phase_unavailable_short)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(text(R.string.day_detail_info_action)).performClick()
+        composeRule.onNodeWithText(text(R.string.day_detail_phase_unavailable)).assertIsDisplayed()
     }
 
     @Test
@@ -220,14 +262,16 @@ class Stage3ScreensTest {
                     date = LocalDate.of(2026, 6, 10),
                     mark = null,
                     info = null,
-                    log = DailyLog(LocalDate.of(2026, 6, 10), moods = setOf(Mood.Calm)),
+                    log = DailyLog(LocalDate.of(2026, 6, 10), moods = setOf(Mood.Calm), moodLevel = 4),
                     onOpenDailyLog = { opened = true },
                 )
             }
         }
 
+        // Chips: the value alone for moods, "Categoría: valor" for levels (settings-day-detail S2).
+        composeRule.onNodeWithText(text(R.string.mood_calm)).assertIsDisplayed()
         composeRule.onNodeWithText(
-            context.getString(R.string.day_detail_log_item, text(R.string.daily_log_mood), text(R.string.mood_calm)),
+            context.getString(R.string.day_detail_log_item, text(R.string.daily_log_mood_level), context.resources.getStringArray(R.array.mood_levels)[3]),
         ).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.day_detail_log_action)).performClick()
         assertEquals(true, opened)
@@ -306,7 +350,11 @@ class Stage3ScreensTest {
             }
         }
 
+        // The value in use is visible; what empty does opens from ⓘ (settings-day-detail S1).
+        composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.settings_auto_value, 29, 29)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.settings_info_action, text(R.string.setup_cycle_label))).performClick()
         composeRule.onNodeWithText(text(R.string.settings_cycle_empty_learned), substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.action_close)).performClick()
         composeRule.onNodeWithText(text(R.string.settings_save)).assertIsEnabled()
     }
 
@@ -322,8 +370,11 @@ class Stage3ScreensTest {
             }
         }
 
+        composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.settings_auto_value, 28, 28)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.settings_info_action, text(R.string.setup_cycle_label))).performClick()
         val hint = context.resources.getQuantityString(R.plurals.settings_cycle_learned_default, 28, 28)
         composeRule.onNodeWithText(hint, substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.action_close)).performClick()
         composeRule.onNodeWithText(text(R.string.settings_cycle_title)).assertIsDisplayed()
     }
 }

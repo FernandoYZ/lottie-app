@@ -2,6 +2,7 @@ package com.fernandoyz.lottie.presentation.dailylog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,48 +12,50 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.model.DailyLog
+import com.fernandoyz.lottie.presentation.common.Tag
 
-/** Logged options grouped by category, one line each, for the day detail (DAILY_LOG §5). */
+/**
+ * The day's log as short tags, for the day detail (DAILY_LOG §5, settings-day-detail S2). A value that
+ * says what it is stands alone ("Calma", "36.50 °C"); levels, flow, tests and water keep their category.
+ */
 @Composable
 fun DailyLogSummary(log: DailyLog, modifier: Modifier = Modifier) {
-    val flow = listOfNotNull(log.flow?.let { stringResource(it.labelRes()) }, if (log.clots) stringResource(R.string.flow_clots) else null)
-    val sex = log.sex.map { stringResource(it.labelRes()) } + listOfNotNull(log.sexDrive?.let { stringResource(it.labelRes()) })
     val moodLabels = stringArrayResource(R.array.mood_levels)
     val energyLabels = stringArrayResource(R.array.energy_levels)
-    val lines = listOf(
-        R.string.daily_log_mood_level to listOfNotNull(log.moodLevel?.let { moodLabels[it - 1] }),
-        R.string.daily_log_energy_level to listOfNotNull(log.energyLevel?.let { energyLabels[it - 1] }),
-        R.string.daily_log_flow to flow,
-        R.string.daily_log_mood to log.moods.map { stringResource(it.labelRes()) },
-        R.string.daily_log_symptoms to log.symptoms.map { stringResource(it.labelRes()) },
-        R.string.daily_log_discharge to log.discharge.map { stringResource(it.labelRes()) },
-        R.string.daily_log_digestion to log.digestion.map { stringResource(it.labelRes()) },
-        R.string.daily_log_sex to sex,
-        R.string.daily_log_pregnancy_test to listOfNotNull(log.pregnancyTest?.let { stringResource(it.labelRes()) }),
-        R.string.daily_log_ovulation_test to listOfNotNull(log.ovulationTest?.let { stringResource(it.labelRes()) }),
-        R.string.daily_log_water to listOf(log.waterMl).filter { it > 0 }.map { stringResource(R.string.daily_log_water_amount, formatDecimal(it, 3)) },
-        R.string.daily_log_weight to listOfNotNull(log.weightTenthsKg?.let { stringResource(R.string.daily_log_weight_value, formatDecimal(it, 1)) }),
-        R.string.daily_log_temperature to listOfNotNull(
-            log.temperatureHundredthsC?.let { stringResource(R.string.daily_log_temperature_value, formatDecimal(it, 2)) },
-        ),
-    ).filter { it.second.isNotEmpty() }
+
+    @Composable
+    fun labelled(category: Int, value: String) = stringResource(R.string.day_detail_log_item, stringResource(category), value)
+
+    val tags = buildList {
+        log.moodLevel?.let { add(labelled(R.string.daily_log_mood_level, moodLabels[it - 1])) }
+        log.energyLevel?.let { add(labelled(R.string.daily_log_energy_level, energyLabels[it - 1])) }
+        log.flow?.let { add(labelled(R.string.daily_log_flow, stringResource(it.labelRes()))) }
+        if (log.clots) add(stringResource(R.string.flow_clots))
+        log.moods.forEach { add(stringResource(it.labelRes())) }
+        log.symptoms.forEach { add(stringResource(it.labelRes())) }
+        log.discharge.forEach { add(stringResource(it.labelRes())) }
+        log.digestion.forEach { add(stringResource(it.labelRes())) }
+        log.sex.forEach { add(stringResource(it.labelRes())) }
+        log.sexDrive?.let { add(stringResource(it.labelRes())) }
+        log.pregnancyTest?.let { add(labelled(R.string.daily_log_pregnancy_test, stringResource(it.labelRes()))) }
+        log.ovulationTest?.let { add(labelled(R.string.daily_log_ovulation_test, stringResource(it.labelRes()))) }
+        if (log.waterMl > 0) {
+            add(labelled(R.string.daily_log_water, stringResource(R.string.daily_log_water_amount, formatDecimal(log.waterMl, 3))))
+        }
+        log.weightTenthsKg?.let { add(stringResource(R.string.daily_log_weight_value, formatDecimal(it, 1))) }
+        log.temperatureHundredthsC?.let { add(stringResource(R.string.daily_log_temperature_value, formatDecimal(it, 2))) }
+    }
     val title = log.noteTitle.trim()
     val note = log.note.trim()
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        lines.forEach { (category, options) ->
-            Text(
-                text = stringResource(R.string.day_detail_log_item, stringResource(category), options.joinToString(", ")),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (tags.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                tags.forEach { Tag(it) }
+            }
         }
         // "Diario" (DAILY_LOG §11): the title above the text.
-        if (title.isNotEmpty() || note.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.day_detail_log_item, stringResource(R.string.daily_log_note), title.ifEmpty { note }),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (title.isNotEmpty() && note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodyMedium)
-        }
+        if (title.isNotEmpty()) Text(title, style = MaterialTheme.typography.titleSmall)
+        if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodyMedium)
     }
 }
