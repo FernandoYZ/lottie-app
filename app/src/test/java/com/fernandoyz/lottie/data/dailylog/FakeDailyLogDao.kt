@@ -21,4 +21,14 @@ class FakeDailyLogDao(var failWrites: Boolean = false) : DailyLogDao {
         if (failWrites) throw IOException("Simulated write failure")
         rows.value = rows.value - epochDay
     }
+
+    override suspend fun getAll(): List<DailyLogEntity> = rows.value.values.sortedBy { it.epochDay }
+
+    override suspend fun deleteAll() {
+        rows.value = emptyMap()
+    }
+
+    override suspend fun insertAll(logs: List<DailyLogEntity>) {
+        rows.value = rows.value + logs.associateBy { it.epochDay }
+    }
 }

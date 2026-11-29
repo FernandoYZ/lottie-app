@@ -7,6 +7,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.core.app.NotificationManagerCompat
 import androidx.room.Room
+import com.fernandoyz.lottie.data.backup.BackupService
+import com.fernandoyz.lottie.data.backup.readForBackup
+import com.fernandoyz.lottie.data.backup.replaceFromBackup
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
 import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
 import com.fernandoyz.lottie.data.history.HistoryRepository
@@ -62,6 +65,18 @@ class LottieApplication : Application() {
                 reminderScheduler.schedule(ReminderSettings(), ReminderScheduler.Mode.Replace)
                 // A reminder already on screen would still show after the erase.
                 NotificationManagerCompat.from(this).cancelAll()
+            },
+        )
+    }
+
+    /** "Exportar copia" and "Importar copia" (SECURITY §3). */
+    val backupService: BackupService by lazy {
+        BackupService(
+            readDatabase = { withContext(Dispatchers.IO) { database.readForBackup() } },
+            replaceDatabase = { records, logs -> withContext(Dispatchers.IO) { database.replaceFromBackup(records, logs) } },
+            dataStore = settingsDataStore,
+            onImported = {
+                reminderScheduler.schedule(reminderRepository.settings.first(), ReminderScheduler.Mode.Replace)
             },
         )
     }
