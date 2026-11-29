@@ -351,7 +351,12 @@ private fun CategoryContent(category: LogCategory, log: DailyLog, onEdit: ((Dail
             parse = DailyLogEditing::parseTemperature,
             onValid = { value -> onEdit { it.copy(temperatureHundredthsC = value) } },
         )
-        LogCategory.Note -> NoteCard(log.note) { text -> onEdit { DailyLogEditing.withNote(it, text) } }
+        LogCategory.Note -> JournalCard(
+            storedTitle = log.noteTitle,
+            storedNote = log.note,
+            onTitleChange = { title -> onEdit { DailyLogEditing.withNoteTitle(it, title) } },
+            onNoteChange = { text -> onEdit { DailyLogEditing.withNote(it, text) } },
+        )
     }
 }
 
@@ -472,8 +477,9 @@ private fun OptionChip(@StringRes label: Int, selected: Boolean, onClick: () -> 
 }
 
 @Composable
-private fun NoteCard(storedNote: String, onNoteChange: (String) -> Unit) {
+private fun JournalCard(storedTitle: String, storedNote: String, onTitleChange: (String) -> Unit, onNoteChange: (String) -> Unit) {
     // Local text so typing is not interrupted while each change is saved.
+    var title by remember { mutableStateOf(storedTitle) }
     var text by remember { mutableStateOf(storedNote) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -481,6 +487,20 @@ private fun NoteCard(storedNote: String, onNoteChange: (String) -> Unit) {
                 text = stringResource(R.string.daily_log_note),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
+            )
+            // "Diario" (DAILY_LOG §11): an optional title above the text.
+            OutlinedTextField(
+                value = title,
+                onValueChange = {
+                    title = it.replace('\n', ' ').take(DailyLogEditing.NOTE_TITLE_MAX_LENGTH)
+                    onTitleChange(title)
+                },
+                label = { Text(stringResource(R.string.daily_log_note_title)) },
+                singleLine = true,
+                supportingText = {
+                    Text(stringResource(R.string.daily_log_note_counter, title.length, DailyLogEditing.NOTE_TITLE_MAX_LENGTH))
+                },
+                modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = text,

@@ -35,8 +35,9 @@ fun DailyLogSummary(log: DailyLog, modifier: Modifier = Modifier) {
         R.string.daily_log_temperature to listOfNotNull(
             log.temperatureHundredthsC?.let { stringResource(R.string.daily_log_temperature_value, formatDecimal(it, 2)) },
         ),
-        R.string.daily_log_note to listOf(log.note.trim()).filter { it.isNotEmpty() },
     ).filter { it.second.isNotEmpty() }
+    val title = log.noteTitle.trim()
+    val note = log.note.trim()
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         lines.forEach { (category, options) ->
@@ -44,6 +45,14 @@ fun DailyLogSummary(log: DailyLog, modifier: Modifier = Modifier) {
                 text = stringResource(R.string.day_detail_log_item, stringResource(category), options.joinToString(", ")),
                 style = MaterialTheme.typography.bodyMedium,
             )
+        }
+        // "Diario" (DAILY_LOG §11): the title above the text.
+        if (title.isNotEmpty() || note.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.day_detail_log_item, stringResource(R.string.daily_log_note), title.ifEmpty { note }),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (title.isNotEmpty() && note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

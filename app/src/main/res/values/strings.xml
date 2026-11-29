@@ -51,6 +51,7 @@
         <item quantity="other">Duración media de la menstruación: %d días</item>
     </plurals>
     <string name="stats_average_period_missing">Duración media de la menstruación: aún sin datos</string>
+    <string name="summary_open_day">abrir el registro de ese día</string>
     <!-- CYCLE_SUMMARY §4 -->
     <string name="summary_temperature_title">Temperatura basal</string>
     <string name="summary_temperature_range">Entre %1$s y %2$s °C</string>
@@ -261,8 +262,10 @@
     <string name="daily_log_temperature">Temperatura basal</string>
     <string name="daily_log_temperature_value">%1$s °C</string>
     <string name="daily_log_temperature_error">Escribe una temperatura entre 34 y 42 °C.</string>
-    <string name="daily_log_note">Notas</string>
-    <string name="daily_log_note_hint">Añade notas, otros síntomas o cómo te has sentido.</string>
+    <string name="daily_log_note">Diario</string>
+    <string name="daily_log_note_title">Título</string>
+    <string name="journal_untitled">Sin título</string>
+    <string name="daily_log_note_hint">Escribe aquí cómo te has sentido, otros síntomas o lo que quieras recordar.</string>
     <string name="daily_log_note_counter">%1$d/%2$d</string>
     <string name="log_categories_title">Modificar categorías</string>
     <string name="log_categories_visible">En el registro</string>

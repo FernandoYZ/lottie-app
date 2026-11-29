@@ -198,6 +198,7 @@ fun LottieNavHost(
                     viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, clock)),
                     initialStart = LocalDate.ofEpochDay(entry.arguments?.getLong(LottieDestinations.CYCLE_START_EPOCH_DAY) ?: 0L),
                     onBack = { navController.popBackStack() },
+                    onOpenDailyLog = { date -> navController.navigate(LottieDestinations.dailyLog(date)) },
                 )
             }
             composable(LottieDestinations.SETTINGS) {

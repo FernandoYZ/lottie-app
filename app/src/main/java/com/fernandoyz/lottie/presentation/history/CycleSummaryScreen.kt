@@ -49,6 +49,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
+import androidx.compose.foundation.clickable
+import com.fernandoyz.lottie.domain.JournalEntry
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.annotation.StringRes
 import com.fernandoyz.lottie.domain.BodySummary
 import androidx.compose.ui.geometry.Size
@@ -67,7 +70,13 @@ import java.time.LocalDate
 
 /** Stateful container: the summary of the cycle that starts on [initialStart] (CYCLE_SUMMARY §2). */
 @Composable
-fun CycleSummaryRoute(viewModel: HistoryViewModel, initialStart: LocalDate, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun CycleSummaryRoute(
+    viewModel: HistoryViewModel,
+    initialStart: LocalDate,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenDailyLog: (LocalDate) -> Unit = {},
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var start by rememberSaveable { mutableLongStateOf(initialStart.toEpochDay()) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -78,6 +87,7 @@ fun CycleSummaryRoute(viewModel: HistoryViewModel, initialStart: LocalDate, onBa
         onCycleChanged = { start = it.toEpochDay() },
         onRangeChanged = { tab = it.ordinal },
         onExcludedChanged = { excluded -> viewModel.onCycleExcludedChanged(LocalDate.ofEpochDay(start), excluded) },
+        onOpenDailyLog = onOpenDailyLog,
         onBack = onBack,
         modifier = modifier,
     )
@@ -93,6 +103,7 @@ fun CycleSummaryScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onExcludedChanged: (Boolean) -> Unit = {},
+    onOpenDailyLog: (LocalDate) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
@@ -145,6 +156,7 @@ fun CycleSummaryScreen(
             } else {
                 LevelsSection(summary)
                 BodySections(summary.body)
+                JournalSection(summary.journal, onOpenDailyLog)
                 TopOptionsSection(summary)
             }
         }
@@ -358,3 +370,26 @@ private fun BarChart(values: List<Int?>, color: Color) {
 /** Fixed decimals the Spanish way: 3640, 2 → "36,40"; 660, 1 → "66,0". */
 private fun formatFixed(value: Int, decimals: Int): String =
     java.math.BigDecimal(value).movePointLeft(decimals).setScale(decimals).toPlainString().replace('.', ',')
+
+/** "Diario" (DAILY_LOG §11): this range's entries, newest first; tapping one opens that day's log. */
+@Composable
+private fun JournalSection(entries: List<JournalEntry>, onOpen: (LocalDate) -> Unit) {
+    if (entries.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.daily_log_note), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        entries.forEach { entry ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClickLabel = stringResource(R.string.summary_open_day)) { onOpen(entry.date) }
+                    .padding(vertical = 8.dp),
+            ) {
+                Text(formatShortDate(entry.date), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(entry.title.ifEmpty { stringResource(R.string.journal_untitled) }, style = MaterialTheme.typography.bodyLarge)
+                if (entry.text.isNotEmpty()) {
+                    Text(entry.text, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
