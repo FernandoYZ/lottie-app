@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.fernandoyz.lottie.data.dailylog.DailyLogEntity
 import com.fernandoyz.lottie.data.history.MenstruationRecordEntity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -56,7 +57,14 @@ class BackupService(
             kept.forEach { (key, value) -> preferences.put(key.name, value) }
             payload.settings.filterKeys { !isDeviceOnly(it) }.forEach { (name, value) -> preferences.put(name, value) }
         }
-        onImported()
+        try {
+            onImported()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The data is already replaced, so the import succeeded; the next app start reschedules the
+            // reminders (REMINDERS §4). Do not log: settings are personal data.
+        }
     }
 
     private fun isDeviceOnly(name: String): Boolean =

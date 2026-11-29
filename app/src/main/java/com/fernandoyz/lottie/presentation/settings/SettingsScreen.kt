@@ -7,6 +7,7 @@ import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
@@ -97,17 +98,19 @@ fun SettingsRoute(
     }
 
     // "Exportar copia" and "Importar copia" (SECURITY §3): the system picker needs no storage permission.
+    // The view model keeps the file lambdas: the application context does not leak the Activity.
+    val appContext = context.applicationContext
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         authenticator?.onSystemScreenFinished()
         if (uri == null) {
             viewModel.onExportFileCancelled()
         } else {
-            viewModel.onExportFileChosen { bytes -> withContext(Dispatchers.IO) { writeBackupFile(context, uri, bytes) } }
+            viewModel.onExportFileChosen { bytes -> withContext(Dispatchers.IO) { writeBackupFile(appContext, uri, bytes) } }
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         authenticator?.onSystemScreenFinished()
-        if (uri != null) viewModel.onImportFileChosen { withContext(Dispatchers.IO) { readBackupFile(context, uri) } }
+        if (uri != null) viewModel.onImportFileChosen { withContext(Dispatchers.IO) { readBackupFile(appContext, uri) } }
     }
 
     SettingsScreen(
@@ -140,14 +143,12 @@ fun SettingsRoute(
         onExportRequested = viewModel::onExportRequested,
         onExportPasswordsEntered = { password, confirmation ->
             if (viewModel.onExportPasswordsEntered(password, confirmation)) {
-                authenticator?.onSystemScreenStarted()
-                exportLauncher.launch("lottie-copia-${LocalDate.now()}.lottie")
+                launchPicker(authenticator, viewModel) { exportLauncher.launch("lottie-copia-${LocalDate.now()}.lottie") }
             }
         },
         onExportDismissed = viewModel::onExportDismissed,
         onImportRequested = {
-            authenticator?.onSystemScreenStarted()
-            importLauncher.launch(arrayOf("*/*"))
+            launchPicker(authenticator, viewModel) { importLauncher.launch(arrayOf("*/*")) }
         },
         onImportConfirmed = viewModel::onImportConfirmed,
         onImportDismissed = viewModel::onImportDismissed,
@@ -573,4 +574,15 @@ private fun ImportDialog(wrongPassword: Boolean, busy: Boolean, onConfirm: (Stri
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+/** Opens the system file picker; a phone without one gets the file error instead of a crash. */
+private fun launchPicker(authenticator: DeviceAuthenticator?, viewModel: SettingsViewModel, launch: () -> Unit) {
+    authenticator?.onSystemScreenStarted()
+    try {
+        launch()
+    } catch (e: ActivityNotFoundException) {
+        authenticator?.onSystemScreenFinished()
+        viewModel.onFilePickerFailed()
+    }
 }

@@ -126,4 +126,18 @@ class SettingsBackupTest {
 
         assertNull(written)
     }
+
+    @Test
+    fun `a phone without a file picker says the file could not be used`() = runTest {
+        val vm = viewModel()
+        vm.onExportRequested()
+        vm.onExportPasswordsEntered(password, password)
+
+        vm.onFilePickerFailed()
+
+        assertEquals(BackupMessage.FileError, vm.uiState.value.backupMessage)
+        var written: ByteArray? = null
+        vm.onExportFileChosen { written = it }
+        assertNull(written)
+    }
 }

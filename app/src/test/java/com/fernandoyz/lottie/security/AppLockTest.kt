@@ -88,4 +88,19 @@ class AppLockTest {
         lock.onBackground()
         assertEquals(LockState.Locked, lock.state.value)
     }
+
+    @Test
+    fun `coming back from the picker after a long time away locks`() {
+        var now = 0L
+        val lock = AppLock(elapsedMillis = { now })
+        lock.onSettingLoaded(true)
+        lock.onAuthenticationFinished(success = true)
+
+        lock.onSystemScreenStarted()
+        lock.onBackground()
+        now += AppLock.SYSTEM_SCREEN_MAX_MILLIS + 1
+        lock.onSystemScreenFinished()
+
+        assertEquals(LockState.Locked, lock.state.value)
+    }
 }

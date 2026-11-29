@@ -234,6 +234,13 @@ class SettingsViewModel(
 
     fun onExportFileCancelled() = forgetExportPassword()
 
+    /** The phone has no app to pick or create files. */
+    fun onFilePickerFailed() {
+        forgetExportPassword()
+        importFile = null
+        _uiState.update { it.copy(backupMessage = BackupMessage.FileError) }
+    }
+
     /** [write] stores the bytes in the file the user chose. */
     fun onExportFileChosen(write: suspend (ByteArray) -> Unit) {
         val service = backup ?: return

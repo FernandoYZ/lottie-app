@@ -16,7 +16,7 @@ enum class LockState {
  * setting is on. The phone's own lock screen covers the app while it is asked, so that does not count as
  * leaving. Lives in the process: a new process starts locked again.
  */
-class AppLock {
+class AppLock(private val elapsedMillis: () -> Long = { System.nanoTime() / 1_000_000 }) {
 
     private val _state = MutableStateFlow(LockState.Loading)
     val state: StateFlow<LockState> = _state.asStateFlow()
@@ -39,15 +39,25 @@ class AppLock {
     }
 
     // The system file picker for "Exportar copia" and "Importar copia" (SECURITY §3) covers the app at the
-    // user's request, like the phone lock screen; locking there would drop the picked file.
+    // user's request, like the phone lock screen; locking there would drop the picked file. But the user
+    // can leave from the picker itself, and no other onStop comes then: a picker that stayed open longer
+    // than a file choice takes counts as having left, and locks on return.
     private var systemScreen = false
+    private var systemScreenSince = 0L
 
     fun onSystemScreenStarted() {
         systemScreen = true
+        systemScreenSince = elapsedMillis()
     }
 
     fun onSystemScreenFinished() {
+        val away = elapsedMillis() - systemScreenSince
         systemScreen = false
+        if (away > SYSTEM_SCREEN_MAX_MILLIS) onBackground()
+    }
+
+    companion object {
+        const val SYSTEM_SCREEN_MAX_MILLIS = 2 * 60 * 1000L
     }
 
     fun onAuthenticationStarted() {

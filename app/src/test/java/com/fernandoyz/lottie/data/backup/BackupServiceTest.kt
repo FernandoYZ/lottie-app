@@ -115,4 +115,22 @@ class BackupServiceTest {
         assertFalse(text.contains("usual_cycle_length_days"))
         assertTrue(bytes.size > 39)
     }
+
+    @Test
+    fun `a reminder rescheduling failure does not undo a finished import`() = runTest {
+        val from = source()
+        val to = Phone()
+        val failing = BackupService(
+            readDatabase = { to.records to to.logs },
+            replaceDatabase = { r, l -> to.records = r; to.logs = l },
+            dataStore = to.dataStore,
+            onImported = { error("WorkManager") },
+            iterations = 1_000,
+            dispatcher = Dispatchers.Unconfined,
+        )
+
+        failing.import(from.service.export(password), password)
+
+        assertEquals(from.records, to.records)
+    }
 }

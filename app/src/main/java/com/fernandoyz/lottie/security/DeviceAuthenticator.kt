@@ -21,12 +21,12 @@ class DeviceAuthenticator(
     fun isAvailable(): Boolean =
         BiometricManager.from(activity).canAuthenticate(AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS
 
-    /** [onResult] gets true once confirmed, false when cancelled or failed for good. */
     /** Keeps Lottie unlocked while the system file picker is open (SECURITY §3). */
     fun onSystemScreenStarted() = appLock.onSystemScreenStarted()
 
     fun onSystemScreenFinished() = appLock.onSystemScreenFinished()
 
+    /** [onResult] gets true once confirmed, false when cancelled or failed for good. */
     fun authenticate(onResult: (Boolean) -> Unit) {
         appLock.onAuthenticationStarted()
         val prompt = BiometricPrompt(
