@@ -3,6 +3,7 @@ package com.fernandoyz.lottie.domain
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import java.time.LocalDate
+import kotlin.math.roundToInt
 
 /** Tabs of the cycle summary (CYCLE_SUMMARY §2). */
 enum class SummaryRange { WholeCycle, Menstrual, Follicular, Ovulation, Luteal }
@@ -20,7 +21,30 @@ data class RangeSummary(
     val levels: List<DayLevels>,
     /** Up to [CycleSummaryStats.TOP_OPTIONS] options with how many days they were marked, highest first. */
     val topOptions: List<Pair<Any, Int>>,
+    /** Weight, temperature and water per day of [days] (CYCLE_SUMMARY §4). */
+    val body: BodySummary = BodySummary(),
 )
+
+/** Values per day, null where nothing was logged. Counts only, no interpretation (CYCLE_SUMMARY §4.5). */
+data class BodySummary(
+    /** Hundredths of °C. */
+    val temperatures: List<Int?> = emptyList(),
+    /** Tenths of kg. */
+    val weights: List<Int?> = emptyList(),
+    /** Millilitres; a day with 0 ml counts as not logged. */
+    val water: List<Int?> = emptyList(),
+) {
+    val temperatureRange: IntRange? = temperatures.filterNotNull().takeIf { it.isNotEmpty() }?.let { it.min()..it.max() }
+
+    val firstWeight: Int? = weights.firstOrNull { it != null }
+
+    val lastWeight: Int? = weights.lastOrNull { it != null }
+
+    val waterDays: Int = water.count { it != null }
+
+    /** Rounded to a tenth of a litre, as it is shown. */
+    val waterAverageMl: Int? = water.filterNotNull().takeIf { it.isNotEmpty() }?.let { (it.average() / 100).roundToInt() * 100 }
+}
 
 /**
  * The user's own logs of one cycle, whole or by phase (CYCLE_SUMMARY §2). Counts only: no comparisons,
@@ -59,6 +83,11 @@ object CycleSummaryStats {
             loggedDays = dayLogs.size,
             levels = days.map { DayLevels(it, logs[it]?.moodLevel, logs[it]?.energyLevel) },
             topOptions = ranked.take(TOP_OPTIONS).map { it.key to it.value },
+            body = BodySummary(
+                temperatures = days.map { logs[it]?.temperatureHundredthsC },
+                weights = days.map { logs[it]?.weightTenthsKg },
+                water = days.map { day -> logs[day]?.waterMl?.takeIf { it > 0 } },
+            ),
         )
     }
 

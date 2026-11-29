@@ -51,6 +51,18 @@
         <item quantity="other">Duración media de la menstruación: %d días</item>
     </plurals>
     <string name="stats_average_period_missing">Duración media de la menstruación: aún sin datos</string>
+    <!-- CYCLE_SUMMARY §4 -->
+    <string name="summary_temperature_title">Temperatura basal</string>
+    <string name="summary_temperature_range">Entre %1$s y %2$s °C</string>
+    <string name="summary_weight_title">Peso</string>
+    <string name="summary_weight_change">Primer registro: %1$s kg · Último: %2$s kg (%3$s kg)</string>
+    <string name="summary_weight_same">Primer registro: %1$s kg · Último: %2$s kg</string>
+    <string name="summary_weight_single">%1$s kg</string>
+    <string name="summary_water_title">Agua</string>
+    <plurals name="summary_water_average">
+        <item quantity="one">Promedio: %1$s L en %2$d día</item>
+        <item quantity="other">Promedio: %1$s L en %2$d días</item>
+    </plurals>
     <!-- SECURITY §5 -->
     <string name="privacy_hide_sexual">Ocultar contenido sexual</string>
     <string name="privacy_hide_sexual_hint">Para que no se vea si alguien mira tu teléfono. Lo registrado no se borra.</string>

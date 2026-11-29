@@ -49,6 +49,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
+import androidx.annotation.StringRes
+import com.fernandoyz.lottie.domain.BodySummary
+import androidx.compose.ui.geometry.Size
 import com.fernandoyz.lottie.domain.LogCategory
 import com.fernandoyz.lottie.presentation.common.LocalHideSexualContent
 import com.fernandoyz.lottie.domain.CyclePhase
@@ -141,6 +144,7 @@ fun CycleSummaryScreen(
                 Text(stringResource(R.string.summary_empty), style = MaterialTheme.typography.bodyMedium)
             } else {
                 LevelsSection(summary)
+                BodySections(summary.body)
                 TopOptionsSection(summary)
             }
         }
@@ -269,3 +273,88 @@ private fun ExcludeRow(excluded: Boolean, onExcludedChanged: (Boolean) -> Unit) 
         Switch(checked = excluded, onCheckedChange = null)
     }
 }
+
+/**
+ * "Temperatura basal", "Peso" and "Agua" (CYCLE_SUMMARY §4): each only with values in this range. The
+ * charts are decorative; the text under each one says the numbers.
+ */
+@Composable
+private fun BodySections(body: BodySummary) {
+    val color = MaterialTheme.colorScheme.primary
+    body.temperatureRange?.let { range ->
+        BodySection(R.string.summary_temperature_title, stringResource(R.string.summary_temperature_range, formatFixed(range.first, 2), formatFixed(range.last, 2))) {
+            LineChart(body.temperatures, color)
+        }
+    }
+    val first = body.firstWeight
+    val last = body.lastWeight
+    if (first != null && last != null) {
+        val text = when {
+            body.weights.count { it != null } == 1 -> stringResource(R.string.summary_weight_single, formatFixed(first, 1))
+            first == last -> stringResource(R.string.summary_weight_same, formatFixed(first, 1), formatFixed(last, 1))
+            else -> stringResource(
+                R.string.summary_weight_change,
+                formatFixed(first, 1),
+                formatFixed(last, 1),
+                (if (last > first) "+" else "−") + formatFixed(kotlin.math.abs(last - first), 1),
+            )
+        }
+        BodySection(R.string.summary_weight_title, text) { LineChart(body.weights, color) }
+    }
+    body.waterAverageMl?.let { average ->
+        val text = pluralStringResource(R.plurals.summary_water_average, body.waterDays, formatFixed(average / 100, 1), body.waterDays)
+        BodySection(R.string.summary_water_title, text) { BarChart(body.water, color) }
+    }
+}
+
+@Composable
+private fun BodySection(@StringRes title: Int, text: String, chart: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        chart()
+        Text(text, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** One dot per logged day joined by a line, from the lowest value at the bottom to the highest at the top. */
+@Composable
+private fun LineChart(values: List<Int?>, color: Color) {
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    Canvas(modifier = Modifier.fillMaxWidth().height(120.dp)) {
+        val points = values.withIndex().mapNotNull { (index, value) -> value?.let { index to it } }
+        if (points.isEmpty()) return@Canvas
+        val min = points.minOf { it.second }
+        val max = points.maxOf { it.second }
+        val radius = 4.dp.toPx()
+        val step = size.width / values.size
+        fun x(index: Int) = step * index + step / 2
+        // A single value or a flat line sits in the middle.
+        fun y(value: Int) = if (max == min) size.height / 2 else radius + (max - value).toFloat() / (max - min) * (size.height - 2 * radius)
+        val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+        drawLine(gridColor, Offset(0f, radius), Offset(size.width, radius), pathEffect = dash)
+        drawLine(gridColor, Offset(0f, size.height - radius), Offset(size.width, size.height - radius), pathEffect = dash)
+        points.zipWithNext().forEach { (a, b) ->
+            drawLine(color, Offset(x(a.first), y(a.second)), Offset(x(b.first), y(b.second)), strokeWidth = 2.dp.toPx())
+        }
+        points.forEach { (index, value) -> drawCircle(color, radius, Offset(x(index), y(value))) }
+    }
+}
+
+/** One bar per logged day, proportional to the highest day. */
+@Composable
+private fun BarChart(values: List<Int?>, color: Color) {
+    Canvas(modifier = Modifier.fillMaxWidth().height(120.dp)) {
+        val max = values.filterNotNull().maxOrNull() ?: return@Canvas
+        val step = size.width / values.size
+        val barWidth = (step * 0.6f).coerceAtLeast(1f)
+        values.forEachIndexed { index, value ->
+            if (value == null) return@forEachIndexed
+            val height = value.toFloat() / max * size.height
+            drawRect(color, topLeft = Offset(step * index + (step - barWidth) / 2, size.height - height), size = Size(barWidth, height))
+        }
+    }
+}
+
+/** Fixed decimals the Spanish way: 3640, 2 → "36,40"; 660, 1 → "66,0". */
+private fun formatFixed(value: Int, decimals: Int): String =
+    java.math.BigDecimal(value).movePointLeft(decimals).setScale(decimals).toPlainString().replace('.', ',')
