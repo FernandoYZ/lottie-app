@@ -140,4 +140,50 @@ class HistoryRepositoryTest {
 
         assertEquals(1, repository.records.first().size)
     }
+
+    // undo-snackbars S1: each write says what changed, and undoing it puts the history back.
+    @Test
+    fun `undoing an added menstruation removes it`() = runTest {
+        val write = repository.addUndoable(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 5), today)
+        assertNull(write.error)
+
+        assertNull(repository.undo(write.change!!, today))
+
+        assertEquals(emptyList<MenstruationRecord>(), repository.records.first())
+    }
+
+    @Test
+    fun `undoing a changed end puts the old end back`() = runTest {
+        repository.add(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 5), today)
+        val write = repository.updateUndoable(1, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 3), today)
+
+        assertNull(repository.undo(write.change!!, today))
+
+        assertEquals(listOf(MenstruationRecord(1, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 5))), repository.records.first())
+    }
+
+    @Test
+    fun `undoing a delete brings the menstruation back with its id`() = runTest {
+        repository.add(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 5), today)
+        repository.add(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 5), today)
+        val change = repository.deleteUndoable(1)!!
+        assertEquals(1, repository.records.first().size)
+
+        assertNull(repository.undo(change, today))
+
+        assertEquals(
+            listOf(MenstruationRecord(2, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 5)), MenstruationRecord(1, LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 5))),
+            repository.records.first(),
+        )
+    }
+
+    @Test
+    fun `undo that would break the rules writes nothing`() = runTest {
+        repository.add(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 5), today)
+        val change = repository.deleteUndoable(1)!!
+        repository.add(LocalDate.of(2026, 6, 2), LocalDate.of(2026, 6, 6), today)
+
+        assertEquals(HistoryValidationError.Overlap, repository.undo(change, today))
+        assertEquals(1, repository.records.first().size)
+    }
 }

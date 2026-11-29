@@ -22,7 +22,9 @@ class FakeMenstruationRecordDao(var failWrites: Boolean = false) : MenstruationR
 
     override suspend fun insert(record: MenstruationRecordEntity): Long {
         if (failWrites) throw IOException("Simulated write failure")
-        val id = nextId++
+        // Like Room with autoGenerate: 0 gets a new id, any other id is kept.
+        val id = if (record.id != 0L) record.id else nextId++
+        nextId = maxOf(nextId, id + 1)
         rows.value = rows.value + record.copy(id = id)
         return id
     }
