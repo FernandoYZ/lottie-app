@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.history
 
+import kotlinx.coroutines.flow.first
 import com.fernandoyz.lottie.MainDispatcherRule
 import com.fernandoyz.lottie.data.FailingDataStore
 import com.fernandoyz.lottie.data.InMemoryDataStore
@@ -233,5 +234,48 @@ class HistoryViewModelTest {
         assertEquals(30, vm.uiState.value.averageCycleLengthDays)
         assertEquals(5, vm.uiState.value.averagePeriodLengthDays) // 5 and 4 days, rounded half up
         assertEquals(2, vm.uiState.value.cycles.size)
+    }
+
+    @Test
+    fun `moving a late estimate to tomorrow ends the delay on Home`() = runTest {
+        repository.add(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 5), today)
+        repository.add(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 5), today)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock)
+        assertTrue(vm.uiState.value.canDelay)
+
+        vm.onDelayToTomorrow()
+
+        val state = vm.uiState.value
+        assertEquals(today.plusDays(1), state.estimate?.start)
+        assertEquals(HomeHeadline.PeriodIn(1), state.homeStatus.headline)
+        assertFalse(state.canDelay)
+    }
+
+    @Test
+    fun `an excluded cycle leaves the means and can be counted again`() = runTest {
+        repository.add(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5), today)
+        repository.add(LocalDate.of(2026, 4, 2), LocalDate.of(2026, 4, 6), today)
+        repository.add(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 5), today)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock)
+        assertEquals(31, vm.uiState.value.averageCycleLengthDays)
+
+        vm.onCycleExcludedChanged(LocalDate.of(2026, 3, 1), excluded = true)
+        assertEquals(29, vm.uiState.value.averageCycleLengthDays)
+        assertEquals(setOf(LocalDate.of(2026, 3, 1)), vm.uiState.value.excludedStarts)
+        assertEquals(LocalDate.of(2026, 5, 30), vm.uiState.value.estimate?.start)
+
+        vm.onCycleExcludedChanged(LocalDate.of(2026, 3, 1), excluded = false)
+        assertEquals(31, vm.uiState.value.averageCycleLengthDays)
+    }
+
+    @Test
+    fun `the current cycle cannot be excluded`() = runTest {
+        repository.add(LocalDate.of(2026, 4, 2), LocalDate.of(2026, 4, 6), today)
+        repository.add(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 5), today)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock)
+
+        vm.onCycleExcludedChanged(LocalDate.of(2026, 5, 1), excluded = true)
+
+        assertEquals(emptySet<Long>(), setupRepository.predictionAdjustments.first().excludedRecordIds)
     }
 }

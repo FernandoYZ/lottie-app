@@ -6,6 +6,9 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.fernandoyz.lottie.domain.PredictionAdjustments
+import com.fernandoyz.lottie.domain.PredictionDelay
 import com.fernandoyz.lottie.domain.model.InitialSetup
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -22,6 +25,8 @@ import java.time.LocalDate
  *   no longer asked during setup; a value saved by an earlier version is kept as the manual value.
  * - `onboarding_completed` (Boolean).
  * - `history_seeded` (Boolean): the onboarding date was turned into the first history record.
+ * - `prediction_excluded_record_ids` (String set): ids of the records starting a cycle left out of the means.
+ * - `prediction_delay_latest_start_epoch_day` and `prediction_delay_start_epoch_day` (Long): "¿Retraso?".
  *
  * Read and write failures are propagated to the caller; they are never hidden.
  */
@@ -43,6 +48,32 @@ class SetupRepository(private val dataStore: DataStore<Preferences>) {
 
     /** Manual cycle length; null means it is learned from the history (STAGE_4 §3). */
     val manualCycleLengthDays: Flow<Int?> = dataStore.data.map { it[USUAL_CYCLE_LENGTH_DAYS] }
+
+    /** "¿Retraso?" and the excluded cycles (PREDICTIONS §5). Unknown or stale values are kept but never apply. */
+    val predictionAdjustments: Flow<PredictionAdjustments> = dataStore.data.map { preferences ->
+        val latest = preferences[DELAY_LATEST_START_EPOCH_DAY]
+        val start = preferences[DELAY_START_EPOCH_DAY]
+        PredictionAdjustments(
+            excludedRecordIds = preferences[EXCLUDED_RECORD_IDS].orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
+            delay = if (latest != null && start != null) PredictionDelay(LocalDate.ofEpochDay(latest), LocalDate.ofEpochDay(start)) else null,
+        )
+    }
+
+    /** Leaves the cycle started by [recordId] out of the means, or counts it again. */
+    suspend fun setCycleExcluded(recordId: Long, excluded: Boolean) {
+        dataStore.edit {
+            val ids = it[EXCLUDED_RECORD_IDS].orEmpty()
+            it[EXCLUDED_RECORD_IDS] = if (excluded) ids + recordId.toString() else ids - recordId.toString()
+        }
+    }
+
+    /** Moves the estimated start to [start] while [latestStart] is the latest registered start. */
+    suspend fun delayEstimate(latestStart: LocalDate, start: LocalDate) {
+        dataStore.edit {
+            it[DELAY_LATEST_START_EPOCH_DAY] = latestStart.toEpochDay()
+            it[DELAY_START_EPOCH_DAY] = start.toEpochDay()
+        }
+    }
 
     /** Saves all values atomically and marks the onboarding as completed. */
     suspend fun save(setup: InitialSetup) {
@@ -73,5 +104,8 @@ class SetupRepository(private val dataStore: DataStore<Preferences>) {
         val LAST_MENSTRUATION_END_EPOCH_DAY = longPreferencesKey("last_menstruation_end_epoch_day")
         val USUAL_CYCLE_LENGTH_DAYS = intPreferencesKey("usual_cycle_length_days")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val EXCLUDED_RECORD_IDS = stringSetPreferencesKey("prediction_excluded_record_ids")
+        val DELAY_LATEST_START_EPOCH_DAY = longPreferencesKey("prediction_delay_latest_start_epoch_day")
+        val DELAY_START_EPOCH_DAY = longPreferencesKey("prediction_delay_start_epoch_day")
     }
 }

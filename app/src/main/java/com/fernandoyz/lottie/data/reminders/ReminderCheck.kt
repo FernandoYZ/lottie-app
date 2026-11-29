@@ -32,6 +32,7 @@ class ReminderCheck(
             manualCycleLengthDays = setupRepository.manualCycleLengthDays.first(),
             loggedToday = today in dailyLogRepository.logs.first(),
             today = today,
+            adjustments = setupRepository.predictionAdjustments.first(),
         )
     }
 }

@@ -114,11 +114,11 @@ object CyclePhases {
         if (estimate == null || date.isBefore(estimate.start)) {
             return Cycle(record.startDate, record.shownEnd(today), estimate?.start, estimated = true)
         }
-        // Beyond the estimated start: repeat the estimated cycle.
-        val length = ChronoUnit.DAYS.between(record.startDate, estimate.start)
+        // Beyond the estimated start: repeat the estimated cycle from it, with its usual length (PREDICTIONS §5).
+        val length = estimate.cycleLengthDays?.toLong() ?: ChronoUnit.DAYS.between(record.startDate, estimate.start)
         if (length <= 0) return null
-        val elapsedCycles = ChronoUnit.DAYS.between(record.startDate, date) / length
-        val start = record.startDate.plusDays(elapsedCycles * length)
+        val elapsedCycles = ChronoUnit.DAYS.between(estimate.start, date) / length
+        val start = estimate.start.plusDays(elapsedCycles * length)
         val bleedingDays = ChronoUnit.DAYS.between(estimate.start, estimate.end)
         return Cycle(start, start.plusDays(bleedingDays), start.plusDays(length), estimated = true)
     }

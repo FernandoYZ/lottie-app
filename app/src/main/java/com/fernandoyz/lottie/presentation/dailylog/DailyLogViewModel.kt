@@ -82,8 +82,12 @@ class DailyLogViewModel(
     init {
         viewModelScope.launch {
             try {
-                combine(historyRepository.records, setupRepository.manualCycleLengthDays) { records, manual ->
-                    records to PeriodEstimation.estimate(records, manual, today)
+                combine(
+                    historyRepository.records,
+                    setupRepository.manualCycleLengthDays,
+                    setupRepository.predictionAdjustments,
+                ) { records, manual, adjustments ->
+                    records to PeriodEstimation.estimate(records, manual, today, adjustments)
                 }.collect { (records, estimate) -> _uiState.update { it.copy(records = records, estimate = estimate) } }
             } catch (e: CancellationException) {
                 throw e

@@ -39,6 +39,8 @@ data class CalendarUiState(
     val loadFailed: Boolean = false,
     val records: List<MenstruationRecord> = emptyList(),
     val estimate: PeriodEstimate? = null,
+    /** Cycles left out of the means (PREDICTIONS §5), also for the days filled when a start is tapped. */
+    val excludedRecordIds: Set<Long> = emptySet(),
     /** Record waiting for delete confirmation after its start day was tapped. */
     val pendingDelete: MenstruationRecord? = null,
     val rejection: HistoryValidationError? = null,
@@ -75,7 +77,7 @@ data class CalendarUiState(
     val marks: Map<LocalDate, DayMark> = marksFor(month)
 
     /** Days filled when a start is tapped: adapts to the history, 6 by default (STAGE_4 §3). */
-    val periodLengthDays: Int = CycleStatistics.periodLengthDays(records, today)
+    val periodLengthDays: Int = CycleStatistics.periodLengthDays(records, today, excludedRecordIds)
 }
 
 /** Month calendar: a tap shows the day detail; in edit mode it registers menstruations (STAGE_4 §2, CALENDAR_VIEW §2). */
@@ -96,16 +98,20 @@ class CalendarViewModel(
                     historyRepository.records,
                     setupRepository.manualCycleLengthDays,
                     dailyLogRepository.logs,
-                ) { records, manual, logs -> Triple(records, manual, logs) }
-                    .collect { (records, manual, logs) ->
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                records = records,
-                                estimate = PeriodEstimation.estimate(records, manual, it.today),
-                                logs = logs,
-                            )
-                        }
+                    setupRepository.predictionAdjustments,
+                ) { records, manual, logs, adjustments ->
+                    { state: CalendarUiState ->
+                        state.copy(
+                            isLoading = false,
+                            records = records,
+                            estimate = PeriodEstimation.estimate(records, manual, state.today, adjustments),
+                            excludedRecordIds = adjustments.excludedRecordIds,
+                            logs = logs,
+                        )
+                    }
+                }
+                    .collect { apply ->
+                        _uiState.update(apply)
                     }
             } catch (e: CancellationException) {
                 throw e

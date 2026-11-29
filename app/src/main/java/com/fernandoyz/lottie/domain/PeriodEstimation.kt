@@ -12,6 +12,20 @@ data class PeriodEstimate(
     val isPast: Boolean,
     /** The cycle length is the default because there are fewer than two registered starts. */
     val isApproximate: Boolean,
+    /**
+     * Length of the repeated estimated cycles. Differs from latest start to [start] after a delay
+     * (PREDICTIONS §5); null falls back to that distance.
+     */
+    val cycleLengthDays: Int? = null,
+)
+
+/** The user moved a late estimate to [start]; only applies while [latestStart] is still the latest registered start. */
+data class PredictionDelay(val latestStart: LocalDate, val start: LocalDate)
+
+/** "¿Retraso?" and the cycles left out of the means (PREDICTIONS §5). */
+data class PredictionAdjustments(
+    val excludedRecordIds: Set<Long> = emptySet(),
+    val delay: PredictionDelay? = null,
 )
 
 /**
@@ -21,18 +35,30 @@ data class PeriodEstimate(
  */
 object PeriodEstimation {
 
-    fun estimate(records: List<MenstruationRecord>, manualCycleLengthDays: Int?, today: LocalDate): PeriodEstimate? {
+    fun estimate(
+        records: List<MenstruationRecord>,
+        manualCycleLengthDays: Int?,
+        today: LocalDate,
+        adjustments: PredictionAdjustments = PredictionAdjustments(),
+    ): PeriodEstimate? {
         val latest = records.maxByOrNull { it.startDate } ?: return null
-        val learnedCycle = CycleStatistics.averageCycleLengthDays(records)
+        val excluded = adjustments.excludedRecordIds
+        val learnedCycle = CycleStatistics.averageCycleLengthDays(records, excluded)
         val cycle = manualCycleLengthDays ?: learnedCycle ?: CycleStatistics.DEFAULT_CYCLE_LENGTH_DAYS
-        val start = latest.startDate.plusDays(cycle.toLong())
-        val end = start.plusDays(CycleStatistics.periodLengthDays(records, today) - 1L)
+        val usualStart = latest.startDate.plusDays(cycle.toLong())
+        // A delay only moves the estimate later, and a newer registered start ends it.
+        val delayed = adjustments.delay
+            ?.takeIf { it.latestStart == latest.startDate && it.start.isAfter(usualStart) }
+            ?.start
+        val start = delayed ?: usualStart
+        val end = start.plusDays(CycleStatistics.periodLengthDays(records, today, excluded) - 1L)
 
         return PeriodEstimate(
             start = start,
             end = end,
             isPast = today.isAfter(start),
             isApproximate = manualCycleLengthDays == null && learnedCycle == null,
+            cycleLengthDays = cycle,
         )
     }
 
@@ -46,7 +72,7 @@ object PeriodEstimation {
     fun upcoming(records: List<MenstruationRecord>, estimate: PeriodEstimate?, today: LocalDate): List<PeriodEstimate> {
         if (estimate == null) return emptyList()
         val latest = records.maxByOrNull { it.startDate } ?: return listOf(estimate)
-        val cycleDays = ChronoUnit.DAYS.between(latest.startDate, estimate.start)
+        val cycleDays = estimate.cycleLengthDays?.toLong() ?: ChronoUnit.DAYS.between(latest.startDate, estimate.start)
         if (cycleDays <= 0) return listOf(estimate)
         val periodDays = ChronoUnit.DAYS.between(estimate.start, estimate.end)
         val limit = today.plusMonths(UPCOMING_MONTHS)

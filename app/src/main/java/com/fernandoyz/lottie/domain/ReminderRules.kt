@@ -51,8 +51,9 @@ object ReminderRules {
         manualCycleLengthDays: Int?,
         loggedToday: Boolean,
         today: LocalDate,
+        adjustments: PredictionAdjustments = PredictionAdjustments(),
     ): Set<Reminder> {
-        val estimate = PeriodEstimation.estimate(records, manualCycleLengthDays, today)
+        val estimate = PeriodEstimation.estimate(records, manualCycleLengthDays, today, adjustments)
         val ongoing = records.filter { !today.isBefore(it.startDate) && !today.isAfter(it.shownEnd(today)) }
         fun fertile(date: LocalDate) = CyclePhases.dayInfo(date, records, estimate, today)?.inFertileWindow == true
 

@@ -20,9 +20,11 @@ import com.fernandoyz.lottie.domain.DayAction
 import com.fernandoyz.lottie.domain.DayMark
 import com.fernandoyz.lottie.domain.HistoryValidationError
 import com.fernandoyz.lottie.domain.HomeAction
+import com.fernandoyz.lottie.domain.HomeHeadline
 import com.fernandoyz.lottie.domain.HomeStatus
 import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.PeriodEstimation
+import com.fernandoyz.lottie.domain.PredictionAdjustments
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import kotlinx.coroutines.CancellationException
@@ -57,14 +59,29 @@ data class HistoryUiState(
     val logs: Map<LocalDate, DailyLog> = emptyMap(),
     /** Week day whose detail is open (HOME §7.2). */
     val selectedDay: LocalDate? = null,
+    /** "¿Retraso?" and the excluded cycles (PREDICTIONS §5). */
+    val adjustments: PredictionAdjustments = PredictionAdjustments(),
 ) {
     /** Ring, headline, phase and main action of Home (HOME §2-§5). */
     val homeStatus: HomeStatus = HomeStatus.of(records, estimate, today)
 
-    /** History tab (STATISTICS §2-§3): history-only means, so a manual cycle length does not change them. */
-    val averageCycleLengthDays: Int? = CycleStatistics.averageCycleLengthDays(records)
+    /**
+     * History tab (STATISTICS §2-§3): history-only means, so a manual cycle length does not change them.
+     * Excluded cycles are left out, as in the estimate (PREDICTIONS §5).
+     */
+    val averageCycleLengthDays: Int? = CycleStatistics.averageCycleLengthDays(records, adjustments.excludedRecordIds)
 
-    val averagePeriodLengthDays: Int? = CycleStatistics.averagePeriodLengthDays(records, today)
+    val averagePeriodLengthDays: Int? = CycleStatistics.averagePeriodLengthDays(records, today, adjustments.excludedRecordIds)
+
+    /** Every past cycle is excluded, so there is no mean although there are enough menstruations. */
+    val allCyclesExcluded: Boolean = averageCycleLengthDays == null && records.size >= 2
+
+    /** Starts of the cycles left out of the means; the current one never is. */
+    val excludedStarts: Set<LocalDate> = CycleStatistics.effectiveExclusions(records, adjustments.excludedRecordIds)
+        .let { ids -> records.filter { it.id in ids }.map { it.startDate }.toSet() }
+
+    /** "¿Retraso?" is offered while Home shows "Menstruación estimada hoy" or "Retraso de N días" (PREDICTIONS §5.1). */
+    val canDelay: Boolean = homeStatus.headline.let { it is HomeHeadline.PeriodToday || it is HomeHeadline.Delay }
 
     val cycles: List<CycleSummary> = CycleHistory.cycles(records, estimate, today)
 
@@ -121,7 +138,7 @@ class HistoryViewModel(
             HomeAction.Edit -> Unit
 
             HomeAction.Start -> {
-                val periodLength = CycleStatistics.periodLengthDays(state.records, state.today)
+                val periodLength = CycleStatistics.periodLengthDays(state.records, state.today, state.adjustments.excludedRecordIds)
                 when (val day = CalendarEditing.actionFor(state.today, state.records, state.today, periodLength)) {
                     is DayAction.Add -> write { repository.add(day.start, day.end, state.today) }
                     is DayAction.ChangeEnd -> write { repository.update(day.record.id, day.record.startDate, day.newEnd, state.today) }
@@ -146,6 +163,27 @@ class HistoryViewModel(
     }
 
     fun onDismissDayDetail() = _uiState.update { it.copy(selectedDay = null) }
+
+    /** "Mover a mañana" (PREDICTIONS §5.1): the estimated start becomes tomorrow until a new menstruation is registered. */
+    fun onDelayToTomorrow() {
+        val state = _uiState.value
+        val latest = state.records.maxByOrNull { it.startDate } ?: return
+        if (!state.canDelay || state.isWriting) return
+        saveSetting { setupRepository.delayEstimate(latest.startDate, state.today.plusDays(1)) }
+    }
+
+    /** "Excluir de la predicción" for the past cycle starting on [start] (PREDICTIONS §5.2). */
+    fun onCycleExcludedChanged(start: LocalDate, excluded: Boolean) {
+        val state = _uiState.value
+        val record = state.records.firstOrNull { it.startDate == start } ?: return
+        if (record.startDate == state.records.maxOf { it.startDate }) return
+        saveSetting { setupRepository.setCycleExcluded(record.id, excluded) }
+    }
+
+    private fun saveSetting(block: suspend () -> Unit) = write {
+        block()
+        null
+    }
 
     private fun finish(record: MenstruationRecord) {
         val today = _uiState.value.today
@@ -177,13 +215,15 @@ class HistoryViewModel(
                     repository.records,
                     setupRepository.manualCycleLengthDays,
                     dailyLogRepository.logs,
-                ) { records, manual, logs -> Triple(records, manual, logs) }
-                    .collect { (records, manual, logs) ->
+                    setupRepository.predictionAdjustments,
+                ) { records, manual, logs, adjustments -> Loaded(records, manual, logs, adjustments) }
+                    .collect { (records, manual, logs, adjustments) ->
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
                                 records = records,
-                                estimate = PeriodEstimation.estimate(records, manual, it.today),
+                                estimate = PeriodEstimation.estimate(records, manual, it.today, adjustments),
+                                adjustments = adjustments,
                                 hasTodayLog = it.today in logs,
                                 logs = logs,
                             )
@@ -209,3 +249,10 @@ class HistoryViewModel(
         }
     }
 }
+
+private data class Loaded(
+    val records: List<MenstruationRecord>,
+    val manual: Int?,
+    val logs: Map<LocalDate, DailyLog>,
+    val adjustments: PredictionAdjustments,
+)

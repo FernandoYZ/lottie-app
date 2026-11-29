@@ -19,6 +19,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -109,8 +110,9 @@ class SettingsViewModel(
                     it.copy(savedManualDays = manual, cycleLengthInput = manual?.toString().orEmpty())
                 }
                 // As a tab the screen stays alive: the learned value follows the history.
-                historyRepository.records.collect { records ->
-                    val learned = CycleStatistics.averageCycleLengthDays(records)
+                // Excluded cycles are left out, as in the estimate and the History means (PREDICTIONS §5).
+                combine(historyRepository.records, repository.predictionAdjustments, ::Pair).collect { (records, adjustments) ->
+                    val learned = CycleStatistics.averageCycleLengthDays(records, adjustments.excludedRecordIds)
                     _uiState.update {
                         it.copy(
                             isLoading = false,
