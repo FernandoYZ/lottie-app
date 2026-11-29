@@ -17,6 +17,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.domain.withoutSexualContent
+import com.fernandoyz.lottie.presentation.common.LocalHideSexualContent
 import com.fernandoyz.lottie.domain.CycleDayInfo
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.DayMark
@@ -72,7 +74,8 @@ fun DayDetailContent(
             CycleInfo(info)
         }
 
-        log?.let { DailyLogSummary(it, Modifier.padding(top = 8.dp)) }
+        val hideSexualContent = LocalHideSexualContent.current
+        log?.let { DailyLogSummary(if (hideSexualContent) it.withoutSexualContent() else it, Modifier.padding(top = 8.dp)) }
         onOpenDailyLog?.let { open ->
             OutlinedButton(onClick = open, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.day_detail_log_action))

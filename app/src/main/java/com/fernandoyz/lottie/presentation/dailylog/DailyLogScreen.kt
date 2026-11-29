@@ -82,6 +82,7 @@ fun DailyLogRoute(viewModel: DailyLogViewModel, onBack: () -> Unit, modifier: Mo
             onResetRequested = viewModel::onResetRequested,
             onResetConfirmed = viewModel::onResetConfirmed,
             onResetDismissed = viewModel::onResetDismissed,
+            hiddenByPrivacy = if (uiState.hideSexualContent) setOf(LogCategory.Sex) else emptySet(),
             modifier = modifier,
         )
         return
@@ -195,14 +196,14 @@ private fun Categories(
 
         if (query.isNotBlank()) {
             // The results replace the cards while there is text (DAILY_LOG §10.1).
-            SearchResults(query, uiState.layout.visible, log, onEdit)
+            SearchResults(query, uiState.shownCategories, log, onEdit)
             return@Column
         }
 
         if (uiState.quickOptions.isNotEmpty()) QuickRow(uiState.quickOptions, uiState.quickByPhase, log, onEdit)
 
         // Only the visible cards, in the chosen order (DAILY_LOG §9.5).
-        uiState.layout.visible.forEach { category -> key(category) { CategoryContent(category, log, onEdit) } }
+        uiState.shownCategories.forEach { category -> key(category) { CategoryContent(category, log, onEdit) } }
 
         OutlinedButton(onClick = onEditCategories, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.log_categories_title))

@@ -49,6 +49,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.domain.LogCategory
+import com.fernandoyz.lottie.presentation.common.LocalHideSexualContent
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.CycleSummary
 import com.fernandoyz.lottie.domain.CycleSummaryStats
@@ -105,7 +107,8 @@ fun CycleSummaryScreen(
             Text(stringResource(R.string.history_empty), modifier = Modifier.padding(24.dp))
             return
         }
-        val summary = CycleSummaryStats.summarize(cycle, range, uiState.records, uiState.estimate, uiState.logs, uiState.today)
+        val hidden = if (LocalHideSexualContent.current) setOf(LogCategory.Sex) else emptySet()
+        val summary = CycleSummaryStats.summarize(cycle, range, uiState.records, uiState.estimate, uiState.logs, uiState.today, hidden)
         // "Registraste N de M días" is for the whole cycle, next to its dates (CYCLE_SUMMARY §2).
         val whole = CycleSummaryStats.summarize(cycle, SummaryRange.WholeCycle, uiState.records, uiState.estimate, uiState.logs, uiState.today)
 

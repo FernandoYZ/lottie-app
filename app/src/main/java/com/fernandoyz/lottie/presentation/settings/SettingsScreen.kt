@@ -152,6 +152,7 @@ fun SettingsRoute(
         },
         onImportConfirmed = viewModel::onImportConfirmed,
         onImportDismissed = viewModel::onImportDismissed,
+        onHideSexualContentChanged = viewModel::onHideSexualContentChanged,
         modifier = modifier,
     )
 }
@@ -198,6 +199,7 @@ fun SettingsScreen(
     onImportRequested: () -> Unit = {},
     onImportConfirmed: (String) -> Unit = {},
     onImportDismissed: () -> Unit = {},
+    onHideSexualContentChanged: (Boolean) -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -259,7 +261,7 @@ fun SettingsScreen(
         HorizontalDivider()
         RemindersSection(uiState, onReminderToggled, onReminderTimeChanged, onReminderTextChanged)
         HorizontalDivider()
-        PrivacySection(uiState, onAppLockToggled, onEraseRequested, onExportRequested, onImportRequested)
+        PrivacySection(uiState, onAppLockToggled, onEraseRequested, onExportRequested, onImportRequested, onHideSexualContentChanged)
     }
 
     if (uiState.exportDialogOpen) ExportPasswordDialog(uiState.exportPasswordError, onExportPasswordsEntered, onExportDismissed)
@@ -287,6 +289,7 @@ private fun PrivacySection(
     onEraseRequested: () -> Unit,
     onExportRequested: () -> Unit,
     onImportRequested: () -> Unit,
+    onHideSexualContentChanged: (Boolean) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -306,6 +309,25 @@ private fun PrivacySection(
         }
         if (uiState.appLockUnavailable) ErrorText(stringResource(R.string.privacy_app_lock_unavailable))
         if (uiState.appLockSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
+        // SECURITY §5.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = uiState.hideSexualContent, role = Role.Switch, onValueChange = onHideSexualContentChanged)
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.privacy_hide_sexual), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(R.string.privacy_hide_sexual_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = uiState.hideSexualContent, onCheckedChange = null)
+        }
+        if (uiState.hideSexualContentSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
         // SECURITY §3.
         OutlinedButton(onClick = onExportRequested, enabled = !uiState.backupBusy, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.backup_export))

@@ -15,6 +15,8 @@ import com.fernandoyz.lottie.domain.LogLayout
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.MenstrualFlow
 import com.fernandoyz.lottie.domain.model.Mood
+import com.fernandoyz.lottie.domain.model.SexActivity
+import com.fernandoyz.lottie.data.privacy.PrivacyRepository
 import com.fernandoyz.lottie.domain.model.Symptom
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -219,5 +221,18 @@ class DailyLogViewModelTest {
     @Test
     fun `without history there is no quick row`() = runTest {
         assertEquals(emptyList<Any>(), viewModel().uiState.value.quickOptions)
+    }
+
+    @Test
+    fun `hiding sexual content removes its card and suggestions but keeps the layout`() = runTest {
+        val privacy = PrivacyRepository(InMemoryDataStore())
+        privacy.setHideSexualContent(true)
+        repository.save(DailyLog(today.minusDays(1), moods = setOf(Mood.Calm), sex = setOf(SexActivity.Protected)))
+
+        val state = DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, clock, today, privacy).uiState.value
+
+        assertFalse(LogCategory.Sex in state.shownCategories)
+        assertEquals(listOf<Any>(Mood.Calm), state.quickOptions)
+        assertEquals(LogLayout.DEFAULT, state.layout)
     }
 }

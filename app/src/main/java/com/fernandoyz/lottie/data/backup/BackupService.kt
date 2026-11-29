@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
 /**
  * "Exportar copia" and "Importar copia" (SECURITY §3). A copy carries both tables as stored, with their ids
  * (excluded cycles point to them), and every setting except the ones that belong to this phone:
- * "Bloquear Lottie" and the reminders' last-run days.
+ * "Bloquear Lottie", "Ocultar contenido sexual" and the reminders' last-run days.
  *
  * An import writes nothing until the file decrypts and reads completely. Then the database is replaced in
  * one transaction and the settings in one edit; if the second step fails the error reaches the caller and
@@ -68,7 +68,7 @@ class BackupService(
     }
 
     private fun isDeviceOnly(name: String): Boolean =
-        name == APP_LOCK || name == LEGACY_LAST_RUN || name.startsWith(LAST_RUN_PREFIX)
+        name == APP_LOCK || name == HIDE_SEXUAL_CONTENT || name == LEGACY_LAST_RUN || name.startsWith(LAST_RUN_PREFIX)
 
     @Suppress("UNCHECKED_CAST")
     private fun MutablePreferences.put(name: String, value: Any) {
@@ -86,6 +86,7 @@ class BackupService(
     private companion object {
         // Keep in sync with PrivacyRepository and ReminderRepository.
         const val APP_LOCK = "app_lock_enabled"
+        const val HIDE_SEXUAL_CONTENT = "hide_sexual_content"
         const val LEGACY_LAST_RUN = "reminders_last_run_epoch_day"
         const val LAST_RUN_PREFIX = "reminder_last_run_epoch_day_"
     }

@@ -37,6 +37,8 @@ object CycleSummaryStats {
         estimate: PeriodEstimate?,
         logs: Map<LocalDate, DailyLog>,
         today: LocalDate,
+        /** Categories left out of "Lo más registrado", e.g. sexual content when hidden (SECURITY §5). */
+        hidden: Set<LogCategory> = emptySet(),
     ): RangeSummary {
         val last = minOf(cycle.end ?: today, today)
         val cycleDays = generateSequence(cycle.start) { it.plusDays(1) }.takeWhile { !it.isAfter(last) }.toList()
@@ -49,7 +51,7 @@ object CycleSummaryStats {
 
         // Stable sort: ties keep the log screen order built by LogOptions.marked().
         val counts = linkedMapOf<Any, Int>()
-        dayLogs.forEach { log -> LogOptions.marked(log).forEach { counts[it] = (counts[it] ?: 0) + 1 } }
+        dayLogs.forEach { log -> LogOptions.marked(log).filter { LogOptions.categoryOf(it) !in hidden }.forEach { counts[it] = (counts[it] ?: 0) + 1 } }
         val ranked = counts.entries.sortedWith(compareByDescending<Map.Entry<Any, Int>> { it.value }.thenBy { LogOptions.order(it.key) })
 
         return RangeSummary(

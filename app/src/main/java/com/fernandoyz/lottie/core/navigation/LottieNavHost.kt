@@ -168,7 +168,7 @@ fun LottieNavHost(
                 val date = LocalDate.ofEpochDay(entry.arguments?.getLong(LottieDestinations.DAILY_LOG_EPOCH_DAY) ?: 0L)
                 DailyLogRoute(
                     viewModel = viewModel(
-                        factory = DailyLogViewModel.factory(dailyLogRepository, historyRepository, setupRepository, logLayoutRepository, clock, date),
+                        factory = DailyLogViewModel.factory(dailyLogRepository, historyRepository, setupRepository, logLayoutRepository, clock, date, privacyRepository),
                     ),
                     onBack = { navController.popBackStack() },
                 )

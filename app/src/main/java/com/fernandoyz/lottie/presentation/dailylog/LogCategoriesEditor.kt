@@ -51,6 +51,8 @@ fun LogCategoriesEditor(
     onResetConfirmed: () -> Unit,
     onResetDismissed: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Shown in place with "Oculta por privacidad", so the order is kept (SECURITY §5). */
+    hiddenByPrivacy: Set<LogCategory> = emptySet(),
 ) {
     BackHandler(onBack = onCancel)
     Column(modifier = modifier.fillMaxSize()) {
@@ -68,7 +70,7 @@ fun LogCategoriesEditor(
             )
             GroupTitle(R.string.log_categories_visible)
             draft.visible.forEachIndexed { index, category ->
-                CategoryRow(category) {
+                CategoryRow(category, hiddenByPrivacy = category in hiddenByPrivacy) {
                     IconButton(onClick = { onChange { it.moveUp(category) } }, enabled = index > 0) {
                         Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.log_categories_move_up, label(category)))
                     }
@@ -136,9 +138,18 @@ private fun GroupTitle(@StringRes text: Int) {
 }
 
 @Composable
-private fun CategoryRow(category: LogCategory, actions: @Composable () -> Unit) {
+private fun CategoryRow(category: LogCategory, hiddenByPrivacy: Boolean = false, actions: @Composable () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label(category), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label(category), style = MaterialTheme.typography.bodyLarge)
+            if (hiddenByPrivacy) {
+                Text(
+                    stringResource(R.string.log_categories_hidden_by_privacy),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         actions()
     }
 }

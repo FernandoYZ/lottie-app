@@ -54,6 +54,7 @@ class BackupServiceTest {
             it[pillText] = "Tómala"
             it[appLock] = true
             it[lastRun] = 20_650
+            it[booleanPreferencesKey("hide_sexual_content")] = true
         }
     }
 
@@ -85,6 +86,7 @@ class BackupServiceTest {
 
         val settings = to.dataStore.data.first()
         assertNull(settings[appLock])
+        assertNull(settings[booleanPreferencesKey("hide_sexual_content")])
         assertEquals(20_700L, settings[lastRun])
     }
 

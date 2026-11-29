@@ -22,6 +22,10 @@ import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.core.navigation.LottieDestinations
 import com.fernandoyz.lottie.core.navigation.LottieNavHost
 import com.fernandoyz.lottie.data.backup.BackupService
+import com.fernandoyz.lottie.presentation.common.LocalHideSexualContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.flow.catch
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
 import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
 import com.fernandoyz.lottie.data.reminders.ReminderRepository
@@ -52,6 +56,11 @@ fun LottieApp(
     val startViewModel: StartViewModel = viewModel(factory = StartViewModel.factory(setupRepository))
     val startState by startViewModel.startState.collectAsStateWithLifecycle()
 
+    // "Ocultar contenido sexual" (SECURITY §5); hidden until read, and if it cannot be read.
+    val hideSexualContent by remember(privacyRepository) { privacyRepository.hideSexualContent.catch { emit(true) } }
+        .collectAsStateWithLifecycle(initialValue = true)
+
+    CompositionLocalProvider(LocalHideSexualContent provides hideSexualContent) {
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding)
         when (startState) {
@@ -93,6 +102,7 @@ fun LottieApp(
                 modifier = contentModifier,
             )
         }
+    }
     }
 }
 

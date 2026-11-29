@@ -52,6 +52,9 @@ data class SettingsUiState(
     /** The phone has no screen lock, so the switch cannot be turned on. */
     val appLockUnavailable: Boolean = false,
     val appLockSaveFailed: Boolean = false,
+    /** "Ocultar contenido sexual" (SECURITY §5). */
+    val hideSexualContent: Boolean = false,
+    val hideSexualContentSaveFailed: Boolean = false,
     /** "Borrar todos los datos" (SECURITY §2). */
     val confirmErase: Boolean = false,
     val isErasing: Boolean = false,
@@ -97,6 +100,15 @@ class SettingsViewModel(
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            try {
+                privacyRepository.hideSexualContent.collect { hide -> _uiState.update { it.copy(hideSexualContent = hide) } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(hideSexualContentSaveFailed = true) }
+            }
+        }
         viewModelScope.launch {
             try {
                 privacyRepository.appLockEnabled.collect { enabled -> _uiState.update { it.copy(appLockEnabled = enabled) } }
@@ -190,6 +202,19 @@ class SettingsViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update { it.copy(appLockEnabled = !enabled, appLockSaveFailed = true) }
+            }
+        }
+    }
+
+    fun onHideSexualContentChanged(hide: Boolean) {
+        _uiState.update { it.copy(hideSexualContent = hide, hideSexualContentSaveFailed = false) }
+        viewModelScope.launch {
+            try {
+                privacyRepository.setHideSexualContent(hide)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(hideSexualContent = !hide, hideSexualContentSaveFailed = true) }
             }
         }
     }

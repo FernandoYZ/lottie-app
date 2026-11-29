@@ -51,6 +51,10 @@
         <item quantity="other">Duración media de la menstruación: %d días</item>
     </plurals>
     <string name="stats_average_period_missing">Duración media de la menstruación: aún sin datos</string>
+    <!-- SECURITY §5 -->
+    <string name="privacy_hide_sexual">Ocultar contenido sexual</string>
+    <string name="privacy_hide_sexual_hint">Para que no se vea si alguien mira tu teléfono. Lo registrado no se borra.</string>
+    <string name="log_categories_hidden_by_privacy">Oculta por privacidad</string>
     <!-- SECURITY §3 -->
     <string name="backup_export">Exportar copia</string>
     <string name="backup_import">Importar copia</string>

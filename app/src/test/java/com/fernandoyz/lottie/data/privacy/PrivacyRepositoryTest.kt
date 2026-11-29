@@ -19,4 +19,14 @@ class PrivacyRepositoryTest {
 
         assertEquals(true, repository.appLockEnabled.first())
     }
+
+    @Test
+    fun `hiding sexual content is off by default and can be turned on`() = runTest {
+        val repository = PrivacyRepository(InMemoryDataStore())
+        assertEquals(false, repository.hideSexualContent.first())
+
+        repository.setHideSexualContent(true)
+
+        assertEquals(true, repository.hideSexualContent.first())
+    }
 }

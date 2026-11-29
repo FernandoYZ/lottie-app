@@ -13,6 +13,7 @@ import com.fernandoyz.lottie.domain.QuickLog
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import com.fernandoyz.lottie.data.history.HistoryRepository
+import com.fernandoyz.lottie.data.privacy.PrivacyRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
 import com.fernandoyz.lottie.domain.CyclePhases
 import com.fernandoyz.lottie.domain.PeriodEstimate
@@ -51,7 +52,13 @@ data class DailyLogUiState(
     /** "Lo que más registras" (DAILY_LOG §10.2); empty hides the row. */
     val quickOptions: List<Any> = emptyList(),
     val quickByPhase: Boolean = false,
+    /** "Ocultar contenido sexual" (SECURITY §5). */
+    val hideSexualContent: Boolean = false,
 ) {
+    /** Cards shown on the log, search and quick row: the layout without hidden sexual content. */
+    val shownCategories: List<LogCategory> =
+        if (hideSexualContent) layout.visible - LogCategory.Sex else layout.visible
+
     /** Future days cannot be logged (DAILY_LOG §3). */
     val canGoNext: Boolean = date.isBefore(today)
 
@@ -69,6 +76,7 @@ class DailyLogViewModel(
     private val layoutRepository: LogLayoutRepository,
     clock: Clock,
     initialDate: LocalDate,
+    privacyRepository: PrivacyRepository? = null,
 ) : ViewModel() {
 
     private val today = LocalDate.now(clock)
@@ -107,7 +115,7 @@ class DailyLogViewModel(
         viewModelScope.launch {
             try {
                 // Recalculated from the stored logs: nothing new is saved (DAILY_LOG §10.3).
-                val inputs = _uiState.map { QuickInputs(it.date, it.records, it.estimate, it.layout.visible) }.distinctUntilChanged()
+                val inputs = _uiState.map { QuickInputs(it.date, it.records, it.estimate, it.shownCategories) }.distinctUntilChanged()
                 combine(repository.logs, inputs) { logs, input ->
                     QuickLog.suggest(input.date, logs, input.records, input.estimate, input.visible, today)
                 }.distinctUntilChanged().collect { quick ->
@@ -117,6 +125,18 @@ class DailyLogViewModel(
                 throw e
             } catch (e: Exception) {
                 // The quick row is optional: the log still works without it. Never log personal data.
+            }
+        }
+        privacyRepository?.let { privacy ->
+            viewModelScope.launch {
+                try {
+                    privacy.hideSexualContent.collect { hide -> _uiState.update { it.copy(hideSexualContent = hide) } }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Fails closed: if the setting cannot be read, sexual content stays hidden.
+                    _uiState.update { it.copy(hideSexualContent = true) }
+                }
             }
         }
         load(_uiState.value.date)
@@ -216,8 +236,9 @@ class DailyLogViewModel(
             layoutRepository: LogLayoutRepository,
             clock: Clock,
             date: LocalDate,
+            privacyRepository: PrivacyRepository? = null,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, clock, date) }
+            initializer { DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, clock, date, privacyRepository) }
         }
     }
 }
