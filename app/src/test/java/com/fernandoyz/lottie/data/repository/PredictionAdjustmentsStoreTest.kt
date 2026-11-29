@@ -36,4 +36,15 @@ class PredictionAdjustmentsStoreTest {
 
         assertEquals(PredictionDelay(latest, LocalDate.of(2026, 8, 11)), repository.predictionAdjustments.first().delay)
     }
+
+    @Test
+    fun `manual menstruation and luteal lengths are stored and can be cleared`() = runTest {
+        repository.setManualPeriodLengths(periodDays = 7, lutealDays = 12)
+        assertEquals(7, repository.predictionAdjustments.first().periodDays)
+        assertEquals(12, repository.predictionAdjustments.first().lutealDays)
+
+        repository.setManualPeriodLengths(periodDays = null, lutealDays = null)
+
+        assertEquals(PredictionAdjustments(), repository.predictionAdjustments.first())
+    }
 }

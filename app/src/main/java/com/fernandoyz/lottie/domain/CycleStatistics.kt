@@ -36,9 +36,9 @@ object CycleStatistics {
         return if (durations.isEmpty()) null else durations.average().roundToInt()
     }
 
-    /** Days filled when a start is tapped, and the estimated duration. */
-    fun periodLengthDays(records: List<MenstruationRecord>, today: LocalDate, excluded: Set<Long> = emptySet()): Int =
-        averagePeriodLengthDays(records, today, excluded) ?: DEFAULT_PERIOD_LENGTH_DAYS
+    /** Days filled when a start is tapped, and the estimated duration: the manual value first (PREDICTIONS §6). */
+    fun periodLengthDays(records: List<MenstruationRecord>, today: LocalDate, excluded: Set<Long> = emptySet(), manual: Int? = null): Int =
+        manual ?: averagePeriodLengthDays(records, today, excluded) ?: DEFAULT_PERIOD_LENGTH_DAYS
 
     /** The current cycle has no length yet, so it is never excluded, even if it was before a later record was deleted. */
     fun effectiveExclusions(records: List<MenstruationRecord>, excluded: Set<Long>): Set<Long> {

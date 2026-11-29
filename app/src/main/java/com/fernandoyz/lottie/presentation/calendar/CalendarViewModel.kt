@@ -41,6 +41,8 @@ data class CalendarUiState(
     val estimate: PeriodEstimate? = null,
     /** Cycles left out of the means (PREDICTIONS §5), also for the days filled when a start is tapped. */
     val excludedRecordIds: Set<Long> = emptySet(),
+    /** Manual menstruation length (PREDICTIONS §6), for the days filled when a start is tapped. */
+    val manualPeriodDays: Int? = null,
     /** Record waiting for delete confirmation after its start day was tapped. */
     val pendingDelete: MenstruationRecord? = null,
     val rejection: HistoryValidationError? = null,
@@ -77,7 +79,7 @@ data class CalendarUiState(
     val marks: Map<LocalDate, DayMark> = marksFor(month)
 
     /** Days filled when a start is tapped: adapts to the history, 6 by default (STAGE_4 §3). */
-    val periodLengthDays: Int = CycleStatistics.periodLengthDays(records, today, excludedRecordIds)
+    val periodLengthDays: Int = CycleStatistics.periodLengthDays(records, today, excludedRecordIds, manualPeriodDays)
 }
 
 /** Month calendar: a tap shows the day detail; in edit mode it registers menstruations (STAGE_4 §2, CALENDAR_VIEW §2). */
@@ -106,6 +108,7 @@ class CalendarViewModel(
                             records = records,
                             estimate = PeriodEstimation.estimate(records, manual, state.today, adjustments),
                             excludedRecordIds = adjustments.excludedRecordIds,
+                            manualPeriodDays = adjustments.periodDays,
                             logs = logs,
                         )
                     }

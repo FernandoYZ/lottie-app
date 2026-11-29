@@ -50,3 +50,30 @@ object SetupValidation {
         return CycleLengthValidation.Valid(days, outsideReferenceRange = days !in CYCLE_LENGTH_REFERENCE_DAYS)
     }
 }
+
+/** Result of checking the manual menstruation or luteal length (PREDICTIONS §6). */
+sealed interface LengthValidation {
+    data class Valid(val days: Int) : LengthValidation
+    data object NotAWholeNumber : LengthValidation
+    data object OutOfRange : LengthValidation
+    data object NotShorterThanCycle : LengthValidation
+}
+
+/** Ranges as in Flo: menstruation 1-12 days, luteal phase 8-17 days. */
+val PERIOD_LENGTH_DAYS = 1..12
+val LUTEAL_LENGTH_DAYS = 8..17
+
+/** The menstruation must also be shorter than the cycle length in use, manual or learned. */
+fun SetupValidation.validatePeriodLength(input: String, cycleDays: Int): LengthValidation =
+    when (val days = input.trim().toIntOrNull()) {
+        null -> LengthValidation.NotAWholeNumber
+        !in PERIOD_LENGTH_DAYS -> LengthValidation.OutOfRange
+        else -> if (days >= cycleDays) LengthValidation.NotShorterThanCycle else LengthValidation.Valid(days)
+    }
+
+fun SetupValidation.validateLutealLength(input: String): LengthValidation =
+    when (val days = input.trim().toIntOrNull()) {
+        null -> LengthValidation.NotAWholeNumber
+        !in LUTEAL_LENGTH_DAYS -> LengthValidation.OutOfRange
+        else -> LengthValidation.Valid(days)
+    }

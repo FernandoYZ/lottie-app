@@ -138,7 +138,7 @@ class HistoryViewModel(
             HomeAction.Edit -> Unit
 
             HomeAction.Start -> {
-                val periodLength = CycleStatistics.periodLengthDays(state.records, state.today, state.adjustments.excludedRecordIds)
+                val periodLength = CycleStatistics.periodLengthDays(state.records, state.today, state.adjustments.excludedRecordIds, state.adjustments.periodDays)
                 when (val day = CalendarEditing.actionFor(state.today, state.records, state.today, periodLength)) {
                     is DayAction.Add -> write { repository.add(day.start, day.end, state.today) }
                     is DayAction.ChangeEnd -> write { repository.update(day.record.id, day.record.startDate, day.newEnd, state.today) }

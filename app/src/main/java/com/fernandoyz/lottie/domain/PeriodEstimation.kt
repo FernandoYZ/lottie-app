@@ -17,6 +17,8 @@ data class PeriodEstimate(
      * (PREDICTIONS §5); null falls back to that distance.
      */
     val cycleLengthDays: Int? = null,
+    /** Days from ovulation to the next start (PREDICTIONS §6); null is the usual 14. */
+    val lutealDays: Int? = null,
 )
 
 /** The user moved a late estimate to [start]; only applies while [latestStart] is still the latest registered start. */
@@ -26,6 +28,10 @@ data class PredictionDelay(val latestStart: LocalDate, val start: LocalDate)
 data class PredictionAdjustments(
     val excludedRecordIds: Set<Long> = emptySet(),
     val delay: PredictionDelay? = null,
+    /** Manual menstruation length, 1-12 days (PREDICTIONS §6); null learns it from the history. */
+    val periodDays: Int? = null,
+    /** Manual luteal phase, 8-17 days (PREDICTIONS §6); null uses 14. */
+    val lutealDays: Int? = null,
 )
 
 /**
@@ -51,7 +57,7 @@ object PeriodEstimation {
             ?.takeIf { it.latestStart == latest.startDate && it.start.isAfter(usualStart) }
             ?.start
         val start = delayed ?: usualStart
-        val end = start.plusDays(CycleStatistics.periodLengthDays(records, today, excluded) - 1L)
+        val end = start.plusDays(CycleStatistics.periodLengthDays(records, today, excluded, adjustments.periodDays) - 1L)
 
         return PeriodEstimate(
             start = start,
@@ -59,6 +65,7 @@ object PeriodEstimation {
             isPast = today.isAfter(start),
             isApproximate = manualCycleLengthDays == null && learnedCycle == null,
             cycleLengthDays = cycle,
+            lutealDays = adjustments.lutealDays,
         )
     }
 

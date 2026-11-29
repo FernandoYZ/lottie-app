@@ -27,6 +27,7 @@ import java.time.LocalDate
  * - `history_seeded` (Boolean): the onboarding date was turned into the first history record.
  * - `prediction_excluded_record_ids` (String set): ids of the records starting a cycle left out of the means.
  * - `prediction_delay_latest_start_epoch_day` and `prediction_delay_start_epoch_day` (Long): "¿Retraso?".
+ * - `manual_period_length_days` and `manual_luteal_length_days` (Int, optional): PREDICTIONS §6.
  *
  * Read and write failures are propagated to the caller; they are never hidden.
  */
@@ -56,7 +57,17 @@ class SetupRepository(private val dataStore: DataStore<Preferences>) {
         PredictionAdjustments(
             excludedRecordIds = preferences[EXCLUDED_RECORD_IDS].orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
             delay = if (latest != null && start != null) PredictionDelay(LocalDate.ofEpochDay(latest), LocalDate.ofEpochDay(start)) else null,
+            periodDays = preferences[MANUAL_PERIOD_LENGTH_DAYS],
+            lutealDays = preferences[MANUAL_LUTEAL_LENGTH_DAYS],
         )
+    }
+
+    /** Manual menstruation and luteal lengths (PREDICTIONS §6); null removes each so it is calculated again. */
+    suspend fun setManualPeriodLengths(periodDays: Int?, lutealDays: Int?) {
+        dataStore.edit {
+            if (periodDays != null) it[MANUAL_PERIOD_LENGTH_DAYS] = periodDays else it.remove(MANUAL_PERIOD_LENGTH_DAYS)
+            if (lutealDays != null) it[MANUAL_LUTEAL_LENGTH_DAYS] = lutealDays else it.remove(MANUAL_LUTEAL_LENGTH_DAYS)
+        }
     }
 
     /** Leaves the cycle started by [recordId] out of the means, or counts it again. */
@@ -107,5 +118,7 @@ class SetupRepository(private val dataStore: DataStore<Preferences>) {
         val EXCLUDED_RECORD_IDS = stringSetPreferencesKey("prediction_excluded_record_ids")
         val DELAY_LATEST_START_EPOCH_DAY = longPreferencesKey("prediction_delay_latest_start_epoch_day")
         val DELAY_START_EPOCH_DAY = longPreferencesKey("prediction_delay_start_epoch_day")
+        val MANUAL_PERIOD_LENGTH_DAYS = intPreferencesKey("manual_period_length_days")
+        val MANUAL_LUTEAL_LENGTH_DAYS = intPreferencesKey("manual_luteal_length_days")
     }
 }
