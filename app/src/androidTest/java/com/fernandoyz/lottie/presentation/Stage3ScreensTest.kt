@@ -35,7 +35,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import android.text.format.DateFormat
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 /** Estimate, calendar and settings screens (STAGE_3, STAGE_4). Synthetic dates only; never real user data. */
 @RunWith(AndroidJUnit4::class)
@@ -45,6 +48,9 @@ class Stage3ScreensTest {
     val composeRule = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    // Settings shows the time in the phone format: "09:00" or "9:00 a. m.".
+    private val nineAm = DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a").format(LocalTime.of(9, 0))
     private fun text(@StringRes id: Int) = context.getString(id)
 
     private val today = LocalDate.of(2026, 6, 15)
@@ -258,7 +264,7 @@ class Stage3ScreensTest {
         }
 
         composeRule.onNodeWithText(text(R.string.reminders_title)).assertExists()
-        composeRule.onAllNodesWithText("09:00", substring = true).assertCountEquals(Reminder.entries.size)
+        composeRule.onAllNodesWithText(nineAm, substring = true).assertCountEquals(Reminder.entries.size)
         composeRule.onNodeWithText(text(R.string.reminders_permission_denied)).assertExists()
         composeRule.onNodeWithText(text(R.string.reminders_pill)).assertExists()
         // Tapping the row opens its detail (REMINDERS §6.1); its switch sends the toggle.
