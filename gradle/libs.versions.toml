@@ -16,10 +16,13 @@ ksp = "2.3.14"
 work = "2.11.2"
 biometric = "1.1.0"
 fragment = "1.8.9"
+# Room testing (migration bundles) needs serialization 1.8; the app alone resolves 1.7.3.
+kotlinxSerialization = "1.8.1"
 
 [libraries]
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
+kotlinx-serialization-bom = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-bom", version.ref = "kotlinxSerialization" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
