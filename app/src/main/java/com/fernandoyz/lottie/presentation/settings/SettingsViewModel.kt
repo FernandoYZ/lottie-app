@@ -6,6 +6,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.fernandoyz.lottie.data.history.HistoryRepository
+import com.fernandoyz.lottie.data.backup.BackupCodec
+import com.fernandoyz.lottie.data.backup.BackupFormatException
+import com.fernandoyz.lottie.data.backup.BackupPasswordError
+import com.fernandoyz.lottie.data.backup.BackupService
 import com.fernandoyz.lottie.data.privacy.DataEraser
 import com.fernandoyz.lottie.data.privacy.PrivacyRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
@@ -54,6 +58,13 @@ data class SettingsUiState(
     val eraseFailed: Boolean = false,
     /** Everything was erased: the app restarts at the welcome screen. */
     val erased: Boolean = false,
+    /** "Exportar copia" and "Importar copia" (SECURITY §3). */
+    val exportDialogOpen: Boolean = false,
+    val exportPasswordError: BackupPasswordError? = null,
+    val importDialogOpen: Boolean = false,
+    val importWrongPassword: Boolean = false,
+    val backupBusy: Boolean = false,
+    val backupMessage: BackupMessage? = null,
 ) {
     /** Null when the field is empty: the cycle length is learned automatically. */
     private val validation: CycleLengthValidation? =
@@ -79,6 +90,7 @@ class SettingsViewModel(
     private val dataEraser: DataEraser,
     /** Called with the saved settings after every reminder change, to reschedule the daily check. */
     private val onRemindersChanged: (ReminderSettings) -> Unit,
+    private val backup: BackupService? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -204,6 +216,99 @@ class SettingsViewModel(
         }
     }
 
+    // "Exportar copia" (SECURITY §3): passwords first, then the file picker. The password lives only in memory
+    // until the copy is written, and is wiped afterwards; it never reaches the UI state.
+    private var exportPassword: CharArray? = null
+
+    fun onExportRequested() = _uiState.update { it.copy(exportDialogOpen = true, exportPasswordError = null, backupMessage = null) }
+
+    fun onExportDismissed() = _uiState.update { it.copy(exportDialogOpen = false, exportPasswordError = null) }
+
+    /** True when the passwords are valid and the screen should ask where to save the file. */
+    fun onExportPasswordsEntered(password: String, confirmation: String): Boolean {
+        val error = BackupCodec.checkPassword(password, confirmation)
+        _uiState.update { it.copy(exportPasswordError = error, exportDialogOpen = error != null) }
+        if (error == null) exportPassword = password.toCharArray()
+        return error == null
+    }
+
+    fun onExportFileCancelled() = forgetExportPassword()
+
+    /** [write] stores the bytes in the file the user chose. */
+    fun onExportFileChosen(write: suspend (ByteArray) -> Unit) {
+        val service = backup ?: return
+        val password = exportPassword ?: return
+        exportPassword = null
+        runBackup {
+            try {
+                write(service.export(password))
+                BackupMessage.Exported
+            } finally {
+                password.fill('\u0000')
+            }
+        }
+    }
+
+    private fun forgetExportPassword() {
+        exportPassword?.fill('\u0000')
+        exportPassword = null
+    }
+
+    // "Importar copia": the file first, then its password and the warning.
+    private var importFile: (suspend () -> ByteArray)? = null
+
+    /** [read] returns the bytes of the file the user picked. */
+    fun onImportFileChosen(read: suspend () -> ByteArray) {
+        importFile = read
+        _uiState.update { it.copy(importDialogOpen = true, importWrongPassword = false, backupMessage = null) }
+    }
+
+    fun onImportDismissed() {
+        importFile = null
+        _uiState.update { it.copy(importDialogOpen = false, importWrongPassword = false) }
+    }
+
+    fun onImportConfirmed(password: String) {
+        val service = backup ?: return
+        val read = importFile ?: return
+        val chars = password.toCharArray()
+        runBackup {
+            try {
+                service.import(read(), chars)
+                importFile = null
+                BackupMessage.Imported
+            } catch (e: BackupFormatException) {
+                _uiState.update { it.copy(importWrongPassword = true) }
+                null
+            } finally {
+                chars.fill('\u0000')
+            }
+        }
+    }
+
+    /** Runs one export or import; any other failure is a file that could not be read or written. */
+    private fun runBackup(block: suspend () -> BackupMessage?) {
+        if (_uiState.value.backupBusy) return
+        _uiState.update { it.copy(backupBusy = true, importWrongPassword = false, backupMessage = null) }
+        viewModelScope.launch {
+            try {
+                val message = block()
+                _uiState.update {
+                    it.copy(
+                        backupBusy = false,
+                        backupMessage = message,
+                        importDialogOpen = if (message == BackupMessage.Imported) false else it.importDialogOpen,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Do not log the exception: it may reference personal data.
+                _uiState.update { it.copy(backupBusy = false, backupMessage = BackupMessage.FileError) }
+            }
+        }
+    }
+
     private fun saveReminders(write: suspend () -> Unit) {
         _uiState.update { it.copy(reminderSaveFailed = false) }
         viewModelScope.launch {
@@ -227,9 +332,13 @@ class SettingsViewModel(
             privacyRepository: PrivacyRepository,
             dataEraser: DataEraser,
             onRemindersChanged: (ReminderSettings) -> Unit,
+            backup: BackupService? = null,
         ): ViewModelProvider.Factory =
             viewModelFactory {
-                initializer { SettingsViewModel(repository, historyRepository, reminderRepository, privacyRepository, dataEraser, onRemindersChanged) }
+                initializer { SettingsViewModel(repository, historyRepository, reminderRepository, privacyRepository, dataEraser, onRemindersChanged, backup) }
             }
     }
 }
+
+/** Result shown under "Privacidad" after an export or import. */
+enum class BackupMessage { Exported, Imported, FileError }

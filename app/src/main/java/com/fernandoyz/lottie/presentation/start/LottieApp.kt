@@ -21,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.core.navigation.LottieDestinations
 import com.fernandoyz.lottie.core.navigation.LottieNavHost
+import com.fernandoyz.lottie.data.backup.BackupService
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
 import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
 import com.fernandoyz.lottie.data.reminders.ReminderRepository
@@ -46,6 +47,7 @@ fun LottieApp(
     privacyRepository: PrivacyRepository,
     dataEraser: DataEraser,
     authenticator: DeviceAuthenticator? = null,
+    backup: BackupService? = null,
 ) {
     val startViewModel: StartViewModel = viewModel(factory = StartViewModel.factory(setupRepository))
     val startState by startViewModel.startState.collectAsStateWithLifecycle()
@@ -69,6 +71,7 @@ fun LottieApp(
                 onDataErased = startViewModel::retry,
                 authenticator = authenticator,
                 clock = clock,
+                backup = backup,
                 modifier = contentModifier,
             )
             StartState.SetupCompleted -> LottieNavHost(
@@ -85,6 +88,7 @@ fun LottieApp(
                 onDataErased = startViewModel::retry,
                 authenticator = authenticator,
                 clock = clock,
+                backup = backup,
                 openDailyLogToday = openDailyLogToday,
                 modifier = contentModifier,
             )

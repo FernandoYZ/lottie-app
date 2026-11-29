@@ -7,6 +7,19 @@ import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import android.content.Context
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.time.LocalDate
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.fernandoyz.lottie.data.backup.BackupPasswordError
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,6 +96,20 @@ fun SettingsRoute(
         if (granted && reminder != null) viewModel.onReminderToggled(reminder, true) else viewModel.onNotificationPermissionDenied()
     }
 
+    // "Exportar copia" and "Importar copia" (SECURITY §3): the system picker needs no storage permission.
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        authenticator?.onSystemScreenFinished()
+        if (uri == null) {
+            viewModel.onExportFileCancelled()
+        } else {
+            viewModel.onExportFileChosen { bytes -> withContext(Dispatchers.IO) { writeBackupFile(context, uri, bytes) } }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        authenticator?.onSystemScreenFinished()
+        if (uri != null) viewModel.onImportFileChosen { withContext(Dispatchers.IO) { readBackupFile(context, uri) } }
+    }
+
     SettingsScreen(
         uiState = uiState,
         onCycleLengthChanged = viewModel::onCycleLengthChanged,
@@ -110,8 +137,45 @@ fun SettingsRoute(
         onEraseRequested = viewModel::onEraseRequested,
         onEraseConfirmed = viewModel::onEraseConfirmed,
         onEraseDismissed = viewModel::onEraseDismissed,
+        onExportRequested = viewModel::onExportRequested,
+        onExportPasswordsEntered = { password, confirmation ->
+            if (viewModel.onExportPasswordsEntered(password, confirmation)) {
+                authenticator?.onSystemScreenStarted()
+                exportLauncher.launch("lottie-copia-${LocalDate.now()}.lottie")
+            }
+        },
+        onExportDismissed = viewModel::onExportDismissed,
+        onImportRequested = {
+            authenticator?.onSystemScreenStarted()
+            importLauncher.launch(arrayOf("*/*"))
+        },
+        onImportConfirmed = viewModel::onImportConfirmed,
+        onImportDismissed = viewModel::onImportDismissed,
         modifier = modifier,
     )
+}
+
+/** A copy is a few hundred KB at most; anything far bigger is not a Lottie copy and is not read into memory. */
+private const val MAX_BACKUP_BYTES = 32 * 1024 * 1024
+
+private fun readBackupFile(context: Context, uri: Uri): ByteArray {
+    val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open file")
+    return input.use {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        while (true) {
+            val read = it.read(buffer)
+            if (read < 0) break
+            out.write(buffer, 0, read)
+            if (out.size() > MAX_BACKUP_BYTES) throw IOException("File too large")
+        }
+        out.toByteArray()
+    }
+}
+
+private fun writeBackupFile(context: Context, uri: Uri, bytes: ByteArray) {
+    val output = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open file")
+    output.use { it.write(bytes) }
 }
 
 @Composable
@@ -127,6 +191,12 @@ fun SettingsScreen(
     onEraseRequested: () -> Unit = {},
     onEraseConfirmed: () -> Unit = {},
     onEraseDismissed: () -> Unit = {},
+    onExportRequested: () -> Unit = {},
+    onExportPasswordsEntered: (String, String) -> Unit = { _, _ -> },
+    onExportDismissed: () -> Unit = {},
+    onImportRequested: () -> Unit = {},
+    onImportConfirmed: (String) -> Unit = {},
+    onImportDismissed: () -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -188,8 +258,11 @@ fun SettingsScreen(
         HorizontalDivider()
         RemindersSection(uiState, onReminderToggled, onReminderTimeChanged, onReminderTextChanged)
         HorizontalDivider()
-        PrivacySection(uiState, onAppLockToggled, onEraseRequested)
+        PrivacySection(uiState, onAppLockToggled, onEraseRequested, onExportRequested, onImportRequested)
     }
+
+    if (uiState.exportDialogOpen) ExportPasswordDialog(uiState.exportPasswordError, onExportPasswordsEntered, onExportDismissed)
+    if (uiState.importDialogOpen) ImportDialog(uiState.importWrongPassword, uiState.backupBusy, onImportConfirmed, onImportDismissed)
 
     if (uiState.confirmErase) {
         AlertDialog(
@@ -207,7 +280,13 @@ fun SettingsScreen(
 
 /** "Privacidad" (SECURITY §1-§2). */
 @Composable
-private fun PrivacySection(uiState: SettingsUiState, onAppLockToggled: (Boolean) -> Unit, onEraseRequested: () -> Unit) {
+private fun PrivacySection(
+    uiState: SettingsUiState,
+    onAppLockToggled: (Boolean) -> Unit,
+    onEraseRequested: () -> Unit,
+    onExportRequested: () -> Unit,
+    onImportRequested: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(R.string.privacy_title),
@@ -226,6 +305,20 @@ private fun PrivacySection(uiState: SettingsUiState, onAppLockToggled: (Boolean)
         }
         if (uiState.appLockUnavailable) ErrorText(stringResource(R.string.privacy_app_lock_unavailable))
         if (uiState.appLockSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
+        // SECURITY §3.
+        OutlinedButton(onClick = onExportRequested, enabled = !uiState.backupBusy, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.backup_export))
+        }
+        OutlinedButton(onClick = onImportRequested, enabled = !uiState.backupBusy, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.backup_import))
+        }
+        if (uiState.backupBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        when (uiState.backupMessage) {
+            BackupMessage.Exported -> InfoText(stringResource(R.string.backup_exported))
+            BackupMessage.Imported -> InfoText(stringResource(R.string.backup_imported))
+            BackupMessage.FileError -> ErrorText(stringResource(R.string.backup_file_error))
+            null -> Unit
+        }
         // SECURITY §2.
         OutlinedButton(onClick = onEraseRequested, enabled = !uiState.isErasing, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.privacy_erase), color = MaterialTheme.colorScheme.error)
@@ -410,4 +503,74 @@ private fun SettingsScreenPreview() {
             onSave = {},
         )
     }
+}
+
+@Composable
+private fun InfoText(text: String) {
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+/** Passwords are kept only in this dialog's memory, never in saved state. */
+@Composable
+private fun PasswordField(value: String, @StringRes label: Int, onValueChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(stringResource(label)) },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** "Exportar copia" (SECURITY §3): the password twice and the warning that it cannot be recovered. */
+@Composable
+private fun ExportPasswordDialog(error: BackupPasswordError?, onConfirm: (String, String) -> Unit, onDismiss: () -> Unit) {
+    var password by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.backup_export)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PasswordField(password, R.string.backup_password) { password = it }
+                PasswordField(confirmation, R.string.backup_password_repeat) { confirmation = it }
+                when (error) {
+                    BackupPasswordError.TooShort -> ErrorText(stringResource(R.string.backup_password_too_short))
+                    BackupPasswordError.Mismatch -> ErrorText(stringResource(R.string.backup_password_mismatch))
+                    null -> Unit
+                }
+                Text(stringResource(R.string.backup_export_warning), style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(password, confirmation) }) { Text(stringResource(R.string.backup_continue)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** "Importar copia": the copy's password and the warning that current data is replaced. */
+@Composable
+private fun ImportDialog(wrongPassword: Boolean, busy: Boolean, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    var password by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.backup_import)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.backup_import_warning), style = MaterialTheme.typography.bodyMedium)
+                PasswordField(password, R.string.backup_password) { password = it }
+                if (wrongPassword) ErrorText(stringResource(R.string.backup_wrong_password))
+                if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(password) }, enabled = !busy) { Text(stringResource(R.string.backup_import_confirm)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }

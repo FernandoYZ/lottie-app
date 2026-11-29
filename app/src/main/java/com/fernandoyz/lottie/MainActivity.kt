@@ -73,6 +73,7 @@ class MainActivity : FragmentActivity() {
                             privacyRepository = app.privacyRepository,
                             dataEraser = app.dataEraser,
                             authenticator = authenticator,
+                            backup = app.backupService,
                         )
                     }
                 }

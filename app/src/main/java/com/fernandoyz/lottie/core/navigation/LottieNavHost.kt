@@ -31,6 +31,7 @@ import androidx.navigation.compose.rememberNavController
 import com.fernandoyz.lottie.R
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import com.fernandoyz.lottie.data.backup.BackupService
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
 import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
 import com.fernandoyz.lottie.data.reminders.ReminderRepository
@@ -104,6 +105,7 @@ fun LottieNavHost(
     clock: Clock,
     modifier: Modifier = Modifier,
     openDailyLogToday: Boolean = false,
+    backup: BackupService? = null,
 ) {
     val navController = rememberNavController()
     // The daily log reminder opens today's log over Home (REMINDERS §1), once: the app lock
@@ -210,6 +212,7 @@ fun LottieNavHost(
                             privacyRepository,
                             dataEraser,
                             onRemindersChanged,
+                            backup,
                         ),
                     ),
                 )

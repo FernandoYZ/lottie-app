@@ -51,6 +51,21 @@
         <item quantity="other">Duración media de la menstruación: %d días</item>
     </plurals>
     <string name="stats_average_period_missing">Duración media de la menstruación: aún sin datos</string>
+    <!-- SECURITY §3 -->
+    <string name="backup_export">Exportar copia</string>
+    <string name="backup_import">Importar copia</string>
+    <string name="backup_password">Contraseña</string>
+    <string name="backup_password_repeat">Repite la contraseña</string>
+    <string name="backup_export_warning">Lottie no guarda la contraseña: si la olvidas, la copia no se puede recuperar.</string>
+    <string name="backup_continue">Continuar</string>
+    <string name="backup_password_too_short">La contraseña debe tener al menos 8 caracteres.</string>
+    <string name="backup_password_mismatch">Las contraseñas no coinciden.</string>
+    <string name="backup_import_warning">Se reemplazarán todos tus datos actuales por los de la copia.</string>
+    <string name="backup_import_confirm">Importar</string>
+    <string name="backup_wrong_password">La contraseña no es correcta o el archivo no es una copia de Lottie.</string>
+    <string name="backup_exported">Copia exportada.</string>
+    <string name="backup_imported">Copia importada.</string>
+    <string name="backup_file_error">No se pudo leer o guardar el archivo. Inténtalo de nuevo.</string>
     <!-- PREDICTIONS §5 -->
     <string name="stats_average_cycle_all_excluded">Duración media del ciclo: todos los ciclos están excluidos</string>
     <string name="stats_average_period_all_excluded">Duración media de la menstruación: todos los ciclos están excluidos</string>

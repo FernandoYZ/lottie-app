@@ -35,7 +35,19 @@ class AppLock {
     }
 
     fun onBackground() {
-        if (enabled == true && !authenticating) _state.value = LockState.Locked
+        if (enabled == true && !authenticating && !systemScreen) _state.value = LockState.Locked
+    }
+
+    // The system file picker for "Exportar copia" and "Importar copia" (SECURITY §3) covers the app at the
+    // user's request, like the phone lock screen; locking there would drop the picked file.
+    private var systemScreen = false
+
+    fun onSystemScreenStarted() {
+        systemScreen = true
+    }
+
+    fun onSystemScreenFinished() {
+        systemScreen = false
     }
 
     fun onAuthenticationStarted() {

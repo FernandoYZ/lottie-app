@@ -73,4 +73,19 @@ class AppLockTest {
 
         assertEquals(LockState.Unlocked, lock.state.value)
     }
+
+    @Test
+    fun `the system file picker for a copy does not count as leaving the app`() {
+        val lock = AppLock()
+        lock.onSettingLoaded(true)
+        lock.onAuthenticationFinished(success = true)
+
+        lock.onSystemScreenStarted()
+        lock.onBackground()
+        assertEquals(LockState.Unlocked, lock.state.value)
+
+        lock.onSystemScreenFinished()
+        lock.onBackground()
+        assertEquals(LockState.Locked, lock.state.value)
+    }
 }
