@@ -70,9 +70,13 @@ object ReminderRules {
         }.intersect(enabled)
     }
 
-    /** Next check at [time]: today if it is still ahead, otherwise tomorrow. */
-    fun nextRun(now: LocalDateTime, time: LocalTime): LocalDateTime {
+    /**
+     * Next check at [time]: today if it is still ahead, otherwise tomorrow. The early margin only applies
+     * [afterARun], when the worker schedules its next run: a time saved a few seconds ahead still runs today.
+     */
+    fun nextRun(now: LocalDateTime, time: LocalTime, afterARun: Boolean = false): LocalDateTime {
         val today = now.toLocalDate().atTime(time)
-        return if (now.plusMinutes(EARLY_MARGIN_MINUTES).isBefore(today)) today else today.plusDays(1)
+        val margin = if (afterARun) EARLY_MARGIN_MINUTES else 0L
+        return if (now.plusMinutes(margin).isBefore(today)) today else today.plusDays(1)
     }
 }

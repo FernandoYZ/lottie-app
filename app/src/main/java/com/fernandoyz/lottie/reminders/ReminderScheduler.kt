@@ -51,7 +51,7 @@ class ReminderScheduler(private val context: Context, private val clock: Clock) 
         }
         // Zoned, so a daylight-saving change does not shift the run by an hour.
         val now = ZonedDateTime.now(clock)
-        val delay = Duration.between(now, ReminderRules.nextRun(now.toLocalDateTime(), settings.timeOf(reminder)).atZone(now.zone))
+        val delay = Duration.between(now, ReminderRules.nextRun(now.toLocalDateTime(), settings.timeOf(reminder), afterARun = mode == Mode.AfterCurrent).atZone(now.zone))
         val request = OneTimeWorkRequestBuilder<ReminderWorker>()
             .setInitialDelay(delay.toMillis(), TimeUnit.MILLISECONDS)
             .setInputData(workDataOf(ReminderWorker.KEY_REMINDER to reminder.name))

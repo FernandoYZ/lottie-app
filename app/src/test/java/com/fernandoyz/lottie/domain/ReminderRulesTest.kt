@@ -127,6 +127,22 @@ class ReminderRulesTest {
         val nine = LocalTime.of(9, 0)
         assertEquals(LocalDateTime.of(2026, 6, 11, 9, 0), ReminderRules.nextRun(LocalDateTime.of(2026, 6, 10, 9, 5), nine))
         // A worker that wakes a few seconds early must not schedule itself again for the same day.
-        assertEquals(LocalDateTime.of(2026, 6, 11, 9, 0), ReminderRules.nextRun(LocalDateTime.of(2026, 6, 10, 8, 59, 50), nine))
+        assertEquals(
+            LocalDateTime.of(2026, 6, 11, 9, 0),
+            ReminderRules.nextRun(LocalDateTime.of(2026, 6, 10, 8, 59, 50), nine, afterARun = true),
+        )
+    }
+
+    // Saved at 16:29:41 for 16:30 it was scheduled for the next day (bug reported 2026-11-29).
+    @Test
+    fun `a time saved less than a minute ahead still runs today`() {
+        assertEquals(
+            LocalDateTime.of(2026, 11, 29, 16, 30),
+            ReminderRules.nextRun(LocalDateTime.of(2026, 11, 29, 16, 29, 41), LocalTime.of(16, 30)),
+        )
+        assertEquals(
+            LocalDateTime.of(2026, 11, 30, 16, 30),
+            ReminderRules.nextRun(LocalDateTime.of(2026, 11, 29, 16, 30), LocalTime.of(16, 30)),
+        )
     }
 }
