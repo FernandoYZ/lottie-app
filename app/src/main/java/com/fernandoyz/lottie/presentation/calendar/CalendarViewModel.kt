@@ -183,6 +183,8 @@ class CalendarViewModel(
     /** "Deshacer": puts the history back as it was before the last change. */
     fun onUndo() {
         val state = _uiState.value
+        // Another write in flight: undoing now could interleave with it (verifier advisory).
+        if (state.isWriting) return
         val change = state.undo ?: return
         _uiState.update { it.copy(undo = null, rejection = null, writeFailed = false) }
         writeUndoable { HistoryWrite(historyRepository.undo(change, state.today), null) }

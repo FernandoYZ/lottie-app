@@ -5,6 +5,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,5 +43,7 @@ fun UndoSnackbar(change: HistoryChange?, onUndo: () -> Unit, onDismissed: () -> 
             SnackbarResult.Dismissed -> currentOnDismissed()
         }
     }
+    // Leaving the screen closes it for good: coming back must not offer an old change again.
+    DisposableEffect(Unit) { onDispose { currentOnDismissed() } }
     SnackbarHost(host, modifier)
 }
