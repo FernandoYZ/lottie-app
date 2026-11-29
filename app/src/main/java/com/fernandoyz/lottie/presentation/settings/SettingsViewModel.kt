@@ -17,6 +17,10 @@ import com.fernandoyz.lottie.data.reminders.ReminderRepository
 import com.fernandoyz.lottie.domain.Reminder
 import com.fernandoyz.lottie.domain.ReminderSettings
 import com.fernandoyz.lottie.domain.CycleLengthValidation
+import com.fernandoyz.lottie.domain.LengthValidation
+import com.fernandoyz.lottie.domain.validateLutealLength
+import com.fernandoyz.lottie.domain.validatePeriodLength
+import java.time.LocalDate
 import com.fernandoyz.lottie.domain.CycleStatistics
 import com.fernandoyz.lottie.domain.SetupValidation
 import kotlinx.coroutines.CancellationException
@@ -40,6 +44,13 @@ data class SettingsUiState(
     /** Longest recorded menstruation; the cycle length must be greater (approved 2026-11-20). */
     val longestBleedingDays: Int? = null,
     val cycleLengthInput: String = "",
+    /** Manual menstruation and luteal lengths (PREDICTIONS §6); empty means calculated. */
+    val periodLengthInput: String = "",
+    val lutealLengthInput: String = "",
+    val savedPeriodDays: Int? = null,
+    val savedLutealDays: Int? = null,
+    /** Menstruation length used when the field is empty: history mean, or 6. */
+    val learnedPeriodDays: Int = CycleStatistics.DEFAULT_PERIOD_LENGTH_DAYS,
     val isSaving: Boolean = false,
     val isSaved: Boolean = false,
     val saveFailed: Boolean = false,
@@ -80,8 +91,26 @@ data class SettingsUiState(
 
     internal val newManualDays: Int? = (validation as? CycleLengthValidation.Valid)?.days
 
-    val canSave: Boolean = cycleLengthError == null &&
-        newManualDays != savedManualDays && !isLoading && !isSaving && !isSaved
+    private val cycleInUse: Int = newManualDays ?: learnedCycleLengthDays
+
+    private val periodValidation: LengthValidation? =
+        if (periodLengthInput.isBlank()) null else SetupValidation.validatePeriodLength(periodLengthInput, cycleInUse)
+
+    private val lutealValidation: LengthValidation? =
+        if (lutealLengthInput.isBlank()) null else SetupValidation.validateLutealLength(lutealLengthInput)
+
+    val periodLengthError: LengthValidation? = periodValidation.takeIf { !isLoading && it !is LengthValidation.Valid }
+
+    val lutealLengthError: LengthValidation? = lutealValidation.takeIf { !isLoading && it !is LengthValidation.Valid }
+
+    internal val newPeriodDays: Int? = (periodValidation as? LengthValidation.Valid)?.days
+
+    internal val newLutealDays: Int? = (lutealValidation as? LengthValidation.Valid)?.days
+
+    // "Guardar" saves the three fields (PREDICTIONS §6.1).
+    val canSave: Boolean = cycleLengthError == null && periodLengthError == null && lutealLengthError == null &&
+        (newManualDays != savedManualDays || newPeriodDays != savedPeriodDays || newLutealDays != savedLutealDays) &&
+        !isLoading && !isSaving && !isSaved
 }
 
 /** Optional manual cycle length used by the estimate instead of the learned one (STAGE_4 §3). */
@@ -130,8 +159,16 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 val manual = repository.manualCycleLengthDays.first()
+                val stored = repository.predictionAdjustments.first()
                 _uiState.update {
-                    it.copy(savedManualDays = manual, cycleLengthInput = manual?.toString().orEmpty())
+                    it.copy(
+                        savedManualDays = manual,
+                        cycleLengthInput = manual?.toString().orEmpty(),
+                        savedPeriodDays = stored.periodDays,
+                        periodLengthInput = stored.periodDays?.toString().orEmpty(),
+                        savedLutealDays = stored.lutealDays,
+                        lutealLengthInput = stored.lutealDays?.toString().orEmpty(),
+                    )
                 }
                 // As a tab the screen stays alive: the learned value follows the history.
                 // Excluded cycles are left out, as in the estimate and the History means (PREDICTIONS §5).
@@ -143,6 +180,7 @@ class SettingsViewModel(
                             learnedCycleLengthDays = learned ?: CycleStatistics.DEFAULT_CYCLE_LENGTH_DAYS,
                             learnedIsDefault = learned == null,
                             longestBleedingDays = records.mapNotNull { r -> r.durationDays }.maxOrNull(),
+                            learnedPeriodDays = CycleStatistics.periodLengthDays(records, LocalDate.now(), adjustments.excludedRecordIds),
                         )
                     }
                 }
@@ -158,16 +196,29 @@ class SettingsViewModel(
         _uiState.update { it.copy(cycleLengthInput = input, saveFailed = false, isSaved = false) }
     }
 
+    fun onPeriodLengthChanged(input: String) {
+        _uiState.update { it.copy(periodLengthInput = input, saveFailed = false, isSaved = false) }
+    }
+
+    fun onLutealLengthChanged(input: String) {
+        _uiState.update { it.copy(lutealLengthInput = input, saveFailed = false, isSaved = false) }
+    }
+
     fun onSave() {
         val current = _uiState.value
         if (!current.canSave) return
         val days = current.newManualDays
+        val period = current.newPeriodDays
+        val luteal = current.newLutealDays
 
         _uiState.update { it.copy(isSaving = true, saveFailed = false) }
         viewModelScope.launch {
             try {
                 repository.setManualCycleLength(days)
-                _uiState.update { it.copy(isSaving = false, isSaved = true, savedManualDays = days) }
+                repository.setManualPeriodLengths(period, luteal)
+                _uiState.update {
+                    it.copy(isSaving = false, isSaved = true, savedManualDays = days, savedPeriodDays = period, savedLutealDays = luteal)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

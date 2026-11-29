@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fernandoyz.lottie.data.backup.BackupPasswordError
+import com.fernandoyz.lottie.domain.LengthValidation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -153,6 +154,8 @@ fun SettingsRoute(
         onImportConfirmed = viewModel::onImportConfirmed,
         onImportDismissed = viewModel::onImportDismissed,
         onHideSexualContentChanged = viewModel::onHideSexualContentChanged,
+        onPeriodLengthChanged = viewModel::onPeriodLengthChanged,
+        onLutealLengthChanged = viewModel::onLutealLengthChanged,
         modifier = modifier,
     )
 }
@@ -200,6 +203,8 @@ fun SettingsScreen(
     onImportConfirmed: (String) -> Unit = {},
     onImportDismissed: () -> Unit = {},
     onHideSexualContentChanged: (Boolean) -> Unit = {},
+    onPeriodLengthChanged: (String) -> Unit = {},
+    onLutealLengthChanged: (String) -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -238,6 +243,25 @@ fun SettingsScreen(
             } else {
                 stringResource(R.string.settings_cycle_empty_learned)
             },
+        )
+        // PREDICTIONS §6: same behaviour as the cycle length, empty is calculated.
+        LengthField(
+            input = uiState.periodLengthInput,
+            label = R.string.settings_period_label,
+            placeholder = uiState.learnedPeriodDays.toString(),
+            hint = R.string.settings_period_hint,
+            error = uiState.periodLengthError,
+            rangeError = R.string.settings_period_error_range,
+            onValueChange = onPeriodLengthChanged,
+        )
+        LengthField(
+            input = uiState.lutealLengthInput,
+            label = R.string.settings_luteal_label,
+            placeholder = "14",
+            hint = R.string.settings_luteal_hint,
+            error = uiState.lutealLengthError,
+            rangeError = R.string.settings_luteal_error_range,
+            onValueChange = onLutealLengthChanged,
         )
 
         if (uiState.isSaved) {
@@ -607,4 +631,35 @@ private fun launchPicker(authenticator: DeviceAuthenticator?, viewModel: Setting
         authenticator?.onSystemScreenFinished()
         viewModel.onFilePickerFailed()
     }
+}
+
+/** Manual menstruation or luteal length (PREDICTIONS §6): the value in use shows as placeholder. */
+@Composable
+private fun LengthField(
+    input: String,
+    @StringRes label: Int,
+    placeholder: String,
+    @StringRes hint: Int,
+    error: LengthValidation?,
+    @StringRes rangeError: Int,
+    onValueChange: (String) -> Unit,
+) {
+    val message = when (error) {
+        LengthValidation.NotAWholeNumber -> stringResource(R.string.setup_cycle_error_not_number)
+        LengthValidation.OutOfRange -> stringResource(rangeError)
+        LengthValidation.NotShorterThanCycle -> stringResource(R.string.settings_period_error_cycle)
+        is LengthValidation.Valid, null -> null
+    }
+    OutlinedTextField(
+        value = input,
+        onValueChange = onValueChange,
+        label = { Text(stringResource(label)) },
+        placeholder = { Text(placeholder) },
+        suffix = { Text(stringResource(R.string.setup_cycle_suffix)) },
+        supportingText = { Text(listOfNotNull(message, stringResource(hint)).joinToString("\n")) },
+        isError = message != null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
