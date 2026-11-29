@@ -2,6 +2,7 @@ package com.fernandoyz.lottie.presentation
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -31,6 +32,9 @@ class HideSexualContentScreenTest {
     val composeRule = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    // short-daily-log S3: the search field opens from the 🔍 icon.
+    private fun openSearch() = composeRule.onNodeWithContentDescription(context.getString(R.string.log_search_open)).performClick()
     private fun text(@StringRes id: Int) = context.getString(id)
     private val today = LocalDate.of(2026, 6, 15)
 
@@ -53,13 +57,14 @@ class HideSexualContentScreenTest {
         composeRule.setContent {
             LottieTheme {
                 DailyLogScreen(
-                    uiState = DailyLogUiState(today, today, isLoading = false, hideSexualContent = true),
+                    uiState = DailyLogUiState(today, today, isLoading = false, layout = LogLayout.ALL, hideSexualContent = true),
                     onBack = {}, onPreviousDay = {}, onNextDay = {}, onRetry = {}, onEdit = {},
                 )
             }
         }
 
         composeRule.onNodeWithText(text(R.string.daily_log_sex)).assertDoesNotExist()
+        openSearch()
         composeRule.onNodeWithText(text(R.string.log_search_hint)).performTextInput("orgasmo")
         composeRule.onNodeWithText(text(R.string.sex_orgasm)).assertDoesNotExist()
     }
@@ -69,7 +74,7 @@ class HideSexualContentScreenTest {
         composeRule.setContent {
             LottieTheme {
                 LogCategoriesEditor(
-                    draft = LogLayout.DEFAULT, confirmReset = false, saveFailed = false,
+                    draft = LogLayout.ALL, confirmReset = false, saveFailed = false,
                     onChange = {}, onDone = {}, onCancel = {}, onResetRequested = {}, onResetConfirmed = {}, onResetDismissed = {},
                     hiddenByPrivacy = setOf(LogCategory.Sex),
                 )

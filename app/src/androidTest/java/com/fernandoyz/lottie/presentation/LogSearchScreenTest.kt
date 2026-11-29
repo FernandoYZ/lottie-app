@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.domain.LogLayout
 import com.fernandoyz.lottie.domain.model.Mood
 import com.fernandoyz.lottie.domain.model.Symptom
 import com.fernandoyz.lottie.presentation.dailylog.DailyLogScreen
@@ -33,6 +34,9 @@ class LogSearchScreenTest {
     val composeRule = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    // short-daily-log S3: the search field opens from the 🔍 icon.
+    private fun openSearch() = composeRule.onNodeWithContentDescription(context.getString(R.string.log_search_open)).performClick()
     private fun text(@StringRes id: Int, vararg args: Any) = context.getString(id, *args)
     private val today = LocalDate.of(2026, 6, 15)
 
@@ -53,6 +57,7 @@ class LogSearchScreenTest {
     fun searchingShowsOnlyMatchingOptionsAndTheyCanBeMarked() {
         setScreen(DailyLogUiState(today, today, isLoading = false))
 
+        openSearch()
         composeRule.onNodeWithText(text(R.string.log_search_hint)).performTextInput("colico")
 
         composeRule.onNodeWithText(text(R.string.daily_log_mood)).assertDoesNotExist()
@@ -64,9 +69,23 @@ class LogSearchScreenTest {
     }
 
     @Test
+    fun theSearchFieldOpensFromTheIconAndClosesWithX() {
+        setScreen(DailyLogUiState(today, today, isLoading = false))
+
+        composeRule.onNodeWithText(text(R.string.log_search_hint)).assertDoesNotExist()
+        openSearch()
+        composeRule.onNodeWithText(text(R.string.log_search_hint)).performTextInput("agua")
+        composeRule.onNodeWithContentDescription(text(R.string.log_search_clear)).performClick()
+
+        composeRule.onNodeWithText(text(R.string.log_search_hint)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.daily_log_mood)).assertExists()
+    }
+
+    @Test
     fun noMatchSaysSo() {
         setScreen(DailyLogUiState(today, today, isLoading = false))
 
+        openSearch()
         composeRule.onNodeWithText(text(R.string.log_search_hint)).performTextInput("xyz")
 
         composeRule.onNodeWithText(text(R.string.log_search_no_results, "xyz")).assertExists()

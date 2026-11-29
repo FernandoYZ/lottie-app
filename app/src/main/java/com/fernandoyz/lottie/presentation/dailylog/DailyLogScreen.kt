@@ -48,6 +48,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.LaunchedEffect
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.DailyLogEditing
 import com.fernandoyz.lottie.domain.LogCategory
@@ -113,9 +117,19 @@ fun DailyLogScreen(
 ) {
     // Kept across days so the same search can be repeated on the next day (DAILY_LOG §10.1).
     var query by rememberSaveable { mutableStateOf("") }
+    // short-daily-log S3: the search field only takes room once the 🔍 icon is tapped.
+    var searchOpen by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
     Column(modifier = modifier.fillMaxSize()) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.daily_log_back))
+        Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.daily_log_back))
+            }
+            Spacer(Modifier.weight(1f))
+            if (!searchOpen && !uiState.isLoading && !uiState.loadFailed) {
+                IconButton(onClick = { searchOpen = true }) {
+                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.log_search_open))
+                }
+            }
         }
         DayHeader(uiState, onPreviousDay, onNextDay)
 
@@ -132,7 +146,7 @@ fun DailyLogScreen(
                 Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
             }
             // key: a new day starts with its own note text.
-            else -> key(uiState.date) { Categories(uiState, query, { query = it }, onEdit, onEditCategories) }
+            else -> key(uiState.date) { Categories(uiState, query, searchOpen, { query = it }, { query = ""; searchOpen = false }, onEdit, onEditCategories) }
         }
     }
 }
@@ -177,7 +191,9 @@ private fun DayHeader(uiState: DailyLogUiState, onPreviousDay: () -> Unit, onNex
 private fun Categories(
     uiState: DailyLogUiState,
     query: String,
+    searchOpen: Boolean,
     onQueryChange: (String) -> Unit,
+    onCloseSearch: () -> Unit,
     onEdit: ((DailyLog) -> DailyLog) -> Unit,
     onEditCategories: () -> Unit,
 ) {
@@ -192,7 +208,7 @@ private fun Categories(
         if (uiState.writeFailed) {
             Text(stringResource(R.string.daily_log_write_error), color = MaterialTheme.colorScheme.error)
         }
-        SearchField(query, onQueryChange)
+        if (searchOpen) SearchField(query, onQueryChange, onCloseSearch)
 
         if (query.isNotBlank()) {
             // The results replace the cards while there is text (DAILY_LOG §10.1).
@@ -212,23 +228,22 @@ private fun Categories(
 }
 
 @Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+private fun SearchField(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
         placeholder = { Text(stringResource(R.string.log_search_hint)) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-        trailingIcon = if (query.isEmpty()) {
-            null
-        } else {
-            {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.log_search_clear))
-                }
+        // X clears the text and closes the field.
+        trailingIcon = {
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.log_search_clear))
             }
         },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
     )
 }
 

@@ -303,6 +303,7 @@
     <string name="log_categories_reset_body">¿Volver al orden original, con todas las categorías en el registro? Lo registrado no se borra.</string>
     <!-- DAILY_LOG §10 -->
     <string name="log_search_hint">Buscar</string>
+    <string name="log_search_open">Buscar en el registro</string>
     <string name="log_search_clear">Borrar búsqueda</string>
     <string name="log_search_no_results">No hay resultados para «%1$s»</string>
     <string name="log_quick_title_phase">Lo que más registras en esta fase</string>
