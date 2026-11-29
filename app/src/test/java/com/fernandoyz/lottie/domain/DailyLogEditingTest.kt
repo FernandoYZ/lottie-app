@@ -76,10 +76,10 @@ class DailyLogEditingTest {
     }
 
     @Test
-    fun `note keeps at most 500 characters`() {
-        val log = DailyLogEditing.withNote(empty, "a".repeat(600))
+    fun `note keeps at most 2000 characters (DAILY_LOG §11)`() {
+        val log = DailyLogEditing.withNote(empty, "a".repeat(2100))
 
-        assertEquals(500, log.note.length)
+        assertEquals(2000, log.note.length)
     }
 
     @Test

@@ -109,4 +109,33 @@ class LottieDatabaseMigrationTest {
             database.close()
         }
     }
+
+    @Test
+    fun migrationFrom4To5KeepsNotesAndAddsAnEmptyTitle() = runBlocking {
+        helper.createDatabase(dbName, 4).apply {
+            execSQL("INSERT INTO menstruation_records (start_epoch_day, end_epoch_day) VALUES (100, 104)")
+            execSQL(
+                "INSERT INTO daily_logs (epoch_day, menstrual_flow, clots, moods, symptoms, discharge, digestion, sex, sex_drive, note, water_ml, mood_level) " +
+                    "VALUES (120, NULL, 0, '', '', '', '', '', NULL, 'Nota vieja', 0, 3)",
+            )
+            close()
+        }
+
+        helper.runMigrationsAndValidate(dbName, 5, true).close()
+
+        val database = Room.databaseBuilder(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            LottieDatabase::class.java,
+            dbName,
+        ).build()
+        try {
+            assertEquals(listOf(100L to 104L), database.menstruationRecordDao().getAll().map { it.startEpochDay to it.endEpochDay })
+            assertEquals(
+                listOf(DailyLogEntity(120, null, false, "", "", "", "", "", null, "Nota vieja", moodLevel = 3, noteTitle = null)),
+                database.dailyLogDao().observeAll().first(),
+            )
+        } finally {
+            database.close()
+        }
+    }
 }

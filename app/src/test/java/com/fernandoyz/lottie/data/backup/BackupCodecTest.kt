@@ -25,7 +25,7 @@ class BackupCodecTest {
                 epochDay = 20_601, menstrualFlow = "Heavy", clots = true, moods = "Calm,Sad", symptoms = "Cramps",
                 discharge = "", digestion = "Nausea", sex = "", sexDrive = null, note = "Nota con tildes: día ñandú 🌙",
                 pregnancyTest = "Negative", ovulationTest = null, waterMl = 1250, weightTenthsKg = 654,
-                temperatureHundredthsC = null, moodLevel = 2, energyLevel = null,
+                temperatureHundredthsC = null, moodLevel = 2, energyLevel = null, noteTitle = "Título del día",
             ),
         ),
         settings = mapOf(
@@ -89,5 +89,15 @@ class BackupCodecTest {
         assertEquals(BackupPasswordError.TooShort, BackupCodec.checkPassword("1234567", "1234567"))
         assertEquals(BackupPasswordError.Mismatch, BackupCodec.checkPassword("12345678", "12345679"))
         assertNull(BackupCodec.checkPassword("12345678", "12345678"))
+    }
+
+    @Test
+    fun `copies exported before the journal title still import`() {
+        val old = BackupCodec.encode(payload, password, iterations = iterations, payloadVersion = 1)
+
+        val decoded = BackupCodec.decode(old, password)
+
+        assertEquals(payload.logs.map { it.copy(noteTitle = null) }, decoded.logs)
+        assertEquals(payload.records, decoded.records)
     }
 }

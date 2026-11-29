@@ -29,4 +29,6 @@ data class DailyLogEntity(
     // Added in version 4 (CYCLE_SUMMARY §1): nullable, so old rows stay valid.
     @ColumnInfo(name = "mood_level") val moodLevel: Int? = null,
     @ColumnInfo(name = "energy_level") val energyLevel: Int? = null,
+    // Added in version 5 (DAILY_LOG §11): nullable, so old rows stay valid.
+    @ColumnInfo(name = "note_title") val noteTitle: String? = null,
 )

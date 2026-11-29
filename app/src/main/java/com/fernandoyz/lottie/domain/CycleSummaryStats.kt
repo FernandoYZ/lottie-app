@@ -23,7 +23,12 @@ data class RangeSummary(
     val topOptions: List<Pair<Any, Int>>,
     /** Weight, temperature and water per day of [days] (CYCLE_SUMMARY §4). */
     val body: BodySummary = BodySummary(),
+    /** "Diario" entries of [days], newest first (DAILY_LOG §11). */
+    val journal: List<JournalEntry> = emptyList(),
 )
+
+/** One day of "Diario": the title is empty when there is none. */
+data class JournalEntry(val date: LocalDate, val title: String, val text: String)
 
 /** Values per day, null where nothing was logged. Counts only, no interpretation (CYCLE_SUMMARY §4.5). */
 data class BodySummary(
@@ -88,6 +93,10 @@ object CycleSummaryStats {
                 weights = days.map { logs[it]?.weightTenthsKg },
                 water = days.map { day -> logs[day]?.waterMl?.takeIf { it > 0 } },
             ),
+            journal = dayLogs
+                .filter { it.noteTitle.isNotBlank() || it.note.isNotBlank() }
+                .sortedByDescending { it.date }
+                .map { JournalEntry(it.date, it.noteTitle.trim(), it.note.trim()) },
         )
     }
 

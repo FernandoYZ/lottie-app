@@ -45,7 +45,8 @@ object BackupCodec {
 
     private val MAGIC = "LOTTIE".toByteArray(Charsets.US_ASCII)
     private const val FORMAT_VERSION: Byte = 1
-    private const val PAYLOAD_VERSION = 1
+    /** 2 adds the journal title (DAILY_LOG §11); version 1 copies still import, without titles. */
+    private const val PAYLOAD_VERSION = 2
     private const val SALT_BYTES = 16
     private const val IV_BYTES = 12
     private const val TAG_BITS = 128
@@ -61,7 +62,14 @@ object BackupCodec {
         else -> null
     }
 
-    fun encode(payload: BackupPayload, password: CharArray, random: SecureRandom = SecureRandom(), iterations: Int = ITERATIONS): ByteArray {
+    fun encode(
+        payload: BackupPayload,
+        password: CharArray,
+        random: SecureRandom = SecureRandom(),
+        iterations: Int = ITERATIONS,
+        /** Older layouts are only written by tests, to prove they still import. */
+        payloadVersion: Int = PAYLOAD_VERSION,
+    ): ByteArray {
         val salt = ByteArray(SALT_BYTES).also(random::nextBytes)
         val iv = ByteArray(IV_BYTES).also(random::nextBytes)
         val header = ByteBuffer.allocate(HEADER_BYTES)
@@ -71,7 +79,7 @@ object BackupCodec {
             init(Cipher.ENCRYPT_MODE, key(password, salt, iterations), GCMParameterSpec(TAG_BITS, iv))
             updateAAD(header)
         }
-        return header + cipher.doFinal(write(payload))
+        return header + cipher.doFinal(write(payload, payloadVersion))
     }
 
     /** Throws [BackupFormatException] for a wrong password or anything that is not an intact Lottie copy. */
@@ -113,9 +121,9 @@ object BackupCodec {
 
     // Payload: a versioned binary layout written with DataOutputStream; strings as length + UTF-8.
 
-    private fun write(payload: BackupPayload): ByteArray = ByteArrayOutputStream().also { bytes ->
+    private fun write(payload: BackupPayload, version: Int): ByteArray = ByteArrayOutputStream().also { bytes ->
         DataOutputStream(bytes).use { out ->
-            out.writeInt(PAYLOAD_VERSION)
+            out.writeInt(version)
             out.writeInt(payload.records.size)
             payload.records.forEach { record ->
                 out.writeLong(record.id)
@@ -141,6 +149,7 @@ object BackupCodec {
                 out.writeNullableInt(log.temperatureHundredthsC)
                 out.writeNullableInt(log.moodLevel)
                 out.writeNullableInt(log.energyLevel)
+                if (version >= 2) out.writeNullableString(log.noteTitle)
             }
             out.writeInt(payload.settings.size)
             payload.settings.forEach { (key, value) ->
@@ -151,7 +160,8 @@ object BackupCodec {
     }.toByteArray()
 
     private fun read(bytes: ByteArray): BackupPayload = DataInputStream(ByteArrayInputStream(bytes)).use { input ->
-        if (input.readInt() != PAYLOAD_VERSION) throw BackupFormatException()
+        val version = input.readInt()
+        if (version !in 1..PAYLOAD_VERSION) throw BackupFormatException()
         val records = List(input.readCount()) {
             MenstruationRecordEntity(id = input.readLong(), startEpochDay = input.readLong(), endEpochDay = input.readNullableLong())
         }
@@ -174,6 +184,7 @@ object BackupCodec {
                 temperatureHundredthsC = input.readNullableInt(),
                 moodLevel = input.readNullableInt(),
                 energyLevel = input.readNullableInt(),
+                noteTitle = if (version >= 2) input.readNullableString() else null,
             )
         }
         val settings = (0 until input.readCount()).associate { input.readString() to input.readSetting() }

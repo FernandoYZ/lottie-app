@@ -42,6 +42,7 @@ class DailyLogRepositoryTest {
         temperatureHundredthsC = 3652,
         moodLevel = 5,
         energyLevel = 1,
+        noteTitle = "Título",
     )
 
     @Test

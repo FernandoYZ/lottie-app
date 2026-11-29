@@ -24,7 +24,9 @@ sealed interface ParsedValue {
  */
 object DailyLogEditing {
 
-    const val NOTE_MAX_LENGTH = 500
+    // DAILY_LOG §11: the note became "Diario", with a title and up to 2000 characters.
+    const val NOTE_MAX_LENGTH = 2000
+    const val NOTE_TITLE_MAX_LENGTH = 60
 
     fun toggleFlow(log: DailyLog, flow: MenstrualFlow) = log.copy(flow = if (log.flow == flow) null else flow)
 
@@ -43,6 +45,8 @@ object DailyLogEditing {
     fun toggleSexDrive(log: DailyLog, drive: SexDrive) = log.copy(sexDrive = if (log.sexDrive == drive) null else drive)
 
     fun withNote(log: DailyLog, note: String) = log.copy(note = note.take(NOTE_MAX_LENGTH))
+
+    fun withNoteTitle(log: DailyLog, title: String) = log.copy(noteTitle = title.take(NOTE_TITLE_MAX_LENGTH))
 
     // DAILY_LOG §8.
     const val WATER_STEP_ML = 250
