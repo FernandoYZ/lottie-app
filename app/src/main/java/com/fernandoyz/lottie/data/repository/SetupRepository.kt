@@ -12,6 +12,7 @@ import com.fernandoyz.lottie.domain.PredictionDelay
 import com.fernandoyz.lottie.domain.model.InitialSetup
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
@@ -45,10 +46,10 @@ class SetupRepository(private val dataStore: DataStore<Preferences>) {
         } else {
             null
         }
-    }
+    }.distinctUntilChanged()
 
     /** Manual cycle length; null means it is learned from the history (STAGE_4 §3). */
-    val manualCycleLengthDays: Flow<Int?> = dataStore.data.map { it[USUAL_CYCLE_LENGTH_DAYS] }
+    val manualCycleLengthDays: Flow<Int?> = dataStore.data.map { it[USUAL_CYCLE_LENGTH_DAYS] }.distinctUntilChanged()
 
     /** "¿Retraso?" and the excluded cycles (PREDICTIONS §5). Unknown or stale values are kept but never apply. */
     val predictionAdjustments: Flow<PredictionAdjustments> = dataStore.data.map { preferences ->
@@ -60,7 +61,7 @@ class SetupRepository(private val dataStore: DataStore<Preferences>) {
             periodDays = preferences[MANUAL_PERIOD_LENGTH_DAYS],
             lutealDays = preferences[MANUAL_LUTEAL_LENGTH_DAYS],
         )
-    }
+    }.distinctUntilChanged()
 
     /** Manual menstruation and luteal lengths (PREDICTIONS §6); null removes each so it is calculated again. */
     suspend fun setManualPeriodLengths(periodDays: Int?, lutealDays: Int?) {

@@ -7,6 +7,7 @@ import com.fernandoyz.lottie.domain.model.InitialSetup
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
@@ -20,7 +21,7 @@ class HistoryRepository(
 ) {
 
     /** All records, newest first. */
-    val records: Flow<List<MenstruationRecord>> = dao.observeAll().map { list -> list.map { it.toDomain() } }
+    val records: Flow<List<MenstruationRecord>> = dao.observeAll().map { list -> list.map { it.toDomain() } }.distinctUntilChanged()
 
     suspend fun getById(id: Long): MenstruationRecord? = dao.getById(id)?.toDomain()
 

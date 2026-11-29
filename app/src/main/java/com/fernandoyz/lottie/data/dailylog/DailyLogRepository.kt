@@ -11,6 +11,7 @@ import com.fernandoyz.lottie.domain.model.SexActivity
 import com.fernandoyz.lottie.domain.model.SexDrive
 import com.fernandoyz.lottie.domain.model.Symptom
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
@@ -19,7 +20,7 @@ class DailyLogRepository(private val dao: DailyLogDao) {
 
     /** Every logged day, keyed by date. */
     val logs: Flow<Map<LocalDate, DailyLog>> =
-        dao.observeAll().map { rows -> rows.associate { LocalDate.ofEpochDay(it.epochDay) to it.toDomain() } }
+        dao.observeAll().map { rows -> rows.associate { LocalDate.ofEpochDay(it.epochDay) to it.toDomain() } }.distinctUntilChanged()
 
     /** Stores [log], or deletes its day when nothing is marked. */
     suspend fun save(log: DailyLog) {

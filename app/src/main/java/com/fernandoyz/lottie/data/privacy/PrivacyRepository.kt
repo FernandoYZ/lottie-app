@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
@@ -15,14 +16,14 @@ import kotlinx.coroutines.flow.map
  */
 class PrivacyRepository(private val dataStore: DataStore<Preferences>) {
 
-    val appLockEnabled: Flow<Boolean> = dataStore.data.map { it[APP_LOCK_ENABLED] ?: false }
+    val appLockEnabled: Flow<Boolean> = dataStore.data.map { it[APP_LOCK_ENABLED] ?: false }.distinctUntilChanged()
 
     suspend fun setAppLockEnabled(enabled: Boolean) {
         dataStore.edit { it[APP_LOCK_ENABLED] = enabled }
     }
 
     /** "Ocultar contenido sexual" (SECURITY §5): hides, never deletes. Off by default. */
-    val hideSexualContent: Flow<Boolean> = dataStore.data.map { it[HIDE_SEXUAL_CONTENT] ?: false }
+    val hideSexualContent: Flow<Boolean> = dataStore.data.map { it[HIDE_SEXUAL_CONTENT] ?: false }.distinctUntilChanged()
 
     suspend fun setHideSexualContent(hide: Boolean) {
         dataStore.edit { it[HIDE_SEXUAL_CONTENT] = hide }

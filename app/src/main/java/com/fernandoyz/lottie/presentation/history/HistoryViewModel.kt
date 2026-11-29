@@ -28,11 +28,14 @@ import com.fernandoyz.lottie.domain.PredictionAdjustments
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -63,32 +66,34 @@ data class HistoryUiState(
     val adjustments: PredictionAdjustments = PredictionAdjustments(),
 ) {
     /** Ring, headline, phase and main action of Home (HOME §2-§5). */
-    val homeStatus: HomeStatus = HomeStatus.of(records, estimate, today)
+    val homeStatus: HomeStatus by lazy { HomeStatus.of(records, estimate, today) }
 
     /**
      * History tab (STATISTICS §2-§3): history-only means, so a manual cycle length does not change them.
      * Excluded cycles are left out, as in the estimate (PREDICTIONS §5).
      */
-    val averageCycleLengthDays: Int? = CycleStatistics.averageCycleLengthDays(records, adjustments.excludedRecordIds)
+    val averageCycleLengthDays: Int? by lazy { CycleStatistics.averageCycleLengthDays(records, adjustments.excludedRecordIds) }
 
-    val averagePeriodLengthDays: Int? = CycleStatistics.averagePeriodLengthDays(records, today, adjustments.excludedRecordIds)
+    val averagePeriodLengthDays: Int? by lazy { CycleStatistics.averagePeriodLengthDays(records, today, adjustments.excludedRecordIds) }
 
     /** Every past cycle is excluded, so there is no mean although there are enough menstruations. */
-    val allCyclesExcluded: Boolean = averageCycleLengthDays == null && records.size >= 2
+    val allCyclesExcluded: Boolean by lazy { averageCycleLengthDays == null && records.size >= 2 }
 
     /** Starts of the cycles left out of the means; the current one never is. */
-    val excludedStarts: Set<LocalDate> = CycleStatistics.effectiveExclusions(records, adjustments.excludedRecordIds)
+    val excludedStarts: Set<LocalDate> by lazy {
+        CycleStatistics.effectiveExclusions(records, adjustments.excludedRecordIds)
         .let { ids -> records.filter { it.id in ids }.map { it.startDate }.toSet() }
+    }
 
     /** "¿Retraso?" is offered while Home shows "Menstruación estimada hoy" or "Retraso de N días" (PREDICTIONS §5.1). */
-    val canDelay: Boolean = homeStatus.headline.let { it is HomeHeadline.PeriodToday || it is HomeHeadline.Delay }
+    val canDelay: Boolean by lazy { homeStatus.headline.let { it is HomeHeadline.PeriodToday || it is HomeHeadline.Delay } }
 
-    val cycles: List<CycleSummary> = CycleHistory.cycles(records, estimate, today)
+    val cycles: List<CycleSummary> by lazy { CycleHistory.cycles(records, estimate, today) }
 
     /** Current week, Monday to Sunday (HOME §7.2). */
     val week: List<LocalDate> = today.with(DayOfWeek.MONDAY).let { monday -> (0L..6L).map(monday::plusDays) }
 
-    val selectedDayInfo: CycleDayInfo? = selectedDay?.let { CyclePhases.dayInfo(it, records, estimate, today) }
+    val selectedDayInfo: CycleDayInfo? by lazy { selectedDay?.let { CyclePhases.dayInfo(it, records, estimate, today) } }
 
     val selectedDayLog: DailyLog? = selectedDay?.let { logs[it] }
 
@@ -107,6 +112,8 @@ class HistoryViewModel(
     private val setupRepository: SetupRepository,
     private val dailyLogRepository: DailyLogRepository,
     clock: Clock,
+    // The estimate is computed off the main thread (smooth-ui S3).
+    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HistoryUiState(today = LocalDate.now(clock)))
@@ -216,13 +223,16 @@ class HistoryViewModel(
                     setupRepository.manualCycleLengthDays,
                     dailyLogRepository.logs,
                     setupRepository.predictionAdjustments,
-                ) { records, manual, logs, adjustments -> Loaded(records, manual, logs, adjustments) }
-                    .collect { (records, manual, logs, adjustments) ->
+                ) { records, manual, logs, adjustments ->
+                    Loaded(records, PeriodEstimation.estimate(records, manual, _uiState.value.today, adjustments), logs, adjustments)
+                }
+                    .flowOn(computeDispatcher)
+                    .collect { (records, estimate, logs, adjustments) ->
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
                                 records = records,
-                                estimate = PeriodEstimation.estimate(records, manual, it.today, adjustments),
+                                estimate = estimate,
                                 adjustments = adjustments,
                                 hasTodayLog = it.today in logs,
                                 logs = logs,
@@ -252,7 +262,7 @@ class HistoryViewModel(
 
 private data class Loaded(
     val records: List<MenstruationRecord>,
-    val manual: Int?,
+    val estimate: PeriodEstimate?,
     val logs: Map<LocalDate, DailyLog>,
     val adjustments: PredictionAdjustments,
 )
