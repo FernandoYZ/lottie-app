@@ -306,7 +306,24 @@ class Stage3ScreensTest {
             }
         }
 
-        composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.settings_cycle_learned, 29, 29)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.settings_cycle_empty_learned), substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.settings_save)).assertIsEnabled()
+    }
+
+    @Test
+    fun withoutEnoughHistoryTheEmptyFieldSaysTheDefaultIsUsed() {
+        composeRule.setContent {
+            LottieTheme {
+                SettingsScreen(
+                    uiState = SettingsUiState(isLoading = false, learnedCycleLengthDays = 28, learnedIsDefault = true),
+                    onCycleLengthChanged = {},
+                    onSave = {},
+                )
+            }
+        }
+
+        val hint = context.resources.getQuantityString(R.plurals.settings_cycle_learned_default, 28, 28)
+        composeRule.onNodeWithText(hint, substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.settings_cycle_title)).assertIsDisplayed()
     }
 }

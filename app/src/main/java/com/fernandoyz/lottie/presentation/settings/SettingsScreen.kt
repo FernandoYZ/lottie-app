@@ -148,21 +148,23 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(text = stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
-        Text(text = stringResource(R.string.settings_cycle_explanation), style = MaterialTheme.typography.bodyMedium)
         Text(
-            text = if (uiState.learnedIsDefault) {
-                pluralStringResource(R.plurals.settings_cycle_learned_default, uiState.learnedCycleLengthDays, uiState.learnedCycleLengthDays)
-            } else {
-                pluralStringResource(R.plurals.settings_cycle_learned, uiState.learnedCycleLengthDays, uiState.learnedCycleLengthDays)
-            },
-            style = MaterialTheme.typography.bodyMedium,
+            text = stringResource(R.string.settings_cycle_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
         )
-
+        // The learned length is the placeholder, so an empty field already shows the value in use.
         CycleLengthField(
             input = uiState.cycleLengthInput,
             error = uiState.cycleLengthError,
             showWarning = uiState.showReferenceRangeWarning,
             onValueChange = onCycleLengthChanged,
+            placeholder = uiState.learnedCycleLengthDays.toString(),
+            emptyHint = if (uiState.learnedIsDefault) {
+                pluralStringResource(R.plurals.settings_cycle_learned_default, uiState.learnedCycleLengthDays, uiState.learnedCycleLengthDays)
+            } else {
+                stringResource(R.string.settings_cycle_empty_learned)
+            },
         )
 
         if (uiState.isSaved) {
@@ -346,8 +348,6 @@ private fun ReminderDetailDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text(stringResource(R.string.reminders_text_hint), style = MaterialTheme.typography.bodySmall)
-                if (uiState.notificationPermissionDenied) ErrorText(stringResource(R.string.reminders_permission_denied))
             }
         },
         confirmButton = { TextButton(onClick = { onClose(text) }) { Text(stringResource(R.string.action_close)) } },

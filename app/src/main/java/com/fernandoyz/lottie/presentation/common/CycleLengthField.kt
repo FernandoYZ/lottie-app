@@ -19,6 +19,9 @@ fun CycleLengthField(
     error: CycleLengthValidation?,
     showWarning: Boolean,
     onValueChange: (String) -> Unit,
+    placeholder: String? = null,
+    /** What happens when the field is left empty; shown above the definition of cycle length. */
+    emptyHint: String? = null,
 ) {
     // Error or warning first; the hint that defines cycle length is always kept below it.
     val message = when (error) {
@@ -34,12 +37,13 @@ fun CycleLengthField(
             if (showWarning) stringResource(R.string.setup_cycle_warning_reference) else null
     }
     val hint = stringResource(R.string.setup_cycle_hint)
-    val supportingText = if (message == null) hint else "$message\n$hint"
+    val supportingText = listOfNotNull(message, emptyHint, hint).joinToString("\n")
 
     OutlinedTextField(
         value = input,
         onValueChange = onValueChange,
         label = { Text(stringResource(R.string.setup_cycle_label)) },
+        placeholder = placeholder?.let { { Text(it) } },
         suffix = { Text(stringResource(R.string.setup_cycle_suffix)) },
         supportingText = { Text(supportingText) },
         isError = error != null,
