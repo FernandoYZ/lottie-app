@@ -53,8 +53,12 @@ object CyclePhases {
         records: List<MenstruationRecord>,
         estimate: PeriodEstimate?,
         today: LocalDate,
-    ): CycleDayInfo? {
-        val cycle = cycleAt(date, records, estimate, today) ?: return null
+    ): CycleDayInfo? =
+        dayInfoSorted(date, records.sortedBy { it.startDate }, estimate, today)
+
+    /** Same as [dayInfo] with [sorted] already ordered by start, so a whole calendar sorts once (smooth-ui S2). */
+    internal fun dayInfoSorted(date: LocalDate, sorted: List<MenstruationRecord>, estimate: PeriodEstimate?, today: LocalDate): CycleDayInfo? {
+        val cycle = cycleAt(date, sorted, estimate, today) ?: return null
         val ovulation = cycle.ovulation
         val phase = when {
             !date.isAfter(cycle.menstruationEnd) -> CyclePhase.Menstrual
@@ -85,8 +89,21 @@ object CyclePhases {
     fun fertileDays(month: YearMonth, records: List<MenstruationRecord>, estimate: PeriodEstimate?, today: LocalDate): Set<LocalDate> =
         calendarCycles(records, estimate, today).flatMap { it.fertileDays }.filter { YearMonth.from(it) == month }.toSet()
 
-    private fun calendarCycles(records: List<MenstruationRecord>, estimate: PeriodEstimate?, today: LocalDate): List<Cycle> {
-        val sorted = records.sortedBy { it.startDate }
+    private fun calendarCycles(records: List<MenstruationRecord>, estimate: PeriodEstimate?, today: LocalDate): List<Cycle> =
+        calendarCycles(records.sortedBy { it.startDate }, PeriodEstimation.upcoming(records, estimate, today), estimate, today)
+
+    /** Ovulation and fertile days of every calendar cycle, for [CalendarMonthData]. */
+    internal fun calendarOvulationAndFertileDays(
+        sorted: List<MenstruationRecord>,
+        upcoming: List<PeriodEstimate>,
+        estimate: PeriodEstimate?,
+        today: LocalDate,
+    ): Pair<List<LocalDate>, List<LocalDate>> {
+        val cycles = calendarCycles(sorted, upcoming, estimate, today)
+        return cycles.mapNotNull { it.ovulation } to cycles.flatMap { it.fertileDays }
+    }
+
+    private fun calendarCycles(sorted: List<MenstruationRecord>, upcoming: List<PeriodEstimate>, estimate: PeriodEstimate?, today: LocalDate): List<Cycle> {
         val cycles = sorted.zipWithNext { current, next ->
             Cycle(current.startDate, current.shownEnd(today), next.startDate, estimated = false, lutealDays = luteal(estimate))
         } + listOfNotNull(
@@ -95,18 +112,16 @@ object CyclePhases {
             },
         )
         // Repeated estimated cycles (PREDICTIONS §2); each ends where the next estimated one starts.
-        val upcoming = if (sorted.isEmpty()) emptyList() else PeriodEstimation.upcoming(records, estimate, today)
-        val repeated = upcoming.zipWithNext { current, next -> Cycle(current.start, current.end, next.start, estimated = true, lutealDays = luteal(estimate)) }
+        val repeated = (if (sorted.isEmpty()) emptyList() else upcoming).zipWithNext { current, next -> Cycle(current.start, current.end, next.start, estimated = true, lutealDays = luteal(estimate)) }
         return cycles + repeated
     }
 
     private fun cycleAt(
         date: LocalDate,
-        records: List<MenstruationRecord>,
+        sorted: List<MenstruationRecord>,
         estimate: PeriodEstimate?,
         today: LocalDate,
     ): Cycle? {
-        val sorted = records.sortedBy { it.startDate }
         val index = sorted.indexOfLast { !it.startDate.isAfter(date) }
         if (index < 0) return null
         val record = sorted[index]

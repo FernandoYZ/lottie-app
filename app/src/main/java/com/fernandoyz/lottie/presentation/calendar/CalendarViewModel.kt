@@ -10,6 +10,8 @@ import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
 import com.fernandoyz.lottie.domain.CalendarEditing
 import com.fernandoyz.lottie.domain.CalendarMarks
+import com.fernandoyz.lottie.domain.CalendarMonthData
+import com.fernandoyz.lottie.domain.CalendarNavigation
 import com.fernandoyz.lottie.domain.CycleDayInfo
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.CyclePhases
@@ -22,10 +24,13 @@ import com.fernandoyz.lottie.domain.PeriodEstimation
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -54,6 +59,8 @@ data class CalendarUiState(
     val logs: Map<LocalDate, DailyLog> = emptyMap(),
     /** Taps edit menstruations only in edit mode (CALENDAR_VIEW §2). */
     val isEditing: Boolean = false,
+    /** Every calendar month, computed once per data change off the main thread (smooth-ui S2). */
+    val monthData: Map<YearMonth, CalendarMonthData> = emptyMap(),
 ) {
     val selectedDayInfo: CycleDayInfo? = selectedDay?.let { CyclePhases.dayInfo(it, records, estimate, today) }
 
@@ -61,25 +68,23 @@ data class CalendarUiState(
 
     val loggedDays: Set<LocalDate> = logs.keys
 
-    fun ovulationDaysFor(month: YearMonth): Set<LocalDate> = CyclePhases.ovulationDays(month, records, estimate, today)
+    fun ovulationDaysFor(month: YearMonth): Set<LocalDate> = monthData[month]?.ovulationDays ?: CyclePhases.ovulationDays(month, records, estimate, today)
 
-    fun fertileDaysFor(month: YearMonth): Set<LocalDate> = CyclePhases.fertileDays(month, records, estimate, today)
+    fun fertileDaysFor(month: YearMonth): Set<LocalDate> = monthData[month]?.fertileDays ?: CyclePhases.fertileDays(month, records, estimate, today)
 
-    fun phasesFor(month: YearMonth): Map<LocalDate, CyclePhase> = CyclePhases.phasesFor(month, records, estimate, today)
+    fun phasesFor(month: YearMonth): Map<LocalDate, CyclePhase> = monthData[month]?.phases ?: CyclePhases.phasesFor(month, records, estimate, today)
 
     /** Cycle day of each day with cycle data, same calculation as the day detail (CALENDAR_VIEW §4). */
-    fun cycleDaysFor(month: YearMonth): Map<LocalDate, Int> = (1..month.lengthOfMonth())
+    fun cycleDaysFor(month: YearMonth): Map<LocalDate, Int> = monthData[month]?.cycleDays ?: (1..month.lengthOfMonth())
         .map(month::atDay)
         .mapNotNull { date -> CyclePhases.dayInfo(date, records, estimate, today)?.let { date to it.cycleDay } }
         .toMap()
 
     /** Marks for any month, so the neighbour pages show them while swiping. */
-    fun marksFor(month: YearMonth): Map<LocalDate, DayMark> = CalendarMarks.marksFor(month, records, estimate, today)
-
-    val marks: Map<LocalDate, DayMark> = marksFor(month)
+    fun marksFor(month: YearMonth): Map<LocalDate, DayMark> = monthData[month]?.marks ?: CalendarMarks.marksFor(month, records, estimate, today)
 
     /** Days filled when a start is tapped: adapts to the history, 6 by default (STAGE_4 §3). */
-    val periodLengthDays: Int = CycleStatistics.periodLengthDays(records, today, excludedRecordIds, manualPeriodDays)
+    val periodLengthDays: Int by lazy { CycleStatistics.periodLengthDays(records, today, excludedRecordIds, manualPeriodDays) }
 }
 
 /** Month calendar: a tap shows the day detail; in edit mode it registers menstruations (STAGE_4 §2, CALENDAR_VIEW §2). */
@@ -88,6 +93,7 @@ class CalendarViewModel(
     setupRepository: SetupRepository,
     dailyLogRepository: DailyLogRepository,
     clock: Clock,
+    computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CalendarUiState(today = LocalDate.now(clock)))
@@ -102,17 +108,23 @@ class CalendarViewModel(
                     dailyLogRepository.logs,
                     setupRepository.predictionAdjustments,
                 ) { records, manual, logs, adjustments ->
-                    { state: CalendarUiState ->
+                    val today = _uiState.value.today
+                    val estimate = PeriodEstimation.estimate(records, manual, today, adjustments)
+                    val monthData = CalendarMonthData.build(calendarMonths(records, today), records, estimate, today)
+                    val apply: (CalendarUiState) -> CalendarUiState = { state ->
                         state.copy(
                             isLoading = false,
                             records = records,
-                            estimate = PeriodEstimation.estimate(records, manual, state.today, adjustments),
+                            estimate = estimate,
+                            monthData = monthData,
                             excludedRecordIds = adjustments.excludedRecordIds,
                             manualPeriodDays = adjustments.periodDays,
                             logs = logs,
                         )
                     }
+                    apply
                 }
+                    .flowOn(computeDispatcher)
                     .collect { apply ->
                         _uiState.update(apply)
                     }
@@ -123,6 +135,14 @@ class CalendarViewModel(
                 _uiState.update { it.copy(isLoading = false, loadFailed = true) }
             }
         }
+    }
+
+    /** Whole years, so the "Año" view (CALENDAR_VIEW §6.4) reads ready data for every mini month too. */
+    private fun calendarMonths(records: List<MenstruationRecord>, today: LocalDate): List<YearMonth> {
+        val shown = CalendarNavigation.months(records, today)
+        val first = YearMonth.of(shown.first().year, 1)
+        val last = YearMonth.of(shown.last().year, 12)
+        return generateSequence(first) { it.plusMonths(1) }.takeWhile { !it.isAfter(last) }.toList()
     }
 
     fun onMonthChanged(month: YearMonth) = _uiState.update { it.copy(month = month) }

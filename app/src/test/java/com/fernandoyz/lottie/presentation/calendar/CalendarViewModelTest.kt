@@ -7,12 +7,14 @@ import com.fernandoyz.lottie.data.dailylog.FakeDailyLogDao
 import com.fernandoyz.lottie.data.history.FakeMenstruationRecordDao
 import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
+import com.fernandoyz.lottie.domain.CalendarMarks
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.DayMark
 import com.fernandoyz.lottie.domain.HistoryValidationError
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import com.fernandoyz.lottie.domain.model.Mood
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -42,7 +44,8 @@ class CalendarViewModelTest {
 
     private val dailyLogRepository = DailyLogRepository(FakeDailyLogDao())
 
-    private fun viewModel() = CalendarViewModel(historyRepository, setupRepository, dailyLogRepository, clock)
+    // Dispatchers.Main is the test dispatcher, so the month data is ready without waiting.
+    private fun viewModel() = CalendarViewModel(historyRepository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
 
     // Edits happen only in edit mode (CALENDAR_VIEW §2).
     private fun editingViewModel() = viewModel().also { it.onEditToggled() }
@@ -59,6 +62,19 @@ class CalendarViewModelTest {
         assertEquals(setOf(Mood.Calm), vm.uiState.value.selectedDayLog?.moods)
     }
     private suspend fun stored(): List<MenstruationRecord> = historyRepository.records.first()
+
+    // smooth-ui S2: every month the calendar can show, the whole years of the "Año" view included, is ready.
+    @Test
+    fun `every calendar month is computed once when the data loads`() = runTest {
+        historyRepository.add(LocalDate.of(2026, 3, 3), LocalDate.of(2026, 3, 7), LocalDate.of(2026, 6, 15))
+        val state = viewModel().uiState.value
+
+        assertEquals(YearMonth.of(2026, 1), state.monthData.keys.min())
+        assertEquals(YearMonth.of(2027, 12), state.monthData.keys.max())
+        val march = YearMonth.of(2026, 3)
+        assertEquals(CalendarMarks.marksFor(march, state.records, state.estimate, state.today), state.marksFor(march))
+        assertEquals(DayMark.Registered, state.marksFor(march)[LocalDate.of(2026, 3, 3)])
+    }
 
     @Test
     fun `opens on the current month and follows the shown month`() {
@@ -83,9 +99,9 @@ class CalendarViewModelTest {
         historyRepository.add(day(6, 1), day(6, 4), today)
         val vm = viewModel()
 
-        assertEquals(DayMark.Registered, vm.uiState.value.marks[day(6, 2)])
-        assertEquals(DayMark.Estimated, vm.uiState.value.marks[day(6, 29)]) // 01/06 + 28
-        assertEquals(DayMark.Estimated, vm.uiState.value.marks[day(6, 30)])
+        assertEquals(DayMark.Registered, vm.uiState.value.marksFor(YearMonth.of(2026, 6))[day(6, 2)])
+        assertEquals(DayMark.Estimated, vm.uiState.value.marksFor(YearMonth.of(2026, 6))[day(6, 29)]) // 01/06 + 28
+        assertEquals(DayMark.Estimated, vm.uiState.value.marksFor(YearMonth.of(2026, 6))[day(6, 30)])
     }
 
     @Test
@@ -159,8 +175,8 @@ class CalendarViewModelTest {
 
         vm.onDayTapped(today)
 
-        assertEquals(DayMark.Registered, vm.uiState.value.marks[today])
-        assertEquals(DayMark.Upcoming, vm.uiState.value.marks[day(6, 20)])
+        assertEquals(DayMark.Registered, vm.uiState.value.marksFor(YearMonth.of(2026, 6))[today])
+        assertEquals(DayMark.Upcoming, vm.uiState.value.marksFor(YearMonth.of(2026, 6))[day(6, 20)])
     }
 
     @Test

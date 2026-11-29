@@ -20,11 +20,12 @@ object CalendarMarks {
         records: List<MenstruationRecord>,
         estimate: PeriodEstimate?,
         today: LocalDate,
+        upcoming: List<PeriodEstimate> = PeriodEstimation.upcoming(records, estimate, today),
     ): Map<LocalDate, DayMark> {
         val marks = mutableMapOf<LocalDate, DayMark>()
 
         // The next estimate and its repetitions for the following 12 months (PREDICTIONS §2).
-        PeriodEstimation.upcoming(records, estimate, today).forEach { addRange(marks, month, it.start, it.end, DayMark.Estimated) }
+        upcoming.forEach { addRange(marks, month, it.start, it.end, DayMark.Estimated) }
         // Registered days are added last so they win over estimated ones.
         records.forEach { record ->
             val end = record.shownEnd(today)

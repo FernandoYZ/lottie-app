@@ -54,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import com.fernandoyz.lottie.presentation.common.formatLongDate
 import com.fernandoyz.lottie.presentation.history.messageRes
@@ -124,7 +125,10 @@ fun CalendarScreen(
     val scope = rememberCoroutineScope()
     val currentOnMonthChanged by rememberUpdatedState(onMonthChanged)
     LaunchedEffect(monthState, months) {
-        snapshotFlow { monthState.firstVisibleItemIndex }.collect { index -> months.getOrNull(index)?.let(currentOnMonthChanged) }
+        // Only when scrolling stops: a state change per month while flinging made the whole list recompose (smooth-ui S2).
+        snapshotFlow { if (monthState.isScrollInProgress) null else monthState.firstVisibleItemIndex }
+            .filterNotNull()
+            .collect { index -> months.getOrNull(index)?.let(currentOnMonthChanged) }
     }
     val activeState = if (showYear) yearState else monthState
     val todayIndex = if (showYear) currentYearIndex else currentMonthIndex
