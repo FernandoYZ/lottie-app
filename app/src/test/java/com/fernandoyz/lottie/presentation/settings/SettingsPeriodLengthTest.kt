@@ -72,4 +72,29 @@ class SettingsPeriodLengthTest {
         vm.onSave()
         assertNull(setup.predictionAdjustments.first().periodDays)
     }
+
+    // settings-cycle-editing: "Cancelar" appears with unsaved changes and puts the saved values back.
+    @Test
+    fun `cancel puts back the saved values`() = runTest {
+        val vm = viewModel()
+        vm.onCycleLengthChanged("30")
+        vm.onPeriodLengthChanged("7")
+        vm.onSave()
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
+
+        vm.onCycleLengthChanged("31")
+        vm.onPeriodLengthChanged("")
+        vm.onLutealLengthChanged("abc")
+        assertTrue(vm.uiState.value.hasUnsavedChanges)
+
+        vm.onCancelCycleEdits()
+
+        val state = vm.uiState.value
+        assertEquals("30", state.cycleLengthInput)
+        assertEquals("7", state.periodLengthInput)
+        assertEquals("", state.lutealLengthInput)
+        assertFalse(state.hasUnsavedChanges)
+        assertNull(state.lutealLengthError)
+        assertEquals(30, setup.manualCycleLengthDays.first())
+    }
 }

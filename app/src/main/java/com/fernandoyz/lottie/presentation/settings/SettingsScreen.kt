@@ -69,6 +69,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.presentation.common.InfoButton
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.security.DeviceAuthenticator
 import com.fernandoyz.lottie.domain.Reminder
@@ -119,6 +124,7 @@ fun SettingsRoute(
         uiState = uiState,
         onCycleLengthChanged = viewModel::onCycleLengthChanged,
         onSave = viewModel::onSave,
+        onCancelCycleEdits = viewModel::onCancelCycleEdits,
         onReminderToggled = { reminder, enabled ->
             val needsPermission = enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -206,6 +212,7 @@ fun SettingsScreen(
     onHideSexualContentChanged: (Boolean) -> Unit = {},
     onPeriodLengthChanged: (String) -> Unit = {},
     onLutealLengthChanged: (String) -> Unit = {},
+    onCancelCycleEdits: () -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -218,10 +225,13 @@ fun SettingsScreen(
         return
     }
 
+    // settings-cycle-editing: a tap outside the fields, "Guardar", "Cancelar" or "Listo" leave the field.
+    val focusManager = LocalFocusManager.current
     Column(
         modifier = modifier
             .fillMaxSize()
             .imePadding()
+            .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -292,11 +302,18 @@ fun SettingsScreen(
 
         if (uiState.saveFailed) ErrorText(stringResource(R.string.settings_save_error))
 
-        Button(onClick = onSave, enabled = uiState.canSave, modifier = Modifier.fillMaxWidth()) {
-            if (uiState.isSaving) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                Text(stringResource(R.string.settings_save))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            if (uiState.hasUnsavedChanges && !uiState.isSaving) {
+                OutlinedButton(onClick = { focusManager.clearFocus(); onCancelCycleEdits() }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+            Button(onClick = { focusManager.clearFocus(); onSave() }, enabled = uiState.canSave, modifier = Modifier.weight(1f)) {
+                if (uiState.isSaving) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(stringResource(R.string.settings_save))
+                }
             }
         }
 
@@ -669,6 +686,7 @@ private fun LengthField(
     onValueChange: (String) -> Unit,
     onInfo: () -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     val message = when (error) {
         LengthValidation.NotAWholeNumber -> stringResource(R.string.setup_cycle_error_not_number)
         LengthValidation.OutOfRange -> stringResource(rangeError)
@@ -685,7 +703,9 @@ private fun LengthField(
         trailingIcon = { InfoButton(stringResource(label), onInfo) },
         isError = message != null,
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        // "Listo" closes the keyboard and leaves the field (settings-cycle-editing).
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         modifier = Modifier.fillMaxWidth(),
     )
 }

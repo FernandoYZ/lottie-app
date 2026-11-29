@@ -13,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CycleLengthValidation
 
@@ -29,6 +32,7 @@ fun CycleLengthField(
     /** When set, the definition leaves the field and opens from an ⓘ button instead (Settings). */
     onInfo: (() -> Unit)? = null,
 ) {
+    val focusManager = LocalFocusManager.current
     // Error or warning first; the hint that defines cycle length is always kept below it.
     val message = when (error) {
         CycleLengthValidation.Empty -> stringResource(R.string.setup_cycle_error_empty)
@@ -56,7 +60,9 @@ fun CycleLengthField(
         trailingIcon = onInfo?.let { open -> { InfoButton(label, open) } },
         isError = error != null,
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        // "Listo" closes the keyboard and leaves the field (settings-cycle-editing).
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         modifier = Modifier.fillMaxWidth(),
     )
 }

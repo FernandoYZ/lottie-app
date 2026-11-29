@@ -107,6 +107,13 @@ data class SettingsUiState(
 
     internal val newLutealDays: Int? = (lutealValidation as? LengthValidation.Valid)?.days
 
+    /** Some field differs from what is saved, invalid text included: "Cancelar" puts the saved values back. */
+    val hasUnsavedChanges: Boolean = !isLoading && (
+        cycleLengthInput.trim() != savedManualDays?.toString().orEmpty() ||
+            periodLengthInput.trim() != savedPeriodDays?.toString().orEmpty() ||
+            lutealLengthInput.trim() != savedLutealDays?.toString().orEmpty()
+        )
+
     // "Guardar" saves the three fields (PREDICTIONS §6.1).
     val canSave: Boolean = cycleLengthError == null && periodLengthError == null && lutealLengthError == null &&
         (newManualDays != savedManualDays || newPeriodDays != savedPeriodDays || newLutealDays != savedLutealDays) &&
@@ -202,6 +209,15 @@ class SettingsViewModel(
 
     fun onLutealLengthChanged(input: String) {
         _uiState.update { it.copy(lutealLengthInput = input, saveFailed = false, isSaved = false) }
+    }
+
+    fun onCancelCycleEdits() = _uiState.update {
+        it.copy(
+            cycleLengthInput = it.savedManualDays?.toString().orEmpty(),
+            periodLengthInput = it.savedPeriodDays?.toString().orEmpty(),
+            lutealLengthInput = it.savedLutealDays?.toString().orEmpty(),
+            saveFailed = false,
+        )
     }
 
     fun onSave() {
