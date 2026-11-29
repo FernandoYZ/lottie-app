@@ -21,7 +21,7 @@ class LogSearchTest {
     )
     private val titles = mapOf(LogCategory.Symptoms to "Síntomas", LogCategory.Water to "Agua", LogCategory.Mood to "Estado de ánimo")
 
-    private fun search(query: String, visible: List<LogCategory> = LogLayout.DEFAULT.visible) =
+    private fun search(query: String, visible: List<LogCategory> = LogLayout.ALL.visible) =
         LogSearch.search(query, visible, title = { titles[it] ?: it.name }, label = { labels[it] ?: (it as Enum<*>).name })
 
     @Test
@@ -49,7 +49,7 @@ class LogSearchTest {
 
     @Test
     fun `hidden categories are not searched`() {
-        assertEquals(emptyList<LogSearch.Group>(), search("colico", LogLayout.DEFAULT.hide(LogCategory.Symptoms).visible))
+        assertEquals(emptyList<LogSearch.Group>(), search("colico", LogLayout.ALL.hide(LogCategory.Symptoms).visible))
     }
 
     @Test
@@ -59,7 +59,7 @@ class LogSearchTest {
 
     @Test
     fun `groups follow the chosen order`() {
-        val visible = LogLayout.DEFAULT.moveUp(LogCategory.Symptoms).moveUp(LogCategory.Symptoms).visible
+        val visible = LogLayout.ALL.moveUp(LogCategory.Symptoms).moveUp(LogCategory.Symptoms).visible
         val found = LogSearch.search("o", visible, title = { titles[it] ?: it.name }, label = { labels[it] ?: (it as Enum<*>).name })
 
         assertEquals(visible.filter { c -> found.any { it.category == c } }, found.map { it.category })

@@ -42,7 +42,7 @@ class LogCategoriesScreenTest {
         composeRule.setContent {
             LottieTheme {
                 DailyLogScreen(
-                    uiState = DailyLogUiState(today, today, isLoading = false, layout = LogLayout.DEFAULT.hide(LogCategory.Water)),
+                    uiState = DailyLogUiState(today, today, isLoading = false, layout = LogLayout.ALL.hide(LogCategory.Water)),
                     onBack = {}, onPreviousDay = {}, onNextDay = {}, onRetry = {}, onEdit = {},
                     onEditCategories = { opened = true },
                 )
@@ -56,7 +56,7 @@ class LogCategoriesScreenTest {
 
     @Test
     fun theEditorMovesHidesAndShowsCards() {
-        var layout by mutableStateOf(LogLayout.DEFAULT.hide(LogCategory.Water))
+        var layout by mutableStateOf(LogLayout.ALL.hide(LogCategory.Water))
         var done = false
         composeRule.setContent {
             LottieTheme {
@@ -78,7 +78,7 @@ class LogCategoriesScreenTest {
         composeRule.onNodeWithContentDescription(text(R.string.log_categories_show, water)).performScrollTo().performClick()
         composeRule.onNodeWithText(text(R.string.log_categories_done)).performClick()
 
-        assertEquals(LogLayout.DEFAULT.hide(LogCategory.Water).moveUp(LogCategory.Mood).hide(LogCategory.Mood).show(LogCategory.Water), layout)
+        assertEquals(LogLayout.ALL.hide(LogCategory.Water).moveUp(LogCategory.Mood).hide(LogCategory.Mood).show(LogCategory.Water), layout)
         assertEquals(true, done)
     }
 

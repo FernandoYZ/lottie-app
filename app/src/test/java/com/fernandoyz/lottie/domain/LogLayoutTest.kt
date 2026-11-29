@@ -7,10 +7,34 @@ import org.junit.Test
 /** DAILY_LOG §9. */
 class LogLayoutTest {
 
-    private val default = LogLayout.DEFAULT
+    private val default = LogLayout.ALL
+
+    // short-daily-log S1: the log opens with five cards; the rest are one tap away in the editor.
+    @Test
+    fun `by default five cards are visible and the rest are hidden`() {
+        val layout = LogLayout.DEFAULT
+
+        assertEquals(
+            listOf(LogCategory.Levels, LogCategory.Symptoms, LogCategory.Mood, LogCategory.Flow, LogCategory.Note),
+            layout.visible,
+        )
+        assertEquals(8, layout.hidden.size)
+    }
+
+    // short-daily-log S2: Flow first on a menstruation day, only when it is shown.
+    @Test
+    fun `on a menstruation day flow comes first`() {
+        assertEquals(
+            listOf(LogCategory.Flow, LogCategory.Levels, LogCategory.Symptoms, LogCategory.Mood, LogCategory.Note),
+            LogLayout.DEFAULT.forDay(menstruation = true),
+        )
+        assertEquals(LogLayout.DEFAULT.visible, LogLayout.DEFAULT.forDay(menstruation = false))
+        val withoutFlow = LogLayout.DEFAULT.hide(LogCategory.Flow)
+        assertEquals(withoutFlow.visible, withoutFlow.forDay(menstruation = true))
+    }
 
     @Test
-    fun `by default every card is visible in the order of the log`() {
+    fun `with every card shown the order is the one of the log`() {
         assertEquals(LogCategory.entries, default.visible)
         assertEquals(emptyList<LogCategory>(), default.hidden)
         assertEquals(LogCategory.Levels, default.visible.first())
@@ -71,6 +95,6 @@ class LogLayoutTest {
 
     @Test
     fun `nothing stored is the default layout`() {
-        assertEquals(default, LogLayout.fromStored(visibleNames = null, hiddenNames = null))
+        assertEquals(LogLayout.DEFAULT, LogLayout.fromStored(visibleNames = null, hiddenNames = null))
     }
 }

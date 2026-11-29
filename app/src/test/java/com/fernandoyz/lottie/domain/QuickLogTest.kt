@@ -30,7 +30,7 @@ class QuickLogTest {
         DailyLog(day(7, 5), symptoms = setOf(Symptom.Headache)), // follicular of the current cycle
     ).associateBy { it.date }
 
-    private fun suggest(date: LocalDate, logs: Map<LocalDate, DailyLog> = this.logs, visible: List<LogCategory> = LogLayout.DEFAULT.visible) =
+    private fun suggest(date: LocalDate, logs: Map<LocalDate, DailyLog> = this.logs, visible: List<LogCategory> = LogLayout.ALL.visible) =
         QuickLog.suggest(date, logs, records, estimate, visible, today)
 
     @Test
@@ -57,7 +57,7 @@ class QuickLogTest {
 
     @Test
     fun `only visible categories are suggested`() {
-        assertEquals(listOf(Symptom.Cramps), suggest(today, visible = LogLayout.DEFAULT.hide(LogCategory.Mood).visible).options)
+        assertEquals(listOf(Symptom.Cramps), suggest(today, visible = LogLayout.ALL.hide(LogCategory.Mood).visible).options)
     }
 
     @Test

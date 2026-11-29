@@ -34,9 +34,21 @@ data class LogLayout(val visible: List<LogCategory>) {
         return LogLayout(visible.toMutableList().apply { this[index] = this[target]; this[target] = category })
     }
 
+    /** Flow first on a menstruation day, when it is shown (short-daily-log S2); otherwise the chosen order. */
+    fun forDay(menstruation: Boolean): List<LogCategory> =
+        if (menstruation && LogCategory.Flow in visible) listOf(LogCategory.Flow) + (visible - LogCategory.Flow) else visible
+
     companion object {
-        /** Every card visible in the original order (DAILY_LOG §9.6). */
-        val DEFAULT = LogLayout(LogCategory.entries)
+        /** Every card, in the original order. */
+        val ALL = LogLayout(LogCategory.entries)
+
+        /**
+         * Five cards by default (short-daily-log S1); the others are one tap away in the editor. Replaces
+         * "every card visible" (DAILY_LOG §9.6) so the log is short the first time it opens.
+         */
+        val DEFAULT = LogLayout(
+            listOf(LogCategory.Levels, LogCategory.Symptoms, LogCategory.Mood, LogCategory.Flow, LogCategory.Note),
+        )
 
         /**
          * Rebuilds a stored layout. Unknown names are dropped; cards in neither list (added by a later

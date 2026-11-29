@@ -112,6 +112,17 @@ class DailyLogViewModelTest {
         assertFalse(vm.uiState.value.canGoNext)
     }
 
+    // short-daily-log S2: Flow first while the menstruation lasts, registered or estimated.
+    @Test
+    fun `flow comes first on a menstruation day`() = runTest {
+        historyRepository.add(LocalDate.of(2026, 5, 18), LocalDate.of(2026, 5, 21), today)
+
+        assertEquals(LogCategory.Flow, viewModel(LocalDate.of(2026, 5, 19)).uiState.value.shownCategories.first())
+        assertEquals(LogCategory.Levels, viewModel(LocalDate.of(2026, 6, 1)).uiState.value.shownCategories.first())
+        // 18 May + 28 days: today is the first day of the estimated menstruation.
+        assertEquals(LogCategory.Flow, viewModel(today).uiState.value.shownCategories.first())
+    }
+
     @Test
     fun `cycle day is shown when there is a menstruation`() = runTest {
         historyRepository.add(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 4), today)
@@ -132,9 +143,9 @@ class DailyLogViewModelTest {
         val vm = viewModel()
 
         vm.onEditCategories()
-        vm.onCategoriesChanged { it.hide(LogCategory.Water).moveUp(LogCategory.Mood) }
+        vm.onCategoriesChanged { it.hide(LogCategory.Note).moveUp(LogCategory.Mood) }
 
-        val draft = LogLayout.DEFAULT.hide(LogCategory.Water).moveUp(LogCategory.Mood)
+        val draft = LogLayout.DEFAULT.hide(LogCategory.Note).moveUp(LogCategory.Mood)
         assertEquals(draft, vm.uiState.value.categoryDraft)
         assertEquals(LogLayout.DEFAULT, vm.uiState.value.layout)
         assertEquals(LogLayout.DEFAULT, layoutRepository.layout.first())
@@ -161,7 +172,7 @@ class DailyLogViewModelTest {
 
     @Test
     fun `reset asks first and then puts every card back in the usual order`() = runTest {
-        layoutRepository.save(LogLayout.DEFAULT.hide(LogCategory.Note).moveDown(LogCategory.Levels))
+        layoutRepository.save(LogLayout.ALL.hide(LogCategory.Note).moveDown(LogCategory.Levels))
         val vm = viewModel()
         vm.onEditCategories()
 
@@ -169,7 +180,7 @@ class DailyLogViewModelTest {
         assertTrue(vm.uiState.value.confirmReset)
         vm.onResetDismissed()
         assertFalse(vm.uiState.value.confirmReset)
-        assertEquals(LogLayout.DEFAULT.hide(LogCategory.Note).moveDown(LogCategory.Levels), vm.uiState.value.categoryDraft)
+        assertEquals(LogLayout.ALL.hide(LogCategory.Note).moveDown(LogCategory.Levels), vm.uiState.value.categoryDraft)
 
         vm.onResetRequested()
         vm.onResetConfirmed()
@@ -201,11 +212,11 @@ class DailyLogViewModelTest {
         )
 
         vm.onEditCategories()
-        vm.onCategoriesChanged { it.hide(LogCategory.Water) }
+        vm.onCategoriesChanged { it.hide(LogCategory.Symptoms) }
         vm.onCategoriesDone()
 
         assertTrue(vm.uiState.value.layoutSaveFailed)
-        assertEquals(LogLayout.DEFAULT.hide(LogCategory.Water), vm.uiState.value.categoryDraft)
+        assertEquals(LogLayout.DEFAULT.hide(LogCategory.Symptoms), vm.uiState.value.categoryDraft)
         assertEquals(LogLayout.DEFAULT, vm.uiState.value.layout)
     }
 

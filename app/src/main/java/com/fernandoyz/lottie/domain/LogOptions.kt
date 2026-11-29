@@ -86,7 +86,7 @@ object LogOptions {
     }
 
     private val SCREEN_ORDER: Map<Any, Int> =
-        LogLayout.DEFAULT.visible.flatMap(::of).withIndex().associate { (index, option) -> option to index }
+        LogCategory.entries.flatMap(::of).withIndex().associate { (index, option) -> option to index }
 
     /** Position of [option] on the log screen with the default layout, for stable tie breaks. */
     fun order(option: Any): Int = SCREEN_ORDER.getValue(option)

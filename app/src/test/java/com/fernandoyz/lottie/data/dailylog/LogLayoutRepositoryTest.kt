@@ -20,7 +20,7 @@ class LogLayoutRepositoryTest {
 
     @Test
     fun `a saved layout is read back with its order and hidden cards`() = runTest {
-        val layout = LogLayout.DEFAULT.hide(LogCategory.Water).moveUp(LogCategory.Mood)
+        val layout = LogLayout.ALL.hide(LogCategory.Water).moveUp(LogCategory.Mood)
 
         repository.save(layout)
 

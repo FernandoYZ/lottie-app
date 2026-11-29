@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.map
 import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.privacy.PrivacyRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
+import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.CyclePhases
 import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.PeriodEstimation
@@ -58,14 +59,19 @@ data class DailyLogUiState(
     /** "Ocultar contenido sexual" (SECURITY §5). */
     val hideSexualContent: Boolean = false,
 ) {
-    /** Cards shown on the log, search and quick row: the layout without hidden sexual content. */
-    val shownCategories: List<LogCategory> =
-        if (hideSexualContent) layout.visible - LogCategory.Sex else layout.visible
+    private val dayInfo = CyclePhases.dayInfo(date, records, estimate, today)
+
+    /**
+     * Cards shown on the log, search and quick row: the layout without hidden sexual content, with Flow
+     * first while the menstruation lasts, registered or estimated (short-daily-log S2).
+     */
+    val shownCategories: List<LogCategory> = layout.forDay(menstruation = dayInfo?.phase == CyclePhase.Menstrual)
+        .let { if (hideSexualContent) it - LogCategory.Sex else it }
 
     /** Future days cannot be logged (DAILY_LOG §3). */
     val canGoNext: Boolean = date.isBefore(today)
 
-    val cycleDay: Int? = CyclePhases.dayInfo(date, records, estimate, today)?.cycleDay
+    val cycleDay: Int? = dayInfo?.cycleDay
 }
 
 /**
