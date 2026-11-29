@@ -74,7 +74,8 @@ object CycleSummaryStats {
         val days = if (range == SummaryRange.WholeCycle) {
             cycleDays
         } else {
-            cycleDays.filter { CyclePhases.dayInfo(it, records, estimate, today)?.phase == range.phase() }
+            val sorted = records.sortedBy { it.startDate }
+            cycleDays.filter { CyclePhases.dayInfoSorted(it, sorted, estimate, today)?.phase == range.phase() }
         }
         val dayLogs = days.mapNotNull { logs[it] }
 

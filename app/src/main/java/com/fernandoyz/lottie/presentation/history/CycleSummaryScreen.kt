@@ -29,6 +29,7 @@ import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -122,9 +123,14 @@ fun CycleSummaryScreen(
             return
         }
         val hidden = if (LocalHideSexualContent.current) setOf(LogCategory.Sex) else emptySet()
-        val summary = CycleSummaryStats.summarize(cycle, range, uiState.records, uiState.estimate, uiState.logs, uiState.today, hidden)
+        // Remembered: recomposing (a tab change, a scroll) must not walk every day of the cycle again (smooth-ui S4).
+        val summary = remember(cycle, range, uiState.records, uiState.estimate, uiState.logs, uiState.today, hidden) {
+            CycleSummaryStats.summarize(cycle, range, uiState.records, uiState.estimate, uiState.logs, uiState.today, hidden)
+        }
         // "Registraste N de M días" is for the whole cycle, next to its dates (CYCLE_SUMMARY §2).
-        val whole = CycleSummaryStats.summarize(cycle, SummaryRange.WholeCycle, uiState.records, uiState.estimate, uiState.logs, uiState.today)
+        val whole = remember(cycle, uiState.records, uiState.estimate, uiState.logs, uiState.today) {
+            CycleSummaryStats.summarize(cycle, SummaryRange.WholeCycle, uiState.records, uiState.estimate, uiState.logs, uiState.today)
+        }
 
         Header(
             cycle = cycle,

@@ -11,6 +11,7 @@ import com.fernandoyz.lottie.domain.LogCategory
 import com.fernandoyz.lottie.domain.LogLayout
 import com.fernandoyz.lottie.domain.QuickLog
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.privacy.PrivacyRepository
@@ -21,6 +22,8 @@ import com.fernandoyz.lottie.domain.PeriodEstimation
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -77,6 +80,8 @@ class DailyLogViewModel(
     clock: Clock,
     initialDate: LocalDate,
     privacyRepository: PrivacyRepository? = null,
+    // Quick suggestions read every stored log, so they are computed off the main thread (smooth-ui S4).
+    computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
     private val today = LocalDate.now(clock)
@@ -118,7 +123,7 @@ class DailyLogViewModel(
                 val inputs = _uiState.map { QuickInputs(it.date, it.records, it.estimate, it.shownCategories) }.distinctUntilChanged()
                 combine(repository.logs, inputs) { logs, input ->
                     QuickLog.suggest(input.date, logs, input.records, input.estimate, input.visible, today)
-                }.distinctUntilChanged().collect { quick ->
+                }.flowOn(computeDispatcher).distinctUntilChanged().collect { quick ->
                     _uiState.update { it.copy(quickOptions = quick.options, quickByPhase = quick.byPhase) }
                 }
             } catch (e: CancellationException) {

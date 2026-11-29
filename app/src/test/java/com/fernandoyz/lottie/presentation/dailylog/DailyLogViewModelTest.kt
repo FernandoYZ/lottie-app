@@ -18,6 +18,7 @@ import com.fernandoyz.lottie.domain.model.Mood
 import com.fernandoyz.lottie.domain.model.SexActivity
 import com.fernandoyz.lottie.data.privacy.PrivacyRepository
 import com.fernandoyz.lottie.domain.model.Symptom
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -48,7 +49,7 @@ class DailyLogViewModelTest {
     private val layoutRepository = LogLayoutRepository(InMemoryDataStore())
 
     private fun viewModel(date: LocalDate = today) =
-        DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, clock, date)
+        DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, clock, date, computeDispatcher = Dispatchers.Main)
 
     @Test
     fun `a day without log opens empty`() = runTest {
@@ -196,7 +197,7 @@ class DailyLogViewModelTest {
     fun `a failed save keeps the editor open and explains it`() = runTest {
         val vm = DailyLogViewModel(
             repository, historyRepository, setupRepository,
-            LogLayoutRepository(FailingDataStore(failReads = false, failWrites = true)), clock, today,
+            LogLayoutRepository(FailingDataStore(failReads = false, failWrites = true)), clock, today, computeDispatcher = Dispatchers.Main,
         )
 
         vm.onEditCategories()
@@ -229,7 +230,7 @@ class DailyLogViewModelTest {
         privacy.setHideSexualContent(true)
         repository.save(DailyLog(today.minusDays(1), moods = setOf(Mood.Calm), sex = setOf(SexActivity.Protected)))
 
-        val state = DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, clock, today, privacy).uiState.value
+        val state = DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, clock, today, privacy, computeDispatcher = Dispatchers.Main).uiState.value
 
         assertFalse(LogCategory.Sex in state.shownCategories)
         assertEquals(listOf<Any>(Mood.Calm), state.quickOptions)

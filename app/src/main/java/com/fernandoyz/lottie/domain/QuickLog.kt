@@ -26,12 +26,14 @@ object QuickLog {
         today: LocalDate,
     ): QuickLogSuggestions {
         val shown = visible.toSet()
-        val info = CyclePhases.dayInfo(date, records, estimate, today)
+        // Sorted once: dayInfo runs for every stored log below (smooth-ui S4).
+        val sorted = records.sortedBy { it.startDate }
+        val info = CyclePhases.dayInfoSorted(date, sorted, estimate, today)
         val phase = info?.phase
         if (phase != null) {
             val cycleStart = date.minusDays(info.cycleDay - 1L)
             val sameDays = logs.values.filter {
-                it.date.isBefore(cycleStart) && CyclePhases.dayInfo(it.date, records, estimate, today)?.phase == phase
+                it.date.isBefore(cycleStart) && CyclePhases.dayInfoSorted(it.date, sorted, estimate, today)?.phase == phase
             }
             val ranked = rank(sameDays, shown)
             if (ranked.isNotEmpty()) return QuickLogSuggestions(ranked, byPhase = true)
