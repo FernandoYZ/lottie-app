@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -90,13 +91,20 @@ class OnboardingFlowTest {
         composeRule.onNodeWithText(text(R.string.setup_save)).performScrollTo().assertIsNotEnabled()
     }
 
+    // The estimate is computed in the background (smooth-ui S3), so Home may show it a moment after it opens.
+    private fun assertHomeShowsTheEstimate() {
+        val nextPeriod = hasText(text(R.string.home_next_period).substringBefore('%').trim(), substring = true)
+        composeRule.waitUntil(timeoutMillis = 5_000) { composeRule.onAllNodes(nextPeriod).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.onNode(nextPeriod).assertIsDisplayed()
+    }
+
     @Test
     fun completedSetup_skipsOnboarding() {
         runBlocking { repository.save(InitialSetup(today.minusDays(5), today.minusDays(2))) }
 
         setApp()
 
-        composeRule.onNodeWithText(text(R.string.home_next_period).substringBefore('%').trim(), substring = true).assertIsDisplayed() // Home tab content
+        assertHomeShowsTheEstimate()
         composeRule.onNodeWithText(text(R.string.welcome_title)).assertDoesNotExist()
     }
 
@@ -112,7 +120,7 @@ class OnboardingFlowTest {
         ).assertExists()
         composeRule.onNodeWithText(text(R.string.setup_save)).performScrollTo().assertIsEnabled().performClick()
 
-        composeRule.onNodeWithText(text(R.string.home_next_period).substringBefore('%').trim(), substring = true).assertIsDisplayed() // Home tab content
+        assertHomeShowsTheEstimate()
     }
 
     @Test
