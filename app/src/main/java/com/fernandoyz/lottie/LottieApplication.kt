@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.core.app.NotificationManagerCompat
 import androidx.room.Room
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
+import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
 import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.history.LottieDatabase
 import com.fernandoyz.lottie.data.privacy.DataEraser
@@ -45,6 +46,8 @@ class LottieApplication : Application() {
     }
 
     val dailyLogRepository: DailyLogRepository by lazy { DailyLogRepository(database.dailyLogDao()) }
+
+    val logLayoutRepository: LogLayoutRepository by lazy { LogLayoutRepository(settingsDataStore) }
 
     val reminderRepository: ReminderRepository by lazy { ReminderRepository(settingsDataStore) }
 

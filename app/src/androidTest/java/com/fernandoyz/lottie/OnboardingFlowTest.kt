@@ -14,6 +14,7 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
+import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
 import com.fernandoyz.lottie.data.reminders.ReminderRepository
 import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.privacy.DataEraser
@@ -74,7 +75,7 @@ class OnboardingFlowTest {
     }
 
     private fun setApp() {
-        composeRule.setContent { LottieTheme { LottieApp(repository, historyRepository, dailyLogRepository, reminderRepository, onRemindersChanged = {}, clock = clock, privacyRepository = PrivacyRepository(dataStore), dataEraser = DataEraser({}, dataStore, {})) } }
+        composeRule.setContent { LottieTheme { LottieApp(repository, historyRepository, dailyLogRepository, LogLayoutRepository(dataStore), reminderRepository, onRemindersChanged = {}, clock = clock, privacyRepository = PrivacyRepository(dataStore), dataEraser = DataEraser({}, dataStore, {})) } }
     }
 
     @Test

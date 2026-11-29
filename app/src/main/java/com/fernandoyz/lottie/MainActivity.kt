@@ -65,6 +65,7 @@ class MainActivity : FragmentActivity() {
                             setupRepository = app.setupRepository,
                             historyRepository = app.historyRepository,
                             dailyLogRepository = app.dailyLogRepository,
+                            logLayoutRepository = app.logLayoutRepository,
                             reminderRepository = app.reminderRepository,
                             onRemindersChanged = { app.reminderScheduler.schedule(it, ReminderScheduler.Mode.Replace) },
                             clock = clock,

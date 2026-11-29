@@ -32,6 +32,7 @@ import com.fernandoyz.lottie.R
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
+import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
 import com.fernandoyz.lottie.data.reminders.ReminderRepository
 import com.fernandoyz.lottie.domain.ReminderSettings
 import com.fernandoyz.lottie.data.history.HistoryRepository
@@ -93,6 +94,7 @@ fun LottieNavHost(
     setupRepository: SetupRepository,
     historyRepository: HistoryRepository,
     dailyLogRepository: DailyLogRepository,
+    logLayoutRepository: LogLayoutRepository,
     reminderRepository: ReminderRepository,
     onRemindersChanged: (ReminderSettings) -> Unit,
     privacyRepository: PrivacyRepository,
@@ -164,7 +166,7 @@ fun LottieNavHost(
                 val date = LocalDate.ofEpochDay(entry.arguments?.getLong(LottieDestinations.DAILY_LOG_EPOCH_DAY) ?: 0L)
                 DailyLogRoute(
                     viewModel = viewModel(
-                        factory = DailyLogViewModel.factory(dailyLogRepository, historyRepository, setupRepository, clock, date),
+                        factory = DailyLogViewModel.factory(dailyLogRepository, historyRepository, setupRepository, logLayoutRepository, clock, date),
                     ),
                     onBack = { navController.popBackStack() },
                 )

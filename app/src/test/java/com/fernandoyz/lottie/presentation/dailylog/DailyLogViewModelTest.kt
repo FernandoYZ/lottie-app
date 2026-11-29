@@ -3,14 +3,19 @@ package com.fernandoyz.lottie.presentation.dailylog
 import com.fernandoyz.lottie.MainDispatcherRule
 import com.fernandoyz.lottie.data.InMemoryDataStore
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
+import com.fernandoyz.lottie.data.FailingDataStore
 import com.fernandoyz.lottie.data.dailylog.FakeDailyLogDao
+import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
 import com.fernandoyz.lottie.data.history.FakeMenstruationRecordDao
 import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
 import com.fernandoyz.lottie.domain.DailyLogEditing
+import com.fernandoyz.lottie.domain.LogCategory
+import com.fernandoyz.lottie.domain.LogLayout
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.MenstrualFlow
 import com.fernandoyz.lottie.domain.model.Mood
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,8 +42,10 @@ class DailyLogViewModelTest {
     private val setupRepository = SetupRepository(InMemoryDataStore())
     private val historyRepository = HistoryRepository(FakeMenstruationRecordDao(), setupRepository)
 
+    private val layoutRepository = LogLayoutRepository(InMemoryDataStore())
+
     private fun viewModel(date: LocalDate = today) =
-        DailyLogViewModel(repository, historyRepository, setupRepository, clock, date)
+        DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, clock, date)
 
     @Test
     fun `a day without log opens empty`() = runTest {
@@ -107,5 +114,94 @@ class DailyLogViewModelTest {
 
         assertEquals(15, viewModel().uiState.value.cycleDay)
         assertNull(viewModel(LocalDate.of(2026, 5, 20)).uiState.value.cycleDay)
+    }
+
+    // DAILY_LOG §9.
+
+    @Test
+    fun `the log shows every card in the usual order by default`() = runTest {
+        assertEquals(LogLayout.DEFAULT, viewModel().uiState.value.layout)
+    }
+
+    @Test
+    fun `editing the categories changes only the draft until done`() = runTest {
+        val vm = viewModel()
+
+        vm.onEditCategories()
+        vm.onCategoriesChanged { it.hide(LogCategory.Water).moveUp(LogCategory.Mood) }
+
+        val draft = LogLayout.DEFAULT.hide(LogCategory.Water).moveUp(LogCategory.Mood)
+        assertEquals(draft, vm.uiState.value.categoryDraft)
+        assertEquals(LogLayout.DEFAULT, vm.uiState.value.layout)
+        assertEquals(LogLayout.DEFAULT, layoutRepository.layout.first())
+
+        vm.onCategoriesDone()
+
+        assertNull(vm.uiState.value.categoryDraft)
+        assertEquals(draft, vm.uiState.value.layout)
+        assertEquals(draft, layoutRepository.layout.first())
+    }
+
+    @Test
+    fun `cancel discards the changes`() = runTest {
+        val vm = viewModel()
+
+        vm.onEditCategories()
+        vm.onCategoriesChanged { it.hide(LogCategory.Flow) }
+        vm.onCategoriesCancel()
+
+        assertNull(vm.uiState.value.categoryDraft)
+        assertEquals(LogLayout.DEFAULT, vm.uiState.value.layout)
+        assertEquals(LogLayout.DEFAULT, layoutRepository.layout.first())
+    }
+
+    @Test
+    fun `reset asks first and then puts every card back in the usual order`() = runTest {
+        layoutRepository.save(LogLayout.DEFAULT.hide(LogCategory.Note).moveDown(LogCategory.Levels))
+        val vm = viewModel()
+        vm.onEditCategories()
+
+        vm.onResetRequested()
+        assertTrue(vm.uiState.value.confirmReset)
+        vm.onResetDismissed()
+        assertFalse(vm.uiState.value.confirmReset)
+        assertEquals(LogLayout.DEFAULT.hide(LogCategory.Note).moveDown(LogCategory.Levels), vm.uiState.value.categoryDraft)
+
+        vm.onResetRequested()
+        vm.onResetConfirmed()
+        assertFalse(vm.uiState.value.confirmReset)
+        assertEquals(LogLayout.DEFAULT, vm.uiState.value.categoryDraft)
+
+        vm.onCategoriesDone()
+        assertEquals(LogLayout.DEFAULT, layoutRepository.layout.first())
+    }
+
+    @Test
+    fun `hiding a category keeps what was logged in it`() = runTest {
+        repository.save(DailyLog(today, moods = setOf(Mood.Calm)))
+        val vm = viewModel()
+
+        vm.onEditCategories()
+        vm.onCategoriesChanged { it.hide(LogCategory.Mood) }
+        vm.onCategoriesDone()
+
+        assertEquals(setOf(Mood.Calm), vm.uiState.value.log.moods)
+        assertEquals("Calm", dao.rows.value.getValue(today.toEpochDay()).moods)
+    }
+
+    @Test
+    fun `a failed save keeps the editor open and explains it`() = runTest {
+        val vm = DailyLogViewModel(
+            repository, historyRepository, setupRepository,
+            LogLayoutRepository(FailingDataStore(failReads = false, failWrites = true)), clock, today,
+        )
+
+        vm.onEditCategories()
+        vm.onCategoriesChanged { it.hide(LogCategory.Water) }
+        vm.onCategoriesDone()
+
+        assertTrue(vm.uiState.value.layoutSaveFailed)
+        assertEquals(LogLayout.DEFAULT.hide(LogCategory.Water), vm.uiState.value.categoryDraft)
+        assertEquals(LogLayout.DEFAULT, vm.uiState.value.layout)
     }
 }

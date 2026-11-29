@@ -224,6 +224,17 @@
     <string name="daily_log_note">Notas</string>
     <string name="daily_log_note_hint">Añade notas, otros síntomas o cómo te has sentido.</string>
     <string name="daily_log_note_counter">%1$d/%2$d</string>
+    <string name="log_categories_title">Modificar categorías</string>
+    <string name="log_categories_visible">En el registro</string>
+    <string name="log_categories_hidden">Ocultas</string>
+    <string name="log_categories_none_hidden">No hay categorías ocultas.</string>
+    <string name="log_categories_move_up">Subir %1$s</string>
+    <string name="log_categories_move_down">Bajar %1$s</string>
+    <string name="log_categories_hide">Quitar %1$s del registro</string>
+    <string name="log_categories_show">Agregar %1$s al registro</string>
+    <string name="log_categories_done">Listo</string>
+    <string name="log_categories_reset">Restablecer</string>
+    <string name="log_categories_reset_body">¿Volver al orden original, con todas las categorías en el registro? Lo registrado no se borra.</string>
     <string name="flow_light">Ligero</string>
     <string name="flow_medium">Medio</string>
     <string name="flow_heavy">Abundante</string>

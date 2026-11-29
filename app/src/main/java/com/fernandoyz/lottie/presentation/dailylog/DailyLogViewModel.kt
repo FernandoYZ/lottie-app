@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
+import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
+import com.fernandoyz.lottie.domain.LogLayout
 import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
 import com.fernandoyz.lottie.domain.CyclePhases
@@ -36,6 +38,12 @@ data class DailyLogUiState(
     val writeFailed: Boolean = false,
     val records: List<MenstruationRecord> = emptyList(),
     val estimate: PeriodEstimate? = null,
+    /** Cards shown on the log, in order (DAILY_LOG §9). */
+    val layout: LogLayout = LogLayout.DEFAULT,
+    /** Non-null while "Modificar categorías" is open: the unsaved changes. */
+    val categoryDraft: LogLayout? = null,
+    val confirmReset: Boolean = false,
+    val layoutSaveFailed: Boolean = false,
 ) {
     /** Future days cannot be logged (DAILY_LOG §3). */
     val canGoNext: Boolean = date.isBefore(today)
@@ -51,6 +59,7 @@ class DailyLogViewModel(
     private val repository: DailyLogRepository,
     historyRepository: HistoryRepository,
     setupRepository: SetupRepository,
+    private val layoutRepository: LogLayoutRepository,
     clock: Clock,
     initialDate: LocalDate,
 ) : ViewModel() {
@@ -75,7 +84,47 @@ class DailyLogViewModel(
                 // The cycle day is optional: the log still works without it. Never log personal data.
             }
         }
+        viewModelScope.launch {
+            try {
+                layoutRepository.layout.collect { layout -> _uiState.update { it.copy(layout = layout) } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Every card stays visible: the log still works with the default layout.
+            }
+        }
         load(_uiState.value.date)
+    }
+
+    fun onEditCategories() = _uiState.update { it.copy(categoryDraft = it.layout, layoutSaveFailed = false) }
+
+    /** A change in "Modificar categorías"; only saved with [onCategoriesDone] (DAILY_LOG §9.4). */
+    fun onCategoriesChanged(change: (LogLayout) -> LogLayout) =
+        _uiState.update { state -> state.categoryDraft?.let { state.copy(categoryDraft = change(it)) } ?: state }
+
+    fun onCategoriesCancel() = _uiState.update { it.copy(categoryDraft = null, confirmReset = false, layoutSaveFailed = false) }
+
+    fun onResetRequested() = _uiState.update { it.copy(confirmReset = it.categoryDraft != null) }
+
+    fun onResetDismissed() = _uiState.update { it.copy(confirmReset = false) }
+
+    fun onResetConfirmed() = _uiState.update { state ->
+        state.copy(confirmReset = false, categoryDraft = state.categoryDraft?.let { LogLayout.DEFAULT })
+    }
+
+    fun onCategoriesDone() {
+        val draft = _uiState.value.categoryDraft ?: return
+        _uiState.update { it.copy(layoutSaveFailed = false) }
+        viewModelScope.launch {
+            try {
+                layoutRepository.save(draft)
+                _uiState.update { it.copy(layout = draft, categoryDraft = null) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(layoutSaveFailed = true) }
+            }
+        }
     }
 
     fun onPreviousDay() = load(_uiState.value.date.minusDays(1))
@@ -131,10 +180,11 @@ class DailyLogViewModel(
             repository: DailyLogRepository,
             historyRepository: HistoryRepository,
             setupRepository: SetupRepository,
+            layoutRepository: LogLayoutRepository,
             clock: Clock,
             date: LocalDate,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { DailyLogViewModel(repository, historyRepository, setupRepository, clock, date) }
+            initializer { DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, clock, date) }
         }
     }
 }

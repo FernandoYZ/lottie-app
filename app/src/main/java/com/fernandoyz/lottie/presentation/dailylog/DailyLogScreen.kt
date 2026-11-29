@@ -25,6 +25,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.DailyLogEditing
+import com.fernandoyz.lottie.domain.LogCategory
 import com.fernandoyz.lottie.domain.ParsedValue
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.Digestion
@@ -63,6 +65,22 @@ import com.fernandoyz.lottie.presentation.common.formatLongDate
 @Composable
 fun DailyLogRoute(viewModel: DailyLogViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val draft = uiState.categoryDraft
+    if (draft != null) {
+        LogCategoriesEditor(
+            draft = draft,
+            confirmReset = uiState.confirmReset,
+            saveFailed = uiState.layoutSaveFailed,
+            onChange = viewModel::onCategoriesChanged,
+            onDone = viewModel::onCategoriesDone,
+            onCancel = viewModel::onCategoriesCancel,
+            onResetRequested = viewModel::onResetRequested,
+            onResetConfirmed = viewModel::onResetConfirmed,
+            onResetDismissed = viewModel::onResetDismissed,
+            modifier = modifier,
+        )
+        return
+    }
     DailyLogScreen(
         uiState = uiState,
         onBack = onBack,
@@ -70,6 +88,7 @@ fun DailyLogRoute(viewModel: DailyLogViewModel, onBack: () -> Unit, modifier: Mo
         onNextDay = viewModel::onNextDay,
         onRetry = viewModel::retry,
         onEdit = viewModel::onEdit,
+        onEditCategories = viewModel::onEditCategories,
         modifier = modifier,
     )
 }
@@ -84,6 +103,7 @@ fun DailyLogScreen(
     onRetry: () -> Unit,
     onEdit: ((DailyLog) -> DailyLog) -> Unit,
     modifier: Modifier = Modifier,
+    onEditCategories: () -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
@@ -104,7 +124,7 @@ fun DailyLogScreen(
                 Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
             }
             // key: a new day starts with its own note text.
-            else -> key(uiState.date) { Categories(uiState, onEdit) }
+            else -> key(uiState.date) { Categories(uiState, onEdit, onEditCategories) }
         }
     }
 }
@@ -146,7 +166,7 @@ private fun DayHeader(uiState: DailyLogUiState, onPreviousDay: () -> Unit, onNex
 }
 
 @Composable
-private fun Categories(uiState: DailyLogUiState, onEdit: ((DailyLog) -> DailyLog) -> Unit) {
+private fun Categories(uiState: DailyLogUiState, onEdit: ((DailyLog) -> DailyLog) -> Unit, onEditCategories: () -> Unit) {
     val log = uiState.log
     Column(
         modifier = Modifier
@@ -159,39 +179,51 @@ private fun Categories(uiState: DailyLogUiState, onEdit: ((DailyLog) -> DailyLog
             Text(stringResource(R.string.daily_log_write_error), color = MaterialTheme.colorScheme.error)
         }
 
-        LevelsCard(
+        // Only the visible cards, in the chosen order (DAILY_LOG §9.5).
+        uiState.layout.visible.forEach { category -> key(category) { CategoryContent(category, log, onEdit) } }
+
+        OutlinedButton(onClick = onEditCategories, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.log_categories_title))
+        }
+    }
+}
+
+@Composable
+private fun CategoryContent(category: LogCategory, log: DailyLog, onEdit: ((DailyLog) -> DailyLog) -> Unit) {
+    when (category) {
+        LogCategory.Levels -> LevelsCard(
             moodLevel = log.moodLevel,
             energyLevel = log.energyLevel,
             onMood = { level -> onEdit { DailyLogEditing.toggleMoodLevel(it, level) } },
             onEnergy = { level -> onEdit { DailyLogEditing.toggleEnergyLevel(it, level) } },
         )
-        CategoryCard(R.string.daily_log_flow) {
+        LogCategory.Flow -> CategoryCard(R.string.daily_log_flow) {
             MenstrualFlow.entries.forEach { flow ->
                 OptionChip(flow.labelRes(), log.flow == flow) { onEdit { DailyLogEditing.toggleFlow(it, flow) } }
             }
             OptionChip(R.string.flow_clots, log.clots) { onEdit(DailyLogEditing::toggleClots) }
         }
-        CategoryCard(R.string.daily_log_mood) {
+        LogCategory.Mood -> CategoryCard(R.string.daily_log_mood) {
             Mood.entries.forEach { mood ->
                 OptionChip(mood.labelRes(), mood in log.moods) { onEdit { DailyLogEditing.toggleMood(it, mood) } }
             }
         }
-        CategoryCard(R.string.daily_log_symptoms) {
+        LogCategory.Symptoms -> CategoryCard(R.string.daily_log_symptoms) {
             Symptom.entries.forEach { symptom ->
                 OptionChip(symptom.labelRes(), symptom in log.symptoms) { onEdit { DailyLogEditing.toggleSymptom(it, symptom) } }
             }
         }
-        CategoryCard(R.string.daily_log_discharge) {
+        LogCategory.Discharge -> CategoryCard(R.string.daily_log_discharge) {
             Discharge.entries.forEach { discharge ->
                 OptionChip(discharge.labelRes(), discharge in log.discharge) { onEdit { DailyLogEditing.toggleDischarge(it, discharge) } }
             }
         }
-        CategoryCard(R.string.daily_log_digestion) {
+        LogCategory.Digestion -> CategoryCard(R.string.daily_log_digestion) {
             Digestion.entries.forEach { digestion ->
                 OptionChip(digestion.labelRes(), digestion in log.digestion) { onEdit { DailyLogEditing.toggleDigestion(it, digestion) } }
             }
         }
-        CategoryCard(R.string.daily_log_sex) {
+        LogCategory.Sex -> CategoryCard(R.string.daily_log_sex) {
             SexActivity.entries.forEach { activity ->
                 OptionChip(activity.labelRes(), activity in log.sex) { onEdit { DailyLogEditing.toggleSex(it, activity) } }
             }
@@ -200,18 +232,18 @@ private fun Categories(uiState: DailyLogUiState, onEdit: ((DailyLog) -> DailyLog
             }
         }
         // DAILY_LOG §8.
-        CategoryCard(R.string.daily_log_pregnancy_test) {
+        LogCategory.PregnancyTest -> CategoryCard(R.string.daily_log_pregnancy_test) {
             PregnancyTest.entries.forEach { test ->
                 OptionChip(test.labelRes(), log.pregnancyTest == test) { onEdit { DailyLogEditing.togglePregnancyTest(it, test) } }
             }
         }
-        CategoryCard(R.string.daily_log_ovulation_test) {
+        LogCategory.OvulationTest -> CategoryCard(R.string.daily_log_ovulation_test) {
             OvulationTest.entries.forEach { test ->
                 OptionChip(test.labelRes(), log.ovulationTest == test) { onEdit { DailyLogEditing.toggleOvulationTest(it, test) } }
             }
         }
-        WaterCard(log.waterMl, onRemove = { onEdit(DailyLogEditing::removeWater) }, onAdd = { onEdit(DailyLogEditing::addWater) })
-        NumberCard(
+        LogCategory.Water -> WaterCard(log.waterMl, onRemove = { onEdit(DailyLogEditing::removeWater) }, onAdd = { onEdit(DailyLogEditing::addWater) })
+        LogCategory.Weight -> NumberCard(
             title = R.string.daily_log_weight,
             stored = log.weightTenthsKg?.let { formatDecimal(it, 1) }.orEmpty(),
             suffix = "kg",
@@ -219,7 +251,7 @@ private fun Categories(uiState: DailyLogUiState, onEdit: ((DailyLog) -> DailyLog
             parse = DailyLogEditing::parseWeight,
             onValid = { value -> onEdit { it.copy(weightTenthsKg = value) } },
         )
-        NumberCard(
+        LogCategory.Temperature -> NumberCard(
             title = R.string.daily_log_temperature,
             stored = log.temperatureHundredthsC?.let { formatDecimal(it, 2) }.orEmpty(),
             suffix = "°C",
@@ -227,7 +259,7 @@ private fun Categories(uiState: DailyLogUiState, onEdit: ((DailyLog) -> DailyLog
             parse = DailyLogEditing::parseTemperature,
             onValid = { value -> onEdit { it.copy(temperatureHundredthsC = value) } },
         )
-        NoteCard(log.note) { text -> onEdit { DailyLogEditing.withNote(it, text) } }
+        LogCategory.Note -> NoteCard(log.note) { text -> onEdit { DailyLogEditing.withNote(it, text) } }
     }
 }
 

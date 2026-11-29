@@ -22,6 +22,7 @@ import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.core.navigation.LottieDestinations
 import com.fernandoyz.lottie.core.navigation.LottieNavHost
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
+import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
 import com.fernandoyz.lottie.data.reminders.ReminderRepository
 import com.fernandoyz.lottie.domain.ReminderSettings
 import com.fernandoyz.lottie.data.history.HistoryRepository
@@ -37,6 +38,7 @@ fun LottieApp(
     setupRepository: SetupRepository,
     historyRepository: HistoryRepository,
     dailyLogRepository: DailyLogRepository,
+    logLayoutRepository: LogLayoutRepository,
     reminderRepository: ReminderRepository,
     onRemindersChanged: (ReminderSettings) -> Unit,
     clock: Clock,
@@ -58,6 +60,7 @@ fun LottieApp(
                 setupRepository = setupRepository,
                 historyRepository = historyRepository,
                 dailyLogRepository = dailyLogRepository,
+                logLayoutRepository = logLayoutRepository,
                 reminderRepository = reminderRepository,
                 onRemindersChanged = onRemindersChanged,
                 privacyRepository = privacyRepository,
@@ -73,6 +76,7 @@ fun LottieApp(
                 setupRepository = setupRepository,
                 historyRepository = historyRepository,
                 dailyLogRepository = dailyLogRepository,
+                logLayoutRepository = logLayoutRepository,
                 reminderRepository = reminderRepository,
                 onRemindersChanged = onRemindersChanged,
                 privacyRepository = privacyRepository,
