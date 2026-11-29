@@ -58,6 +58,9 @@ import kotlinx.coroutines.launch
 private val spanish: Locale = Locale.forLanguageTag("es")
 private val monthTitleFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", spanish)
 
+/** "Marzo de 2026", as the month titles show it. */
+internal fun monthTitle(month: YearMonth): String = month.format(monthTitleFormatter).replaceFirstChar { it.titlecase(spanish) }
+
 private val firstPageMonth: YearMonth = YearMonth.of(1900, 1)
 private const val PAGE_COUNT = 300 * 12 // 1900-2199
 
@@ -174,7 +177,7 @@ fun WeekStrip(
 }
 
 @Composable
-private fun WeekdayHeader() {
+internal fun WeekdayHeader() {
     Row(modifier = Modifier.fillMaxWidth()) {
         DayOfWeek.entries.forEach { dayOfWeek ->
             Text(
@@ -189,7 +192,7 @@ private fun WeekdayHeader() {
 }
 
 @Composable
-private fun MonthGrid(
+internal fun MonthGrid(
     month: YearMonth,
     marks: Map<LocalDate, DayMark>,
     ovulationDays: Set<LocalDate>,

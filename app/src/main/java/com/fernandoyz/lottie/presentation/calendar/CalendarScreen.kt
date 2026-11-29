@@ -38,7 +38,22 @@ import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import com.fernandoyz.lottie.presentation.common.CalendarLegend
-import com.fernandoyz.lottie.presentation.common.MonthCalendar
+import com.fernandoyz.lottie.domain.CalendarNavigation
+import com.fernandoyz.lottie.domain.TodayDirection
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.launch
 import com.fernandoyz.lottie.presentation.common.formatLongDate
 import com.fernandoyz.lottie.presentation.history.messageRes
 import com.fernandoyz.lottie.ui.theme.LottieTheme
@@ -97,12 +112,34 @@ fun CalendarScreen(
         return
     }
 
+    // "Mes" and "Año" (CALENDAR_VIEW §6). Both lists keep their position while switching tabs.
+    val months = remember(uiState.records, uiState.today) { CalendarNavigation.months(uiState.records, uiState.today) }
+    val years = remember(months) { months.map { it.year }.distinct() }
+    val currentMonthIndex = months.indexOf(YearMonth.from(uiState.today)).coerceAtLeast(0)
+    val currentYearIndex = years.indexOf(uiState.today.year).coerceAtLeast(0)
+    val monthState = rememberLazyListState(initialFirstVisibleItemIndex = months.indexOf(uiState.month).takeIf { it >= 0 } ?: currentMonthIndex)
+    val yearState = rememberLazyListState(initialFirstVisibleItemIndex = currentYearIndex)
+    var showYear by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val currentOnMonthChanged by rememberUpdatedState(onMonthChanged)
+    LaunchedEffect(monthState, months) {
+        snapshotFlow { monthState.firstVisibleItemIndex }.collect { index -> months.getOrNull(index)?.let(currentOnMonthChanged) }
+    }
+    val activeState = if (showYear) yearState else monthState
+    val todayIndex = if (showYear) currentYearIndex else currentMonthIndex
+    val todayDirection by remember(activeState, todayIndex) {
+        derivedStateOf {
+            val visible = activeState.layoutInfo.visibleItemsInfo
+            if (visible.isEmpty()) null else CalendarNavigation.todayDirection(visible.first().index, visible.last().index, todayIndex)
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         var showLegend by rememberSaveable { mutableStateOf(false) }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -119,19 +156,15 @@ fun CalendarScreen(
             Text(text = stringResource(R.string.calendar_edit_hint), style = MaterialTheme.typography.bodyMedium)
         }
 
-        MonthCalendar(
-            initialMonth = uiState.month,
-            marksFor = uiState::marksFor,
-            today = uiState.today,
-            onMonthChanged = onMonthChanged,
-            onDayClick = onDayTapped,
-            onDayLongClick = onDayLongPressed,
-            ovulationDaysFor = uiState::ovulationDaysFor,
-            fertileDaysFor = uiState::fertileDaysFor,
-            loggedDays = uiState.loggedDays,
-            cycleDaysFor = uiState::cycleDaysFor,
-            phasesFor = uiState::phasesFor,
-        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            listOf(false to R.string.calendar_tab_month, true to R.string.calendar_tab_year).forEachIndexed { index, (year, label) ->
+                SegmentedButton(
+                    selected = showYear == year,
+                    onClick = { showYear = year },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                ) { Text(stringResource(label)) }
+            }
+        }
 
         val message = uiState.rejection?.let { stringResource(it.messageRes()) }
             ?: if (uiState.writeFailed) stringResource(R.string.calendar_write_error) else null
@@ -143,13 +176,43 @@ fun CalendarScreen(
             )
         }
 
-        if (uiState.isEditing) {
-            Button(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(stringResource(R.string.calendar_edit_done))
-            }
+        if (showYear) {
+            YearList(
+                years = years,
+                state = yearState,
+                today = uiState.today,
+                marksFor = uiState::marksFor,
+                ovulationDaysFor = uiState::ovulationDaysFor,
+                onMonthClick = { month ->
+                    showYear = false
+                    scope.launch { monthState.scrollToItem(months.indexOf(month).coerceAtLeast(0)) }
+                },
+                modifier = Modifier.weight(1f),
+            )
         } else {
-            OutlinedButton(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(stringResource(R.string.calendar_edit))
+            MonthList(
+                months = months,
+                state = monthState,
+                today = uiState.today,
+                marksFor = uiState::marksFor,
+                onDayClick = onDayTapped,
+                onDayLongClick = onDayLongPressed,
+                ovulationDaysFor = uiState::ovulationDaysFor,
+                fertileDaysFor = uiState::fertileDaysFor,
+                loggedDays = uiState.loggedDays,
+                cycleDaysFor = uiState::cycleDaysFor,
+                phasesFor = uiState::phasesFor,
+                modifier = Modifier.weight(1f),
+            )
+            // Editing applies to days, so it lives in "Mes" (CALENDAR_VIEW §2).
+            if (uiState.isEditing) {
+                Button(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(stringResource(R.string.calendar_edit_done))
+                }
+            } else {
+                OutlinedButton(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(stringResource(R.string.calendar_edit))
+                }
             }
         }
 
@@ -161,6 +224,16 @@ fun CalendarScreen(
                 confirmButton = { TextButton(onClick = { showLegend = false }) { Text(stringResource(R.string.action_close)) } },
             )
         }
+    }
+    // "Hoy" only when the current month (or year) is off screen, pointing towards it (CALENDAR_VIEW §6.3).
+    todayDirection?.let { direction ->
+        ExtendedFloatingActionButton(
+            onClick = { scope.launch { activeState.animateScrollToItem(todayIndex) } },
+            icon = { Icon(if (direction == TodayDirection.Up) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null) },
+            text = { Text(stringResource(R.string.calendar_today)) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp).padding(bottom = 48.dp),
+        )
+    }
     }
 
     uiState.pendingDelete?.let { record ->

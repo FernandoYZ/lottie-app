@@ -52,6 +52,15 @@
     </plurals>
     <string name="stats_average_period_missing">Duración media de la menstruación: aún sin datos</string>
     <string name="summary_open_day">abrir el registro de ese día</string>
+    <!-- CALENDAR_VIEW §6 -->
+    <string name="calendar_tab_month">Mes</string>
+    <string name="calendar_tab_year">Año</string>
+    <string name="calendar_year_month">%1$s: %2$s</string>
+    <string name="calendar_year_no_menstruation">sin menstruación</string>
+    <string name="calendar_year_registered_day">menstruación el %1$d</string>
+    <string name="calendar_year_registered_range">menstruación del %1$d al %2$d</string>
+    <string name="calendar_year_estimated_day">estimada el %1$d</string>
+    <string name="calendar_year_estimated_range">estimada del %1$d al %2$d</string>
     <!-- PREDICTIONS §6 -->
     <string name="settings_period_label">Duración de la menstruación</string>
     <string name="settings_period_hint">Si lo dejas vacío, Lottie la calcula con tus registros.</string>
