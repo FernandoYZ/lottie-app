@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -227,11 +228,14 @@ fun CalendarScreen(
     }
     // "Hoy" only when the current month (or year) is off screen, pointing towards it (CALENDAR_VIEW §6.3).
     todayDirection?.let { direction ->
+        val todayLabel = stringResource(R.string.calendar_today)
+        // Material 3 hides the text from screen readers here, so the button gets its name explicitly.
         ExtendedFloatingActionButton(
             onClick = { scope.launch { activeState.animateScrollToItem(todayIndex) } },
             icon = { Icon(if (direction == TodayDirection.Up) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null) },
-            text = { Text(stringResource(R.string.calendar_today)) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp).padding(bottom = 48.dp),
+            text = { Text(todayLabel) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp).padding(bottom = 48.dp)
+                .semantics { contentDescription = todayLabel },
         )
     }
     }

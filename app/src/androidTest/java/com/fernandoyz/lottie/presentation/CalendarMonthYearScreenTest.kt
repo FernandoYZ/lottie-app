@@ -55,7 +55,7 @@ class CalendarMonthYearScreenTest {
         setCalendar()
 
         composeRule.onNodeWithText("Junio de 2026").assertExists()
-        composeRule.onNodeWithText(text(R.string.calendar_today)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(text(R.string.calendar_today)).assertDoesNotExist()
     }
 
     @Test
@@ -64,10 +64,10 @@ class CalendarMonthYearScreenTest {
 
         // The list starts in September 2025, the month of the first menstruation.
         composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(0)
-        composeRule.onNodeWithText(text(R.string.calendar_today)).performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.calendar_today)).performClick()
 
         composeRule.onNodeWithText("Junio de 2026").assertExists()
-        composeRule.onNodeWithText(text(R.string.calendar_today)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(text(R.string.calendar_today)).assertDoesNotExist()
     }
 
     @Test
