@@ -1,5 +1,9 @@
 package com.fernandoyz.lottie.presentation.history
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Button
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +69,7 @@ import com.fernandoyz.lottie.domain.DayLevels
 import com.fernandoyz.lottie.domain.RangeSummary
 import com.fernandoyz.lottie.domain.SummaryRange
 import com.fernandoyz.lottie.presentation.calendar.nameRes
+import com.fernandoyz.lottie.presentation.common.formatCompactDate
 import com.fernandoyz.lottie.presentation.common.formatShortDate
 import com.fernandoyz.lottie.presentation.dailylog.optionLabelRes
 import java.time.LocalDate
@@ -134,17 +139,11 @@ fun CycleSummaryScreen(
 
         Header(
             cycle = cycle,
+            today = uiState.today,
             onPrevious = cycles.getOrNull(index + 1)?.let { older -> { onCycleChanged(older.start) } },
             onNext = cycles.getOrNull(index - 1)?.let { newer -> { onCycleChanged(newer.start) } },
         )
-        Text(
-            text = pluralStringResource(R.plurals.summary_logged_days, whole.days.size, whole.loggedDays, whole.days.size),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-        )
-        // The current cycle has no length yet, so it cannot be excluded (PREDICTIONS §5.2).
-        if (!cycle.isCurrent) ExcludeRow(excluded = cycle.start in uiState.excludedStarts, onExcludedChanged)
+        LoggedDays(whole.loggedDays, whole.days.size)
         PrimaryScrollableTabRow(selectedTabIndex = range.ordinal, edgePadding = 16.dp) {
             SummaryRange.entries.forEach { option ->
                 Tab(selected = option == range, onClick = { onRangeChanged(option) }, text = { Text(stringResource(option.labelRes())) })
@@ -159,19 +158,28 @@ fun CycleSummaryScreen(
         ) {
             if (summary.loggedDays == 0) {
                 Text(stringResource(R.string.summary_empty), style = MaterialTheme.typography.bodyMedium)
+                // summary-visuals: an empty current cycle is not a dead end.
+                if (cycle.isCurrent) {
+                    Button(onClick = { onOpenDailyLog(uiState.today) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.home_log_today))
+                    }
+                }
             } else {
                 LevelsSection(summary)
                 BodySections(summary.body)
                 JournalSection(summary.journal, onOpenDailyLog)
                 TopOptionsSection(summary)
             }
+            // The current cycle has no length yet, so it cannot be excluded (PREDICTIONS §5.2). At the end: it is rarely used (summary-visuals).
+            if (!cycle.isCurrent) ExcludeRow(excluded = cycle.start in uiState.excludedStarts, onExcludedChanged)
         }
     }
 }
 
 @Composable
-private fun Header(cycle: CycleSummary, onPrevious: (() -> Unit)?, onNext: (() -> Unit)?) {
-    val start = formatShortDate(cycle.start)
+private fun Header(cycle: CycleSummary, today: LocalDate, onPrevious: (() -> Unit)?, onNext: (() -> Unit)?) {
+    // The year only when it is not the current one (history-tiles), so the dates fit in one line.
+    val start = formatCompactDate(cycle.start, today)
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { onPrevious?.invoke() }, enabled = onPrevious != null) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.summary_previous_cycle))
@@ -179,9 +187,9 @@ private fun Header(cycle: CycleSummary, onPrevious: (() -> Unit)?, onNext: (() -
         Text(
             text = when {
                 !cycle.isCurrent -> pluralStringResource(
-                    R.plurals.stats_past_cycle, cycle.lengthDays!!, start, formatShortDate(cycle.end!!), cycle.lengthDays,
+                    R.plurals.stats_past_cycle, cycle.lengthDays!!, start, formatCompactDate(cycle.end!!, today), cycle.lengthDays,
                 )
-                cycle.end != null -> stringResource(R.string.stats_current_range, start, formatShortDate(cycle.end))
+                cycle.end != null -> stringResource(R.string.stats_current_range, start, formatCompactDate(cycle.end, today))
                 else -> stringResource(R.string.stats_current_since, start)
             },
             style = MaterialTheme.typography.titleMedium,
@@ -212,13 +220,11 @@ private fun LevelsSection(summary: RangeSummary) {
             day.energy?.let { energySpoken.format(energyLabels[it - 1]) },
         ).joinToString(", ")
     }
+    // No section without data (summary-visuals).
+    if (spoken.isEmpty()) return
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.summary_levels_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-        if (spoken.isEmpty()) {
-            Text(stringResource(R.string.summary_levels_empty), style = MaterialTheme.typography.bodyMedium)
-            return@Column
-        }
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -256,16 +262,51 @@ private fun LegendDot(color: Color, label: String) {
     }
 }
 
+/** summary-visuals: the most logged options as bars, longest first; hidden without options. */
 @Composable
 private fun TopOptionsSection(summary: RangeSummary) {
+    if (summary.topOptions.isEmpty()) return
+    val most = summary.topOptions.maxOf { it.second }
+    val barColor = MaterialTheme.colorScheme.primary
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.summary_top_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-        if (summary.topOptions.isEmpty()) {
-            Text(stringResource(R.string.summary_top_empty), style = MaterialTheme.typography.bodyMedium)
-        }
         summary.topOptions.forEach { (option, count) ->
-            Text(stringResource(R.string.summary_top_item, stringResource(optionLabelRes(option)), count), style = MaterialTheme.typography.bodyLarge)
+            val label = stringResource(optionLabelRes(option))
+            val spoken = stringResource(R.string.summary_top_item, label, count)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
+            ) {
+                Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.4f))
+                Box(modifier = Modifier.weight(0.5f).height(12.dp).background(trackColor, CircleShape)) {
+                    Box(modifier = Modifier.fillMaxWidth(count.toFloat() / most).fillMaxHeight().background(barColor, CircleShape))
+                }
+                Text(count.toString(), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.End, modifier = Modifier.weight(0.1f))
+            }
         }
+    }
+}
+
+/** summary-visuals: "12/28" over a progress bar; screen readers hear "Registraste 12 de 28 días". */
+@Composable
+private fun LoggedDays(logged: Int, days: Int) {
+    val spoken = pluralStringResource(R.plurals.summary_logged_days, days, logged, days)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
+            .semantics(mergeDescendants = true) { contentDescription = spoken },
+    ) {
+        LinearProgressIndicator(
+            progress = { if (days == 0) 0f else logged.toFloat() / days },
+            modifier = Modifier.weight(1f),
+            drawStopIndicator = {},
+        )
+        Text("$logged/$days", style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -284,7 +325,7 @@ private fun ExcludeRow(excluded: Boolean, onExcludedChanged: (Boolean) -> Unit) 
         modifier = Modifier
             .fillMaxWidth()
             .toggleable(value = excluded, role = Role.Switch, onValueChange = onExcludedChanged)
-            .padding(horizontal = 24.dp, vertical = 8.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.summary_exclude), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))

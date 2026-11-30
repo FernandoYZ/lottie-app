@@ -276,11 +276,9 @@
     </plurals>
     <string name="summary_empty">Todavía no hay registros en estos días.</string>
     <string name="summary_levels_title">Ánimo y energía</string>
-    <string name="summary_levels_empty">No registraste ánimo ni energía en estos días.</string>
     <string name="summary_spoken_mood">ánimo %1$s</string>
     <string name="summary_spoken_energy">energía %1$s</string>
     <string name="summary_top_title">Lo más registrado</string>
-    <string name="summary_top_empty">No marcaste ninguna opción en estos días.</string>
     <string name="summary_top_item">%1$s ×%2$d</string>
     <!-- CYCLE_SUMMARY §1 -->
     <string name="daily_log_levels">¿Cómo te sientes?</string>

@@ -82,7 +82,7 @@ class PredictionAdjustmentsScreenTest {
             }
         }
 
-        composeRule.onNodeWithText(text(R.string.summary_exclude)).performClick()
+        composeRule.onNodeWithText(text(R.string.summary_exclude)).performScrollTo().performClick()
         assertEquals(true, excluded)
     }
 
@@ -110,6 +110,6 @@ class PredictionAdjustmentsScreenTest {
             }
         }
 
-        composeRule.onNodeWithText(text(R.string.summary_exclude)).assertIsOn()
+        composeRule.onNodeWithText(text(R.string.summary_exclude)).performScrollTo().assertIsOn()
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.fernandoyz.lottie.R
@@ -15,6 +16,7 @@ import com.fernandoyz.lottie.domain.model.Symptom
 import com.fernandoyz.lottie.presentation.common.formatCompactDate
 import com.fernandoyz.lottie.presentation.common.formatShortDate
 import com.fernandoyz.lottie.ui.theme.LottieTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,7 +90,44 @@ class HistoryScreensTest {
             }
         }
 
-        composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.summary_logged_days, 31, 1, 31)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.summary_top_item, text(R.string.symptom_cramps), 1)).assertExists()
+        // summary-visuals: "1/31" with a progress bar; the most logged options as bars. Screen readers hear the sentences.
+        composeRule.onNodeWithText("1/31").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(context.resources.getQuantityString(R.plurals.summary_logged_days, 31, 1, 31)).assertExists()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.summary_top_item, text(R.string.symptom_cramps), 1)).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.summary_top_item, text(R.string.symptom_cramps), 1)).assertDoesNotExist()
+    }
+
+    private fun setSummary(logs: List<DailyLog>, start: LocalDate, onOpenDailyLog: (LocalDate) -> Unit = {}) {
+        composeRule.setContent {
+            LottieTheme {
+                CycleSummaryScreen(
+                    uiState = HistoryUiState(today = today, isLoading = false, records = listOf(current, closed), logs = logs.associateBy { it.date }),
+                    start = start,
+                    range = SummaryRange.WholeCycle,
+                    onCycleChanged = {},
+                    onRangeChanged = {},
+                    onBack = {},
+                    onOpenDailyLog = onOpenDailyLog,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun sectionsWithoutDataAreHidden() {
+        setSummary(listOf(DailyLog(LocalDate.of(2026, 5, 15), symptoms = setOf(Symptom.Cramps))), closed.startDate)
+
+        composeRule.onNodeWithText(text(R.string.summary_levels_title)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.summary_top_title)).assertExists()
+    }
+
+    @Test
+    fun anEmptyCurrentCycleOffersToLogToday() {
+        var opened: LocalDate? = null
+        setSummary(emptyList(), current.startDate) { opened = it }
+
+        composeRule.onNodeWithText(text(R.string.home_log_today)).performClick()
+
+        assertEquals(today, opened)
     }
 }
