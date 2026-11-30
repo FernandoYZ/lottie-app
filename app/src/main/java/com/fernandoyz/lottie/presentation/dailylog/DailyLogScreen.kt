@@ -550,9 +550,7 @@ private fun JournalCard(storedTitle: String, storedNote: String, onTitleChange: 
                 },
                 label = { Text(stringResource(R.string.daily_log_note_title)) },
                 singleLine = true,
-                supportingText = {
-                    Text(stringResource(R.string.daily_log_note_counter, title.length, DailyLogEditing.NOTE_TITLE_MAX_LENGTH))
-                },
+                supportingText = counter(title.length, DailyLogEditing.NOTE_TITLE_MAX_LENGTH),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -562,11 +560,19 @@ private fun JournalCard(storedTitle: String, storedNote: String, onTitleChange: 
                     onNoteChange(text)
                 },
                 placeholder = { Text(stringResource(R.string.daily_log_note_hint)) },
-                supportingText = {
-                    Text(stringResource(R.string.daily_log_note_counter, text.length, DailyLogEditing.NOTE_MAX_LENGTH))
-                },
+                supportingText = counter(text.length, DailyLogEditing.NOTE_MAX_LENGTH),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
     }
 }
+
+/** small-cuts: "48/60" only once the text is close to the limit; an empty counter is noise. */
+private fun counter(length: Int, max: Int): (@Composable () -> Unit)? =
+    if (length >= max * COUNTER_FROM_RATIO) {
+        { Text(stringResource(R.string.daily_log_note_counter, length, max)) }
+    } else {
+        null
+    }
+
+private const val COUNTER_FROM_RATIO = 0.8
