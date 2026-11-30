@@ -75,7 +75,8 @@ class CalendarMonthYearScreenTest {
 
         composeRule.onNodeWithText(text(R.string.calendar_tab_year)).performClick()
         val march = text(R.string.calendar_year_month, "Marzo de 2026", text(R.string.calendar_year_registered_range, 3, 7))
-        composeRule.onNodeWithContentDescription(march).performScrollTo().performClick()
+        // The 183-day gap is left out of the mean (past-periods S2), so March may also hold an estimate.
+        composeRule.onNodeWithContentDescription(march, substring = true).performScrollTo().performClick()
 
         composeRule.onNodeWithText("Marzo de 2026").assertExists()
         composeRule.onNodeWithText(text(R.string.calendar_edit)).assertExists()

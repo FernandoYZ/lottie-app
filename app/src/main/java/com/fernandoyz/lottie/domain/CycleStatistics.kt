@@ -15,12 +15,16 @@ object CycleStatistics {
     const val DEFAULT_CYCLE_LENGTH_DAYS = 28
     const val DEFAULT_PERIOD_LENGTH_DAYS = 6
 
-    /** Mean days between consecutive starts, without the excluded cycles; null when no cycle is left. */
+    /** Longer gaps are a missing record, not a cycle: left out of the mean so an old record does not skew predictions (past-periods S2). */
+    const val MAX_CYCLE_LENGTH_DAYS = 90L
+
+    /** Mean days between consecutive starts, without the excluded cycles and those over [MAX_CYCLE_LENGTH_DAYS]; null when no cycle is left. */
     fun averageCycleLengthDays(records: List<MenstruationRecord>, excluded: Set<Long> = emptySet()): Int? {
         val lengths = records.sortedBy { it.startDate }
             .zipWithNext()
             .filter { (start, _) -> start.id !in excluded }
             .map { (start, next) -> ChronoUnit.DAYS.between(start.startDate, next.startDate) }
+            .filter { it <= MAX_CYCLE_LENGTH_DAYS }
         return if (lengths.isEmpty()) null else lengths.average().roundToInt()
     }
 

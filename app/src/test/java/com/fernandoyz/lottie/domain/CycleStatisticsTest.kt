@@ -29,6 +29,27 @@ class CycleStatisticsTest {
         assertEquals(30, CycleStatistics.averageCycleLengthDays(records))
     }
 
+    // past-periods S2: an isolated old record must not turn the mean into a cycle of years.
+    @Test
+    fun `cycles over 90 days are left out of the mean`() {
+        val records = listOf(
+            MenstruationRecord(1, LocalDate.of(2011, 3, 1), LocalDate.of(2011, 3, 5)),
+            MenstruationRecord(2, day(4, 1), day(4, 4)),
+            MenstruationRecord(3, day(5, 1), day(5, 4)),
+        )
+
+        assertEquals(30, CycleStatistics.averageCycleLengthDays(records))
+    }
+
+    @Test
+    fun `a 90 day cycle still counts and only long cycles leave nothing`() {
+        val ninety = listOf(MenstruationRecord(1, day(1, 1), day(1, 4)), MenstruationRecord(2, day(1, 1).plusDays(90), null))
+        assertEquals(90, CycleStatistics.averageCycleLengthDays(ninety))
+
+        val long = listOf(MenstruationRecord(1, day(1, 1), day(1, 4)), MenstruationRecord(2, day(1, 1).plusDays(91), null))
+        assertNull(CycleStatistics.averageCycleLengthDays(long))
+    }
+
     @Test
     fun `period length defaults to 6 without finished records`() {
         assertEquals(6, CycleStatistics.periodLengthDays(emptyList(), today))
