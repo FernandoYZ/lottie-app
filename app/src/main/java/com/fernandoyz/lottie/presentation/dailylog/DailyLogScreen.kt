@@ -1,5 +1,13 @@
 package com.fernandoyz.lottie.presentation.dailylog
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.KeyboardOptions
@@ -379,30 +387,60 @@ private fun CategoryContent(category: LogCategory, log: DailyLog, onEdit: ((Dail
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LevelsCard(moodLevel: Int?, energyLevel: Int?, onMood: (Int) -> Unit, onEnergy: (Int) -> Unit) {
-    val moodLabels = stringArrayResource(R.array.mood_levels)
-    val energyLabels = stringArrayResource(R.array.energy_levels)
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = stringResource(R.string.daily_log_levels),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )
-            listOf(
-                Triple(R.string.daily_log_mood_level, moodLabels, moodLevel to onMood),
-                Triple(R.string.daily_log_energy_level, energyLabels, energyLevel to onEnergy),
-            ).forEach { (title, labels, selection) ->
-                val (selected, onSelect) = selection
-                Text(text = stringResource(title), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DailyLogEditing.LEVELS.forEach { level ->
-                        FilterChip(selected = selected == level, onClick = { onSelect(level) }, label = { Text(labels[level - 1]) })
-                    }
+            LevelScale(R.string.daily_log_mood_level, stringArrayResource(R.array.mood_levels), moodLevel, onMood)
+            LevelScale(R.string.daily_log_energy_level, stringArrayResource(R.array.energy_levels), energyLevel, onEnergy)
+        }
+    }
+}
+
+/**
+ * levels-scale: 5 dots growing from "Muy bajo" to "Muy alto"; only the chosen step is named, next to the title.
+ * Tapping the chosen dot again clears it. Each dot is spoken as "Ánimo: Bueno".
+ */
+@Composable
+private fun LevelScale(@StringRes title: Int, labels: Array<String>, selected: Int?, onSelect: (Int) -> Unit) {
+    val name = stringResource(title)
+    val chosen = MaterialTheme.colorScheme.primary
+    val outline = MaterialTheme.colorScheme.outline
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text = name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            selected?.let { Text(text = labels[it - 1], style = MaterialTheme.typography.labelLarge, color = chosen) }
+        }
+        Row(modifier = Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
+            DailyLogEditing.LEVELS.forEach { level ->
+                val isSelected = selected == level
+                val spoken = stringResource(R.string.daily_log_level_step, name, labels[level - 1])
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(level) })
+                        .semantics { contentDescription = spoken },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(LEVEL_DOT_BASE + LEVEL_DOT_STEP * level)
+                            .then(
+                                if (isSelected) Modifier.background(chosen, CircleShape) else Modifier.border(2.dp, outline, CircleShape),
+                            ),
+                    )
                 }
             }
         }
     }
 }
+
+private val LEVEL_DOT_BASE = 14.dp
+private val LEVEL_DOT_STEP = 4.dp
 
 @Composable
 private fun WaterCard(waterMl: Int, onRemove: () -> Unit, onAdd: () -> Unit) {

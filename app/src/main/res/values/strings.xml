@@ -281,7 +281,8 @@
     <string name="summary_top_title">Lo más registrado</string>
     <string name="summary_top_item">%1$s ×%2$d</string>
     <!-- CYCLE_SUMMARY §1 -->
-    <string name="daily_log_levels">¿Cómo te sientes?</string>
+    <string name="daily_log_levels">Ánimo y energía</string>
+    <string name="daily_log_level_step">%1$s: %2$s</string>
     <string name="daily_log_mood_level">Ánimo</string>
     <string name="daily_log_energy_level">Energía</string>
     <string-array name="mood_levels">
