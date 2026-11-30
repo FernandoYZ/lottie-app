@@ -59,14 +59,31 @@ import java.time.LocalDate
 
 /** Stateful container: connects [HistoryViewModel] with the stateless [HistoryScreen]. */
 @Composable
-fun HistoryRoute(viewModel: HistoryViewModel, onOpenCycle: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+fun HistoryRoute(
+    viewModel: HistoryViewModel,
+    onOpenCycle: (LocalDate) -> Unit,
+    onEditMenstruations: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    HistoryScreen(uiState = uiState, onRetry = viewModel::retry, onOpenCycle = onOpenCycle, modifier = modifier)
+    HistoryScreen(
+        uiState = uiState,
+        onRetry = viewModel::retry,
+        onOpenCycle = onOpenCycle,
+        onEditMenstruations = onEditMenstruations,
+        modifier = modifier,
+    )
 }
 
 /** History tab: cycle averages and one row per cycle, newest first (STATISTICS §2-§3). */
 @Composable
-fun HistoryScreen(uiState: HistoryUiState, onRetry: () -> Unit, modifier: Modifier = Modifier, onOpenCycle: (LocalDate) -> Unit = {}) {
+fun HistoryScreen(
+    uiState: HistoryUiState,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenCycle: (LocalDate) -> Unit = {},
+    onEditMenstruations: () -> Unit = {},
+) {
     when {
         uiState.isLoading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -83,31 +100,39 @@ fun HistoryScreen(uiState: HistoryUiState, onRetry: () -> Unit, modifier: Modifi
             Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
         }
 
+        // history-empty-action: nothing to list yet, so point straight to where menstruations are marked.
+        uiState.records.isEmpty() -> Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(stringResource(R.string.history_empty))
+            Button(onClick = onEditMenstruations) { Text(stringResource(R.string.history_empty_action)) }
+        }
+
         else -> LazyColumn(
             modifier = modifier.fillMaxSize(),
             contentPadding = PaddingValues(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // tab-titles: no "Historial" title, the bottom bar already says it.
-            if (uiState.records.isEmpty()) {
-                item { Text(stringResource(R.string.history_empty)) }
-            } else {
-                item { Summary(uiState.averageCycleLengthDays, uiState.averagePeriodLengthDays, uiState.allCyclesExcluded) }
-                val longest = maxOf(
-                    uiState.cycles.maxOf { it.lengthDays ?: it.dayOfCycle ?: 1 },
-                    uiState.averageCycleLengthDays ?: 1,
+            item { Summary(uiState.averageCycleLengthDays, uiState.averagePeriodLengthDays, uiState.allCyclesExcluded) }
+            val longest = maxOf(
+                uiState.cycles.maxOf { it.lengthDays ?: it.dayOfCycle ?: 1 },
+                uiState.averageCycleLengthDays ?: 1,
+            )
+            items(uiState.cycles, key = { it.start.toEpochDay() }) { cycle ->
+                CycleRow(
+                    cycle = cycle,
+                    today = uiState.today,
+                    longestDays = longest,
+                    meanDays = uiState.averageCycleLengthDays,
+                    excluded = cycle.start in uiState.excludedStarts,
+                    onClick = { onOpenCycle(cycle.start) },
                 )
-                items(uiState.cycles, key = { it.start.toEpochDay() }) { cycle ->
-                    CycleRow(
-                        cycle = cycle,
-                        today = uiState.today,
-                        longestDays = longest,
-                        meanDays = uiState.averageCycleLengthDays,
-                        excluded = cycle.start in uiState.excludedStarts,
-                        onClick = { onOpenCycle(cycle.start) },
-                    )
-                    HorizontalDivider()
-                }
+                HorizontalDivider()
             }
         }
     }

@@ -42,6 +42,7 @@
     <string name="history_load_error">No se pudo cargar el historial.</string>
     <string name="history_section">Historial</string>
     <string name="history_empty">Todavía no hay registros.</string>
+    <string name="history_empty_action">Marcar en el calendario</string>
     <plurals name="stats_average_cycle">
         <item quantity="one">Duración media del ciclo: %d día</item>
         <item quantity="other">Duración media del ciclo: %d días</item>

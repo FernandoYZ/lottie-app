@@ -187,6 +187,13 @@ fun LottieNavHost(
                 HistoryRoute(
                     viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, clock)),
                     onOpenCycle = { start -> navController.navigate(LottieDestinations.cycleSummary(start)) },
+                    // history-empty-action: same editing calendar Home opens.
+                    onEditMenstruations = {
+                        navController.navigate(LottieDestinations.CALENDAR_EDITING) {
+                            popUpTo(LottieDestinations.HOME) { saveState = true }
+                            launchSingleTop = true
+                        }
+                    },
                 )
             }
             // CYCLE_SUMMARY §2.

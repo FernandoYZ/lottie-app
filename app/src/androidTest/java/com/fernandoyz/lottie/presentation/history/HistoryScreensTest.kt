@@ -74,6 +74,20 @@ class HistoryScreensTest {
         composeRule.onNodeWithText(text(R.string.history_empty)).assertIsDisplayed()
     }
 
+    /** history-empty-action: the empty History leads to marking menstruations in the calendar. */
+    @Test
+    fun emptyHistoryOpensTheCalendarToMarkMenstruations() {
+        var opened = false
+        composeRule.setContent {
+            LottieTheme {
+                HistoryScreen(uiState = HistoryUiState(today = today, isLoading = false), onRetry = {}, onEditMenstruations = { opened = true })
+            }
+        }
+
+        composeRule.onNodeWithText(text(R.string.history_empty_action)).performClick()
+        assertEquals(true, opened)
+    }
+
     @Test
     fun cycleSummaryShowsLoggedDaysAndTheMostLoggedOption() {
         val log = DailyLog(LocalDate.of(2026, 5, 15), symptoms = setOf(Symptom.Cramps), moodLevel = 4)
