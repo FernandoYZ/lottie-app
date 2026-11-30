@@ -6,7 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,16 +16,30 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -35,6 +51,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CycleSummary
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
+import com.fernandoyz.lottie.presentation.common.Tag
+import com.fernandoyz.lottie.presentation.common.formatCompactDate
 import com.fernandoyz.lottie.presentation.common.formatShortDate
 import com.fernandoyz.lottie.ui.theme.LottieTheme
 import java.time.LocalDate
@@ -84,6 +102,7 @@ fun HistoryScreen(uiState: HistoryUiState, onRetry: () -> Unit, modifier: Modifi
                 items(uiState.cycles, key = { it.start.toEpochDay() }) { cycle ->
                     CycleRow(
                         cycle = cycle,
+                        today = uiState.today,
                         longestDays = longest,
                         meanDays = uiState.averageCycleLengthDays,
                         excluded = cycle.start in uiState.excludedStarts,
@@ -96,90 +115,154 @@ fun HistoryScreen(uiState: HistoryUiState, onRetry: () -> Unit, modifier: Modifi
     }
 }
 
+/** history-tiles: the two means as big numbers; without data, a dash and the reason behind ⓘ. */
 @Composable
 private fun Summary(averageCycle: Int?, averagePeriod: Int?, allExcluded: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = averageCycle?.let { pluralStringResource(R.plurals.stats_average_cycle, it, it) }
+    // Both tiles as tall as the taller one, also when a label wraps.
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        StatTile(
+            value = averageCycle,
+            label = stringResource(R.string.history_tile_cycle),
+            sentence = averageCycle?.let { pluralStringResource(R.plurals.stats_average_cycle, it, it) }
                 ?: stringResource(if (allExcluded) R.string.stats_average_cycle_all_excluded else R.string.stats_average_cycle_missing),
-            style = MaterialTheme.typography.titleMedium,
+            infoLabel = stringResource(R.string.history_tile_cycle_info),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
-        Text(
-            text = averagePeriod?.let { pluralStringResource(R.plurals.stats_average_period, it, it) }
+        StatTile(
+            value = averagePeriod,
+            label = stringResource(R.string.history_tile_period),
+            sentence = averagePeriod?.let { pluralStringResource(R.plurals.stats_average_period, it, it) }
                 ?: stringResource(if (allExcluded) R.string.stats_average_period_all_excluded else R.string.stats_average_period_missing),
-            style = MaterialTheme.typography.titleMedium,
+            infoLabel = stringResource(R.string.history_tile_period_info),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
     }
 }
 
-/** One cycle with its dates, menstruation and a bar to compare lengths (STATISTICS §3). */
 @Composable
-private fun CycleRow(cycle: CycleSummary, longestDays: Int, meanDays: Int?, excluded: Boolean, onClick: () -> Unit) {
+private fun StatTile(value: Int?, label: String, sentence: String, infoLabel: String, modifier: Modifier) {
+    var showInfo by rememberSaveable { mutableStateOf(false) }
+    Card(modifier = modifier) {
+        Row(modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
+            // Screen readers hear the whole sentence ("Duración media del ciclo: 28 días").
+            Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = sentence }) {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(text = value?.toString() ?: "—", style = MaterialTheme.typography.displaySmall)
+                    if (value != null) {
+                        Text(
+                            text = pluralStringResource(R.plurals.history_days_unit, value),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(bottom = 6.dp),
+                        )
+                    }
+                }
+                Text(text = label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (value == null) {
+                IconButton(onClick = { showInfo = true }) { Icon(Icons.Outlined.Info, contentDescription = infoLabel) }
+            }
+        }
+    }
+    if (showInfo) {
+        AlertDialog(
+            onDismissRequest = { showInfo = false },
+            text = { Text(sentence) },
+            confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.action_close)) } },
+        )
+    }
+}
+
+/**
+ * One cycle in one line, dates and length, over a bar with the menstruation days inside (STATISTICS §3, history-tiles).
+ * Screen readers hear the full sentences.
+ */
+@Composable
+private fun CycleRow(cycle: CycleSummary, today: LocalDate, longestDays: Int, meanDays: Int?, excluded: Boolean, onClick: () -> Unit) {
     val start = formatShortDate(cycle.start)
+    val compactStart = formatCompactDate(cycle.start, today)
+    val dates = when {
+        cycle.end != null -> stringResource(R.string.history_range, compactStart, formatCompactDate(cycle.end, today))
+        else -> stringResource(R.string.history_since, compactStart)
+    }
+    val length = when {
+        cycle.lengthDays != null -> pluralStringResource(R.plurals.history_days, cycle.lengthDays, cycle.lengthDays)
+        cycle.dayOfCycle != null -> stringResource(R.string.stats_current_day, cycle.dayOfCycle)
+        else -> null
+    }
+    val description = listOfNotNull(
+        when {
+            !cycle.isCurrent -> pluralStringResource(
+                R.plurals.stats_past_cycle, cycle.lengthDays!!, start, formatShortDate(cycle.end!!), cycle.lengthDays,
+            )
+            cycle.end != null -> stringResource(R.string.stats_current_range, start, formatShortDate(cycle.end))
+            else -> stringResource(R.string.stats_current_since, start)
+        },
+        cycle.dayOfCycle?.let { stringResource(R.string.stats_current_day, it) },
+        cycle.menstruationDays?.let { pluralStringResource(R.plurals.stats_menstruation, it, it) }
+            ?: stringResource(R.string.stats_menstruation_ongoing),
+        // Excluding deletes nothing: the cycle stays listed (PREDICTIONS §5.2).
+        if (excluded) stringResource(R.string.stats_excluded) else null,
+    ).joinToString(". ")
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = stringResource(R.string.summary_open), onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = description }
             .padding(vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = when {
-                !cycle.isCurrent -> pluralStringResource(
-                    R.plurals.stats_past_cycle, cycle.lengthDays!!, start, formatShortDate(cycle.end!!), cycle.lengthDays,
-                )
-                cycle.end != null -> stringResource(R.string.stats_current_range, start, formatShortDate(cycle.end))
-                else -> stringResource(R.string.stats_current_since, start)
-            },
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        cycle.dayOfCycle?.let {
-            Text(text = stringResource(R.string.stats_current_day, it), style = MaterialTheme.typography.bodyMedium)
-        }
-        Text(
-            text = cycle.menstruationDays?.let { pluralStringResource(R.plurals.stats_menstruation, it, it) }
-                ?: stringResource(R.string.stats_menstruation_ongoing),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        // Excluding deletes nothing: the cycle stays listed (PREDICTIONS §5.2).
-        if (excluded) {
-            Text(
-                text = stringResource(R.string.stats_excluded),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = dates, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            if (excluded) Tag(stringResource(R.string.history_excluded_short))
+            length?.let { Text(text = it, style = MaterialTheme.typography.titleMedium) }
         }
         CycleBar(
             cycleDays = cycle.lengthDays ?: cycle.dayOfCycle ?: 1,
             // While the menstruation is in progress, only the days already lived are coloured.
             menstruationDays = cycle.menstruationDays ?: cycle.dayOfCycle ?: 0,
+            showCount = cycle.menstruationDays != null,
             longestDays = longestDays,
             meanDays = meanDays,
+            dimmed = excluded,
         )
     }
 }
 
-/** Decorative: the texts above already say the same for screen readers. */
+/** Decorative: the row description already says the same for screen readers. */
 @Composable
-private fun CycleBar(cycleDays: Int, menstruationDays: Int, longestDays: Int, meanDays: Int?) {
+private fun CycleBar(cycleDays: Int, menstruationDays: Int, showCount: Boolean, longestDays: Int, meanDays: Int?, dimmed: Boolean) {
     val colors = MaterialTheme.colorScheme
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(16.dp).clearAndSetSemantics {}) {
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth().height(22.dp).alpha(if (dimmed) 0.4f else 1f).clearAndSetSemantics {},
+    ) {
         val dayWidth = maxWidth / longestDays
+        val menstruationWidth = dayWidth * menstruationDays.coerceAtMost(cycleDays)
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .width(dayWidth * cycleDays)
-                .height(10.dp)
+                .height(18.dp)
                 .background(colors.surfaceVariant, CircleShape),
         )
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .width(dayWidth * menstruationDays.coerceAtMost(cycleDays))
-                .height(10.dp)
+                .width(menstruationWidth)
+                .height(18.dp)
                 .background(colors.primary, CircleShape),
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            // The menstruation days inside their own segment, when it is wide enough to read.
+            if (showCount && menstruationWidth >= MIN_COUNT_WIDTH) {
+                Text(
+                    text = menstruationDays.toString(),
+                    // Centred in the bar and never clipped, also with a large font.
+                    style = MaterialTheme.typography.labelSmall.copy(lineHeight = MaterialTheme.typography.labelSmall.fontSize),
+                    color = colors.onPrimary,
+                    modifier = Modifier.wrapContentHeight(unbounded = true),
+                )
+            }
+        }
         if (meanDays != null) {
             Box(
                 modifier = Modifier
@@ -191,6 +274,8 @@ private fun CycleBar(cycleDays: Int, menstruationDays: Int, longestDays: Int, me
         }
     }
 }
+
+private val MIN_COUNT_WIDTH = 20.dp
 
 @Preview(showBackground = true)
 @Composable

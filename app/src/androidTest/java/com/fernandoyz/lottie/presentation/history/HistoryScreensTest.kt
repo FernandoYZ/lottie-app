@@ -3,6 +3,7 @@ package com.fernandoyz.lottie.presentation.history
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -11,6 +12,7 @@ import com.fernandoyz.lottie.domain.SummaryRange
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import com.fernandoyz.lottie.domain.model.Symptom
+import com.fernandoyz.lottie.presentation.common.formatCompactDate
 import com.fernandoyz.lottie.presentation.common.formatShortDate
 import com.fernandoyz.lottie.ui.theme.LottieTheme
 import org.junit.Rule
@@ -44,16 +46,23 @@ class HistoryScreensTest {
     fun historyShowsAveragesAndOneRowPerCycle() {
         setHistory(HistoryUiState(today = today, isLoading = false, records = listOf(current, closed)))
 
-        composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.stats_average_cycle, 31, 31)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.stats_average_period, 4, 4)).assertIsDisplayed()
-        composeRule.onNodeWithText(
-            context.resources.getQuantityString(
-                R.plurals.stats_past_cycle, 31, formatShortDate(closed.startDate), formatShortDate(LocalDate.of(2026, 6, 13)), 31,
-            ),
-        ).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.stats_current_since, formatShortDate(current.startDate))).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.stats_menstruation_ongoing)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.stats_menstruation, 4, 4)).assertIsDisplayed()
+        // history-tiles: the means are big numbers; screen readers hear the whole sentence.
+        composeRule.onNodeWithText("31").assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.history_tile_cycle)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(context.resources.getQuantityString(R.plurals.stats_average_cycle, 31, 31)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(context.resources.getQuantityString(R.plurals.stats_average_period, 4, 4)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.stats_average_cycle, 31, 31)).assertDoesNotExist()
+
+        // One line per cycle: dates and length; the menstruation days go in the bar.
+        val closedRange = context.getString(R.string.history_range, formatCompactDate(closed.startDate, today), formatCompactDate(LocalDate.of(2026, 6, 13), today))
+        composeRule.onNodeWithText(closedRange).assertIsDisplayed()
+        composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.history_days, 31, 31)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.history_since, formatCompactDate(current.startDate, today))).assertIsDisplayed()
+        composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.stats_menstruation, 4, 4)).assertDoesNotExist()
+        val closedDescription = context.resources.getQuantityString(
+            R.plurals.stats_past_cycle, 31, formatShortDate(closed.startDate), formatShortDate(LocalDate.of(2026, 6, 13)), 31,
+        ) + ". " + context.resources.getQuantityString(R.plurals.stats_menstruation, 4, 4)
+        composeRule.onNodeWithContentDescription(closedDescription, substring = true).assertExists()
     }
 
     @Test

@@ -121,6 +121,22 @@
         <item quantity="other">Menstruación: %d días</item>
     </plurals>
     <string name="stats_menstruation_ongoing">Menstruación en curso</string>
+    <!-- history-tiles -->
+    <string name="history_tile_cycle">Ciclo medio</string>
+    <string name="history_tile_period">Menstruación media</string>
+    <string name="history_tile_cycle_info">Sobre el ciclo medio</string>
+    <string name="history_tile_period_info">Sobre la menstruación media</string>
+    <plurals name="history_days_unit">
+        <item quantity="one">día</item>
+        <item quantity="other">días</item>
+    </plurals>
+    <plurals name="history_days">
+        <item quantity="one">%d día</item>
+        <item quantity="other">%d días</item>
+    </plurals>
+    <string name="history_range">%1$s – %2$s</string>
+    <string name="history_since">Desde %1$s</string>
+    <string name="history_excluded_short">Excluido</string>
 
     <!-- Estimate (STAGE_3 §2-3, STAGE_4 §3) -->
     <string name="estimate_title">Próxima menstruación estimada</string>

@@ -1,8 +1,10 @@
 package com.fernandoyz.lottie.presentation
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -90,8 +92,11 @@ class PredictionAdjustmentsScreenTest {
             LottieTheme { HistoryScreen(uiState = state(PredictionAdjustments(excludedRecordIds = setOf(april.id))), onRetry = {}) }
         }
 
-        composeRule.onNodeWithText(text(R.string.stats_excluded)).assertExists()
-        composeRule.onNodeWithText(text(R.string.stats_average_cycle_all_excluded)).assertExists()
+        composeRule.onNodeWithText(text(R.string.history_excluded_short)).assertExists()
+        // No mean: a dash, and the reason behind ⓘ (history-tiles).
+        composeRule.onNodeWithContentDescription(text(R.string.stats_average_cycle_all_excluded)).assertExists()
+        composeRule.onNodeWithContentDescription(text(R.string.history_tile_cycle_info)).performClick()
+        composeRule.onNodeWithText(text(R.string.stats_average_cycle_all_excluded)).assertIsDisplayed()
     }
 
     @Test
