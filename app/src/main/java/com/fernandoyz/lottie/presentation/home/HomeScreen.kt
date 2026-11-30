@@ -4,11 +4,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -45,7 +47,12 @@ import com.fernandoyz.lottie.presentation.common.UndoSnackbar
 import com.fernandoyz.lottie.domain.CycleRing
 import com.fernandoyz.lottie.domain.HomeAction
 import com.fernandoyz.lottie.domain.HomeHeadline
+import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.HomeStatus
+import com.fernandoyz.lottie.presentation.calendar.nameRes
+import com.fernandoyz.lottie.presentation.common.Tag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.RingKind
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
@@ -186,21 +193,10 @@ private fun HomeContent(
 
         Box(modifier = Modifier.size(240.dp), contentAlignment = Alignment.Center) {
             status.ring?.let { CycleRingCanvas(it, Modifier.fillMaxSize()) }
-            Text(
-                text = headlineText(status.headline),
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(40.dp),
-            )
+            RingCenter(status.headline)
         }
 
-        status.cycleDay?.let { day ->
-            Text(
-                text = status.cycleLengthDays?.let { length -> stringResource(R.string.home_cycle_day_of, day, length) }
-                    ?: stringResource(R.string.day_detail_cycle_day, day),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
+        CycleTags(status, uiState.today)
 
         // "Editar menstruación" opens the calendar in edit mode (HOME §7.1).
         Button(
@@ -238,6 +234,46 @@ private fun HomeContent(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+private val RING_LABEL_WIDTH = 170.dp
+
+/** home-ring: a number headline shows the number big with a short label; screen readers hear the whole sentence. */
+@Composable
+private fun RingCenter(headline: HomeHeadline) {
+    val sentence = headlineText(headline)
+    val number: Pair<Int, String>? = when (headline) {
+        is HomeHeadline.PeriodIn -> headline.days to pluralStringResource(R.plurals.home_ring_period_in_label, headline.days)
+        is HomeHeadline.OvulationIn -> headline.days to pluralStringResource(R.plurals.home_ring_ovulation_in_label, headline.days)
+        is HomeHeadline.Delay -> headline.days to pluralStringResource(R.plurals.home_ring_delay_label, headline.days)
+        is HomeHeadline.MenstruationDay -> headline.day to stringResource(R.string.home_ring_menstruation_day_label)
+        else -> null
+    }
+    if (number == null) {
+        Text(text = sentence, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(40.dp))
+        return
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        // Stays inside the ring, also with a large font.
+        modifier = Modifier.width(RING_LABEL_WIDTH).semantics(mergeDescendants = true) { contentDescription = sentence },
+    ) {
+        Text(text = number.first.toString(), style = MaterialTheme.typography.displayLarge)
+        Text(text = number.second, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+    }
+}
+
+/** home-ring: "Día 12 de 28 · Folicular · Fértil" as chips, like the day detail. */
+@Composable
+private fun CycleTags(status: HomeStatus, today: LocalDate) {
+    val day = status.cycleDay ?: return
+    val fertile = status.nextFertileWindow?.let { (start, end) -> !today.isBefore(start) && !today.isAfter(end) } == true
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Tag(status.cycleLengthDays?.let { stringResource(R.string.home_cycle_day_of_short, day, it) } ?: stringResource(R.string.day_detail_cycle_day_short, day))
+        // "3 · día de menstruación" in the ring already says it.
+        status.phase?.takeIf { !(it == CyclePhase.Menstrual && status.headline is HomeHeadline.MenstruationDay) }?.let { Tag(stringResource(it.nameRes())) }
+        if (fertile) Tag(stringResource(R.string.day_detail_fertile_short))
     }
 }
 
@@ -314,7 +350,9 @@ private fun NextDatesCard(estimate: PeriodEstimate, status: HomeStatus) {
             ) {
                 Text(
                     text = when {
-                        estimate.isPast || days == null || days < 0 -> stringResource(R.string.home_next_period, start)
+                        // The ring already counts the days to the period (home-ring).
+                        estimate.isPast || days == null || days < 0 || status.headline is HomeHeadline.PeriodIn ->
+                            stringResource(R.string.home_next_period, start)
                         days == 0 -> stringResource(R.string.home_next_period_today, start)
                         else -> pluralStringResource(R.plurals.home_next_period_in, days, start, days)
                     },

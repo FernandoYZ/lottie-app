@@ -90,7 +90,7 @@ class Stage3ScreensTest {
         composeRule.onNodeWithText(text(R.string.estimate_disclaimer)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.estimate_past)).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.estimate_approximate)).assertDoesNotExist()
-        composeRule.onNodeWithText(context.getString(R.string.home_cycle_day_of, 15, 28)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.home_cycle_day_of_short, 15, 28)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.home_headline_ovulation_today)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.home_action_start)).assertIsDisplayed()
     }

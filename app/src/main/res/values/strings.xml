@@ -205,7 +205,20 @@
         <item quantity="one">Menstruación en %d día</item>
         <item quantity="other">Menstruación en %d días</item>
     </plurals>
-    <string name="home_cycle_day_of" tools:ignore="PluralsCandidate">Día %1$d de %2$d del ciclo</string>
+    <string name="home_cycle_day_of_short" tools:ignore="PluralsCandidate">Día %1$d de %2$d</string>
+    <plurals name="home_ring_period_in_label">
+        <item quantity="one">día para la menstruación</item>
+        <item quantity="other">días para la menstruación</item>
+    </plurals>
+    <plurals name="home_ring_ovulation_in_label">
+        <item quantity="one">día para la ovulación</item>
+        <item quantity="other">días para la ovulación</item>
+    </plurals>
+    <plurals name="home_ring_delay_label">
+        <item quantity="one">día de retraso</item>
+        <item quantity="other">días de retraso</item>
+    </plurals>
+    <string name="home_ring_menstruation_day_label">día de menstruación</string>
     <string name="home_action_edit">Editar menstruación</string>
     <string name="home_next_period">Próxima menstruación: %1$s</string>
     <plurals name="home_next_period_in">
