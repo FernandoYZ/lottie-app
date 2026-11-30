@@ -241,7 +241,7 @@ fun SettingsScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(text = stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
+        // tab-titles: no "Ajustes" title, the bottom bar already says it.
         // settings-order: reminders are what people change most, so they come first.
         RemindersSection(uiState, onReminderToggled, onReminderTimeChanged, onReminderTextChanged)
         HorizontalDivider()

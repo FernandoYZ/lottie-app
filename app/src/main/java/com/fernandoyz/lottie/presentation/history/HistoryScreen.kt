@@ -88,9 +88,7 @@ fun HistoryScreen(uiState: HistoryUiState, onRetry: () -> Unit, modifier: Modifi
             contentPadding = PaddingValues(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item {
-                Text(text = stringResource(R.string.history_section), style = MaterialTheme.typography.headlineMedium)
-            }
+            // tab-titles: no "Historial" title, the bottom bar already says it.
             if (uiState.records.isEmpty()) {
                 item { Text(stringResource(R.string.history_empty)) }
             } else {

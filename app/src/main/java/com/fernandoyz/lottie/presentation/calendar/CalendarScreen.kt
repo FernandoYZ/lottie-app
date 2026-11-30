@@ -167,27 +167,23 @@ fun CalendarScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         var showLegend by rememberSaveable { mutableStateOf(false) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.calendar_title),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = { showLegend = true }) {
-                Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.calendar_legend_action))
-            }
-        }
         if (uiState.isEditing) {
             Text(text = stringResource(R.string.calendar_edit_hint), style = MaterialTheme.typography.bodyMedium)
         }
 
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            listOf(false to R.string.calendar_tab_month, true to R.string.calendar_tab_year).forEachIndexed { index, (year, label) ->
-                SegmentedButton(
-                    selected = showYear == year,
-                    onClick = { showYear = year },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-                ) { Text(stringResource(label)) }
+        // tab-titles: no "Calendario" title, the bottom bar already says it; the legend sits next to Mes/Año.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
+                listOf(false to R.string.calendar_tab_month, true to R.string.calendar_tab_year).forEachIndexed { index, (year, label) ->
+                    SegmentedButton(
+                        selected = showYear == year,
+                        onClick = { showYear = year },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                    ) { Text(stringResource(label)) }
+                }
+            }
+            IconButton(onClick = { showLegend = true }) {
+                Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.calendar_legend_action))
             }
         }
 
