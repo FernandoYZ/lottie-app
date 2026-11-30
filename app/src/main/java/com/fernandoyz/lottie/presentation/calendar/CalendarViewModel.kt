@@ -63,7 +63,12 @@ data class CalendarUiState(
     val isEditing: Boolean = false,
     /** Every calendar month, computed once per data change off the main thread (smooth-ui S2). */
     val monthData: Map<YearMonth, CalendarMonthData> = emptyMap(),
+    /** Earliest month loaded while scrolling up (past-periods S1); null until the first load. */
+    val loadedFrom: YearMonth? = null,
 ) {
+    /** Months of the "Mes" list, with no lower bound (CALENDAR_VIEW §6, past-periods S1). */
+    val months: List<YearMonth> by lazy { CalendarNavigation.months(records, today, loadedFrom) }
+
     val selectedDayInfo: CycleDayInfo? = selectedDay?.let { CyclePhases.dayInfo(it, records, estimate, today) }
 
     val selectedDayLog: DailyLog? = selectedDay?.let { logs[it] }
@@ -101,6 +106,9 @@ class CalendarViewModel(
     private val _uiState = MutableStateFlow(CalendarUiState(today = LocalDate.now(clock)))
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
 
+    // Earliest month the user scrolled up to (past-periods S1).
+    private val loadedFrom = MutableStateFlow<YearMonth?>(null)
+
     init {
         viewModelScope.launch {
             try {
@@ -109,16 +117,18 @@ class CalendarViewModel(
                     setupRepository.manualCycleLengthDays,
                     dailyLogRepository.logs,
                     setupRepository.predictionAdjustments,
-                ) { records, manual, logs, adjustments ->
+                    loadedFrom,
+                ) { records, manual, logs, adjustments, from ->
                     val today = _uiState.value.today
                     val estimate = PeriodEstimation.estimate(records, manual, today, adjustments)
-                    val monthData = CalendarMonthData.build(calendarMonths(records, today), records, estimate, today)
+                    val monthData = CalendarMonthData.build(calendarMonths(records, today, from), records, estimate, today)
                     val apply: (CalendarUiState) -> CalendarUiState = { state ->
                         state.copy(
                             isLoading = false,
                             records = records,
                             estimate = estimate,
                             monthData = monthData,
+                            loadedFrom = from,
                             excludedRecordIds = adjustments.excludedRecordIds,
                             manualPeriodDays = adjustments.periodDays,
                             logs = logs,
@@ -140,14 +150,21 @@ class CalendarViewModel(
     }
 
     /** Whole years, so the "Año" view (CALENDAR_VIEW §6.4) reads ready data for every mini month too. */
-    private fun calendarMonths(records: List<MenstruationRecord>, today: LocalDate): List<YearMonth> {
-        val shown = CalendarNavigation.months(records, today)
+    private fun calendarMonths(records: List<MenstruationRecord>, today: LocalDate, from: YearMonth?): List<YearMonth> {
+        val shown = CalendarNavigation.months(records, today, from)
         val first = YearMonth.of(shown.first().year, 1)
         val last = YearMonth.of(shown.last().year, 12)
         return generateSequence(first) { it.plusMonths(1) }.takeWhile { !it.isAfter(last) }.toList()
     }
 
     fun onMonthChanged(month: YearMonth) = _uiState.update { it.copy(month = month) }
+
+    /** The top of "Mes" or "Año" is near: one more year above (past-periods S1). Ignored until the last load is shown. */
+    fun onLoadEarlier() {
+        val state = _uiState.value
+        if (state.isLoading || state.loadedFrom != loadedFrom.value) return
+        loadedFrom.value = CalendarNavigation.earlierStart(state.records, state.today, state.loadedFrom)
+    }
 
     fun onDayTapped(date: LocalDate) {
         val state = _uiState.value

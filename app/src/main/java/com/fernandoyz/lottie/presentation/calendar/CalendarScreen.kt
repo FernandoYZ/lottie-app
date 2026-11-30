@@ -54,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import com.fernandoyz.lottie.presentation.common.UndoSnackbar
@@ -62,6 +63,9 @@ import com.fernandoyz.lottie.presentation.history.messageRes
 import com.fernandoyz.lottie.ui.theme.LottieTheme
 import java.time.LocalDate
 import java.time.YearMonth
+
+/** Months left above the first visible one when "Mes" asks for an earlier year (past-periods S1). */
+private const val LOAD_EARLIER_MARGIN_MONTHS = 3
 
 /** Stateful container: connects [CalendarViewModel] with the stateless [CalendarScreen]. */
 @Composable
@@ -84,6 +88,7 @@ fun CalendarRoute(
         onDayTapped = viewModel::onDayTapped,
         onUndo = viewModel::onUndo,
         onUndoDismissed = viewModel::onUndoDismissed,
+        onLoadEarlier = viewModel::onLoadEarlier,
         onDayLongPressed = viewModel::onDayLongPressed,
         onDismissDayDetail = viewModel::onDismissDayDetail,
         onEditToggled = viewModel::onEditToggled,
@@ -103,6 +108,7 @@ fun CalendarScreen(
     onEditToggled: () -> Unit = {},
     onUndo: () -> Unit = {},
     onUndoDismissed: () -> Unit = {},
+    onLoadEarlier: () -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -116,7 +122,7 @@ fun CalendarScreen(
     }
 
     // "Mes" and "Año" (CALENDAR_VIEW §6). Both lists keep their position while switching tabs.
-    val months = remember(uiState.records, uiState.today) { CalendarNavigation.months(uiState.records, uiState.today) }
+    val months = uiState.months
     val years = remember(months) { months.map { it.year }.distinct() }
     val currentMonthIndex = months.indexOf(YearMonth.from(uiState.today)).coerceAtLeast(0)
     val currentYearIndex = years.indexOf(uiState.today.year).coerceAtLeast(0)
@@ -130,6 +136,16 @@ fun CalendarScreen(
         snapshotFlow { if (monthState.isScrollInProgress) null else monthState.firstVisibleItemIndex }
             .filterNotNull()
             .collect { index -> months.getOrNull(index)?.let(currentOnMonthChanged) }
+    }
+    // No lower bound (past-periods S1): near the top, one more year is loaded above. The lists keep their
+    // position because their items are keyed.
+    val currentOnLoadEarlier by rememberUpdatedState(onLoadEarlier)
+    LaunchedEffect(monthState, yearState, showYear) {
+        val state = if (showYear) yearState else monthState
+        val margin = if (showYear) 0 else LOAD_EARLIER_MARGIN_MONTHS
+        snapshotFlow { state.firstVisibleItemIndex <= margin }
+            .filter { it }
+            .collect { currentOnLoadEarlier() }
     }
     val activeState = if (showYear) yearState else monthState
     val todayIndex = if (showYear) currentYearIndex else currentMonthIndex

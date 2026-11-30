@@ -26,6 +26,33 @@ class CalendarNavigationTest {
         assertEquals(YearMonth.of(2025, 6), CalendarNavigation.months(emptyList(), today).first())
     }
 
+    // past-periods S1: no lower bound; months loaded earlier stay before the start.
+    @Test
+    fun `months loaded earlier come before the first menstruation`() {
+        val records = listOf(MenstruationRecord(1, LocalDate.of(2025, 11, 3), LocalDate.of(2025, 11, 7)))
+
+        val months = CalendarNavigation.months(records, today, loadedFrom = YearMonth.of(2010, 11))
+
+        assertEquals(YearMonth.of(2010, 11), months.first())
+        assertEquals(YearMonth.of(2027, 6), months.last())
+        assertEquals(20 + 15 * 12, months.size)
+    }
+
+    @Test
+    fun `an earlier menstruation wins over the loaded start`() {
+        val records = listOf(MenstruationRecord(1, LocalDate.of(2009, 2, 3), LocalDate.of(2009, 2, 7)))
+
+        assertEquals(YearMonth.of(2009, 2), CalendarNavigation.months(records, today, loadedFrom = YearMonth.of(2010, 11)).first())
+    }
+
+    @Test
+    fun `loading earlier goes one year before the current start`() {
+        val records = listOf(MenstruationRecord(1, LocalDate.of(2025, 11, 3), LocalDate.of(2025, 11, 7)))
+
+        assertEquals(YearMonth.of(2024, 11), CalendarNavigation.earlierStart(records, today, loadedFrom = null))
+        assertEquals(YearMonth.of(2009, 11), CalendarNavigation.earlierStart(records, today, loadedFrom = YearMonth.of(2010, 11)))
+    }
+
     @Test
     fun `the today button points where today is`() {
         assertEquals(TodayDirection.Up, CalendarNavigation.todayDirection(firstVisible = 10, lastVisible = 11, todayIndex = 4))

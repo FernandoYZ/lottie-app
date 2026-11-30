@@ -77,6 +77,33 @@ class CalendarViewModelTest {
         assertEquals(DayMark.Registered, state.marksFor(march)[LocalDate.of(2026, 3, 3)])
     }
 
+    // past-periods S1: reaching the top loads one more year, computed with the rest.
+    @Test
+    fun `loading earlier adds a computed year before the first one`() = runTest {
+        historyRepository.add(LocalDate.of(2026, 3, 3), LocalDate.of(2026, 3, 7), LocalDate.of(2026, 6, 15))
+        val vm = viewModel()
+
+        vm.onLoadEarlier()
+        vm.onLoadEarlier()
+
+        val state = vm.uiState.value
+        assertEquals(YearMonth.of(2024, 3), state.loadedFrom)
+        assertEquals(YearMonth.of(2024, 1), state.monthData.keys.min())
+        assertEquals(YearMonth.of(2024, 3), state.months.first())
+    }
+
+    @Test
+    fun `an old day loaded earlier can be registered in edit mode`() = runTest {
+        historyRepository.add(LocalDate.of(2026, 3, 3), LocalDate.of(2026, 3, 7), LocalDate.of(2026, 6, 15))
+        val vm = editingViewModel()
+        repeat(15) { vm.onLoadEarlier() }
+
+        vm.onDayTapped(LocalDate.of(2011, 5, 2))
+
+        assertEquals(LocalDate.of(2011, 5, 2), stored().minOf { it.startDate })
+        assertEquals(YearMonth.of(2011, 1), vm.uiState.value.monthData.keys.min())
+    }
+
     @Test
     fun `opens on the current month and follows the shown month`() {
         val vm = viewModel()
