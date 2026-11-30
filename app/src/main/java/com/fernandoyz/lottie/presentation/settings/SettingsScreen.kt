@@ -23,6 +23,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fernandoyz.lottie.data.backup.BackupPasswordError
 import com.fernandoyz.lottie.domain.LengthValidation
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -237,6 +242,9 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(text = stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
+        // settings-order: reminders are what people change most, so they come first.
+        RemindersSection(uiState, onReminderToggled, onReminderTimeChanged, onReminderTextChanged)
+        HorizontalDivider()
         Text(
             text = stringResource(R.string.settings_cycle_title),
             style = MaterialTheme.typography.titleLarge,
@@ -264,16 +272,25 @@ fun SettingsScreen(
             onValueChange = onPeriodLengthChanged,
             onInfo = { info = R.string.settings_period_label },
         )
-        LengthField(
-            input = uiState.lutealLengthInput,
-            label = R.string.settings_luteal_label,
-            placeholder = "14",
-            valueInUse = autoValue(DEFAULT_LUTEAL_DAYS),
-            error = uiState.lutealLengthError,
-            rangeError = R.string.settings_luteal_error_range,
-            onValueChange = onLutealLengthChanged,
-            onInfo = { info = R.string.settings_luteal_label },
-        )
+        // settings-order: few people know their luteal phase, so it waits under "Avanzado" unless it holds a value.
+        var advanced by rememberSaveable { mutableStateOf(false) }
+        if (advanced || uiState.lutealLengthInput.isNotEmpty() || uiState.lutealLengthError != null) {
+            LengthField(
+                input = uiState.lutealLengthInput,
+                label = R.string.settings_luteal_label,
+                placeholder = "14",
+                valueInUse = autoValue(DEFAULT_LUTEAL_DAYS),
+                error = uiState.lutealLengthError,
+                rangeError = R.string.settings_luteal_error_range,
+                onValueChange = onLutealLengthChanged,
+                onInfo = { info = R.string.settings_luteal_label },
+            )
+        } else {
+            TextButton(onClick = { advanced = true }) {
+                Text(stringResource(R.string.settings_advanced))
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null)
+            }
+        }
         info?.let { label ->
             val body = when (label) {
                 R.string.setup_cycle_label -> stringResource(R.string.setup_cycle_hint) + "\n\n" + if (uiState.learnedIsDefault) {
@@ -318,8 +335,6 @@ fun SettingsScreen(
         }
 
         HorizontalDivider()
-        RemindersSection(uiState, onReminderToggled, onReminderTimeChanged, onReminderTextChanged)
-        HorizontalDivider()
         PrivacySection(uiState, onAppLockToggled, onEraseRequested, onExportRequested, onImportRequested, onHideSexualContentChanged)
     }
 
@@ -350,6 +365,7 @@ private fun PrivacySection(
     onImportRequested: () -> Unit,
     onHideSexualContentChanged: (Boolean) -> Unit,
 ) {
+    var showHideSexualInfo by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(R.string.privacy_title),
@@ -376,24 +392,23 @@ private fun PrivacySection(
                 .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.privacy_hide_sexual), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    stringResource(R.string.privacy_hide_sexual_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            val hideSexual = stringResource(R.string.privacy_hide_sexual)
+            Text(hideSexual, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            // settings-order: the reassurance sits behind ⓘ.
+            InfoButton(hideSexual) { showHideSexualInfo = true }
             Switch(checked = uiState.hideSexualContent, onCheckedChange = null)
         }
+        if (showHideSexualInfo) {
+            AlertDialog(
+                onDismissRequest = { showHideSexualInfo = false },
+                text = { Text(stringResource(R.string.privacy_hide_sexual_hint)) },
+                confirmButton = { TextButton(onClick = { showHideSexualInfo = false }) { Text(stringResource(R.string.action_close)) } },
+            )
+        }
         if (uiState.hideSexualContentSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
-        // SECURITY §3.
-        OutlinedButton(onClick = onExportRequested, enabled = !uiState.backupBusy, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.backup_export))
-        }
-        OutlinedButton(onClick = onImportRequested, enabled = !uiState.backupBusy, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.backup_import))
-        }
+        // SECURITY §3. settings-order: plain list rows instead of a stack of outlined buttons.
+        ActionRow(stringResource(R.string.backup_export), enabled = !uiState.backupBusy, onClick = onExportRequested)
+        ActionRow(stringResource(R.string.backup_import), enabled = !uiState.backupBusy, onClick = onImportRequested)
         if (uiState.backupBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         when (uiState.backupMessage) {
             BackupMessage.Exported -> InfoText(stringResource(R.string.backup_exported))
@@ -402,12 +417,32 @@ private fun PrivacySection(
             null -> Unit
         }
         // SECURITY §2.
-        OutlinedButton(onClick = onEraseRequested, enabled = !uiState.isErasing, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.privacy_erase), color = MaterialTheme.colorScheme.error)
-        }
+        ActionRow(
+            stringResource(R.string.privacy_erase),
+            enabled = !uiState.isErasing,
+            color = MaterialTheme.colorScheme.error,
+            onClick = onEraseRequested,
+        )
         if (uiState.eraseFailed) ErrorText(stringResource(R.string.privacy_erase_error))
     }
 }
+
+/** A full width tappable row of text, like a list item. */
+@Composable
+private fun ActionRow(text: String, enabled: Boolean, color: Color = Color.Unspecified, onClick: () -> Unit) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+        color = color,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = 12.dp)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA),
+    )
+}
+
+private const val DISABLED_ALPHA = 0.38f
 
 /** Order of the rows in Settings: the cycle reminders first, the daily ones last. */
 private val reminderRows = listOf(
@@ -448,10 +483,12 @@ private fun RemindersSection(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(stringResource(reminder.labelRes()), style = MaterialTheme.typography.bodyLarge)
+                    // settings-order: an off reminder keeps its time, dimmed, so it is clear it will not ring.
                     Text(
                         text = uiState.reminders.timeOf(reminder).format(timeFormat),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.alpha(if (checked) 1f else DISABLED_ALPHA),
                     )
                 }
                 Switch(checked = checked, onCheckedChange = { onReminderToggled(reminder, it) })

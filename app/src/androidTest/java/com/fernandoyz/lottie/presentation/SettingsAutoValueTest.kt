@@ -40,6 +40,7 @@ class SettingsAutoValueTest {
 
         composeRule.onNodeWithText(auto(31)).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(auto(5)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.settings_advanced)).performScrollTo().performClick()
         composeRule.onNodeWithText(auto(14)).performScrollTo().assertIsDisplayed()
     }
 
@@ -57,6 +58,7 @@ class SettingsAutoValueTest {
         composeRule.onNodeWithText(text(R.string.setup_cycle_hint), substring = true).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.settings_luteal_hint)).assertDoesNotExist()
 
+        composeRule.onNodeWithText(text(R.string.settings_advanced)).performScrollTo().performClick()
         composeRule.onNodeWithContentDescription(text(R.string.settings_info_action, text(R.string.settings_luteal_label)))
             .performScrollTo().performClick()
         composeRule.onNodeWithText(text(R.string.settings_luteal_hint)).assertIsDisplayed()

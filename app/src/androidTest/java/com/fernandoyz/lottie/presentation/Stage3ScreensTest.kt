@@ -423,6 +423,6 @@ class Stage3ScreensTest {
         val hint = context.resources.getQuantityString(R.plurals.settings_cycle_learned_default, 28, 28)
         composeRule.onNodeWithText(hint, substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.action_close)).performClick()
-        composeRule.onNodeWithText(text(R.string.settings_cycle_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.settings_cycle_title)).performScrollTo().assertIsDisplayed()
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -44,6 +45,7 @@ class PeriodLutealSettingsTest {
         }
 
         composeRule.onNodeWithText(text(R.string.settings_period_label)).performScrollTo().performTextInput("7")
+        composeRule.onNodeWithText(text(R.string.settings_advanced)).performScrollTo().performClick()
         composeRule.onNodeWithText(text(R.string.settings_luteal_label)).performScrollTo().performTextInput("12")
 
         assertEquals("7", state.periodLengthInput)
