@@ -2,6 +2,7 @@ package com.fernandoyz.lottie.domain
 
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /** What tapping a calendar day does (STAGE_4 §2, approved 2026-11-20). */
 sealed interface DayAction {
@@ -42,10 +43,46 @@ object CalendarEditing {
         }
         if (date.isAfter(today)) return DayAction.StartInFuture
 
+        return fill(date, records, periodLengthDays)
+    }
+
+    private fun fill(date: LocalDate, records: List<MenstruationRecord>, periodLengthDays: Int): DayAction.Add {
         val filledEnd = date.plusDays(periodLengthDays - 1L)
         val nextStart = records.map { it.startDate }.filter { it.isAfter(date) }.minOrNull()
         val end = if (nextStart != null && !filledEnd.isBefore(nextStart)) nextStart.minusDays(1) else filledEnd
         return DayAction.Add(date, end)
+    }
+
+    /** "Terminó aquí" on an empty day reaches back to a menstruation that started fewer days before. */
+    const val MAX_ENDED_HERE_DAYS = 14L
+
+    /**
+     * Menstruation actions of the day detail (day-detail-actions), so a day can be marked without edit mode:
+     * - the start day of a menstruation: delete it ("Borrar");
+     * - another of its days: end it on that day ("Terminó aquí"), unless it already ends there;
+     * - an empty day up to today: start one there ("Empezó aquí"), and, fewer than [MAX_ENDED_HERE_DAYS]
+     *   after the start of the previous menstruation, extend that one to it ("Terminó aquí");
+     * - an empty future day: nothing.
+     */
+    fun detailActions(
+        date: LocalDate,
+        records: List<MenstruationRecord>,
+        today: LocalDate,
+        periodLengthDays: Int,
+    ): List<DayAction> {
+        records.firstOrNull { !date.isBefore(it.startDate) && !date.isAfter(it.shownEnd(today)) }?.let { record ->
+            return when (date) {
+                record.startDate -> listOf(DayAction.Delete(record))
+                record.endDate -> emptyList()
+                else -> listOf(DayAction.ChangeEnd(record, date))
+            }
+        }
+        if (date.isAfter(today)) return emptyList()
+        val previous = records.filter { it.startDate.isBefore(date) }.maxByOrNull { it.startDate }
+        val extend = previous
+            ?.takeIf { ChronoUnit.DAYS.between(it.startDate, date) < MAX_ENDED_HERE_DAYS }
+            ?.let { DayAction.ChangeEnd(it, date) }
+        return listOfNotNull(fill(date, records, periodLengthDays), extend)
     }
 }
 

@@ -104,6 +104,34 @@ class CalendarViewModelTest {
         assertEquals(YearMonth.of(2011, 1), vm.uiState.value.monthData.keys.min())
     }
 
+    // day-detail-actions: acting from the day detail closes it, writes and offers undo, without edit mode.
+    @Test
+    fun `started here from the day detail registers and offers undo`() = runTest {
+        val vm = viewModel()
+        vm.onDayTapped(day(6, 1))
+        val action = vm.uiState.value.selectedDayActions.single()
+
+        vm.onDetailAction(action)
+
+        assertEquals(listOf(day(6, 1) to day(6, 6)), stored().map { it.startDate to it.endDate })
+        assertEquals(null, vm.uiState.value.selectedDay)
+        assertEquals(false, vm.uiState.value.isEditing)
+        assertEquals(true, vm.uiState.value.undo != null)
+    }
+
+    @Test
+    fun `delete from the day detail removes the menstruation and undo brings it back`() = runTest {
+        historyRepository.add(day(5, 10), day(5, 14), today)
+        val vm = viewModel()
+        vm.onDayTapped(day(5, 10))
+
+        vm.onDetailAction(vm.uiState.value.selectedDayActions.single())
+        assertEquals(emptyList<MenstruationRecord>(), stored())
+
+        vm.onUndo()
+        assertEquals(listOf(day(5, 10) to day(5, 14)), stored().map { it.startDate to it.endDate })
+    }
+
     @Test
     fun `opens on the current month and follows the shown month`() {
         val vm = viewModel()

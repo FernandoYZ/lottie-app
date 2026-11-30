@@ -73,6 +73,11 @@ data class CalendarUiState(
 
     val selectedDayLog: DailyLog? = selectedDay?.let { logs[it] }
 
+    /** Menstruation actions of the open day detail (day-detail-actions). */
+    val selectedDayActions: List<DayAction> by lazy {
+        selectedDay?.let { CalendarEditing.detailActions(it, records, today, periodLengthDays) }.orEmpty()
+    }
+
     val loggedDays: Set<LocalDate> = logs.keys
 
     fun ovulationDaysFor(month: YearMonth): Set<LocalDate> = monthData[month]?.ovulationDays ?: CyclePhases.ovulationDays(month, records, estimate, today)
@@ -174,8 +179,19 @@ class CalendarViewModel(
         }
         if (state.isLoading || state.loadFailed || state.isWriting) return
         _uiState.update { it.copy(rejection = null, writeFailed = false) }
+        perform(CalendarEditing.actionFor(date, state.records, state.today, state.periodLengthDays), state)
+    }
 
-        when (val action = CalendarEditing.actionFor(date, state.records, state.today, state.periodLengthDays)) {
+    /** "Empezó aquí", "Terminó aquí" or "Borrar" in the day detail: closes it and writes like an edit-mode tap (day-detail-actions). */
+    fun onDetailAction(action: DayAction) {
+        val state = _uiState.value
+        if (state.isLoading || state.loadFailed || state.isWriting) return
+        _uiState.update { it.copy(selectedDay = null, rejection = null, writeFailed = false) }
+        perform(action, state)
+    }
+
+    private fun perform(action: DayAction, state: CalendarUiState) {
+        when (action) {
             is DayAction.Add -> writeUndoable { historyRepository.addUndoable(action.start, action.end, state.today) }
             is DayAction.ChangeEnd -> writeUndoable {
                 historyRepository.updateUndoable(action.record.id, action.record.startDate, action.newEnd, state.today)

@@ -40,6 +40,7 @@ import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import com.fernandoyz.lottie.presentation.common.CalendarLegend
 import com.fernandoyz.lottie.domain.CalendarNavigation
+import com.fernandoyz.lottie.domain.DayAction
 import com.fernandoyz.lottie.domain.TodayDirection
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -89,6 +90,7 @@ fun CalendarRoute(
         onUndo = viewModel::onUndo,
         onUndoDismissed = viewModel::onUndoDismissed,
         onLoadEarlier = viewModel::onLoadEarlier,
+        onDetailAction = viewModel::onDetailAction,
         onDayLongPressed = viewModel::onDayLongPressed,
         onDismissDayDetail = viewModel::onDismissDayDetail,
         onEditToggled = viewModel::onEditToggled,
@@ -109,6 +111,7 @@ fun CalendarScreen(
     onUndo: () -> Unit = {},
     onUndoDismissed: () -> Unit = {},
     onLoadEarlier: () -> Unit = {},
+    onDetailAction: (DayAction) -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -270,6 +273,8 @@ fun CalendarScreen(
             log = uiState.selectedDayLog,
             onOpenDailyLog = if (date.isAfter(uiState.today)) null else { { onOpenDailyLog(date) } },
             onDismiss = onDismissDayDetail,
+            actions = uiState.selectedDayActions,
+            onAction = onDetailAction,
         )
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CycleDayInfo
 import com.fernandoyz.lottie.domain.CyclePhase
+import com.fernandoyz.lottie.domain.DayAction
 import com.fernandoyz.lottie.domain.DayMark
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.withoutSexualContent
@@ -54,9 +56,11 @@ fun DayDetailSheet(
     log: DailyLog?,
     onOpenDailyLog: (() -> Unit)?,
     onDismiss: () -> Unit,
+    actions: List<DayAction> = emptyList(),
+    onAction: (DayAction) -> Unit = {},
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        DayDetailContent(date = date, mark = mark, info = info, log = log, onOpenDailyLog = onOpenDailyLog)
+        DayDetailContent(date = date, mark = mark, info = info, log = log, onOpenDailyLog = onOpenDailyLog, actions = actions, onAction = onAction)
     }
 }
 
@@ -72,6 +76,8 @@ fun DayDetailContent(
     modifier: Modifier = Modifier,
     log: DailyLog? = null,
     onOpenDailyLog: (() -> Unit)? = null,
+    actions: List<DayAction> = emptyList(),
+    onAction: (DayAction) -> Unit = {},
 ) {
     var showInfo by rememberSaveable { mutableStateOf(false) }
     val estimated = info != null && info.basedOnEstimate && info.phase != null && info.phase != CyclePhase.Menstrual
@@ -119,6 +125,16 @@ fun DayDetailContent(
 
         val hideSexualContent = LocalHideSexualContent.current
         log?.let { DailyLogSummary(if (hideSexualContent) it.withoutSexualContent() else it) }
+        // day-detail-actions: mark the menstruation from here, without edit mode.
+        if (actions.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                actions.forEach { action ->
+                    OutlinedButton(onClick = { onAction(action) }, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(action.labelRes()))
+                    }
+                }
+            }
+        }
         onOpenDailyLog?.let { open ->
             Button(onClick = open, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.day_detail_log_action))
@@ -155,4 +171,12 @@ private fun DayMark.tagRes(): Int = when (this) {
     DayMark.Registered -> R.string.day_detail_mark_registered
     DayMark.Upcoming -> R.string.day_detail_mark_upcoming
     DayMark.Estimated -> R.string.day_detail_mark_estimated
+}
+
+@StringRes
+private fun DayAction.labelRes(): Int = when (this) {
+    is DayAction.Add -> R.string.day_detail_started_here
+    is DayAction.ChangeEnd -> R.string.day_detail_ended_here
+    is DayAction.Delete -> R.string.day_detail_delete
+    DayAction.StartInFuture -> R.string.day_detail_started_here
 }

@@ -54,4 +54,39 @@ class CalendarEditingTest {
         assertEquals(DayAction.ChangeEnd(open, day(6, 14)), tap(today, listOf(open)))
         assertEquals(DayAction.ChangeEnd(open, day(6, 16)), tap(day(6, 16), listOf(open)))
     }
+
+    // day-detail-actions: the day detail offers the menstruation actions that fit the tapped day.
+    private fun detail(date: LocalDate, records: List<MenstruationRecord> = listOf(may)) =
+        CalendarEditing.detailActions(date, records, today, periodLengthDays = 6)
+
+    @Test
+    fun `an empty past day offers started here`() =
+        assertEquals(listOf(DayAction.Add(day(6, 1), day(6, 6))), detail(day(6, 1)))
+
+    @Test
+    fun `an empty day soon after a menstruation also offers ended here`() =
+        assertEquals(listOf(DayAction.Add(day(5, 16), day(5, 21)), DayAction.ChangeEnd(may, day(5, 16))), detail(day(5, 16)))
+
+    @Test
+    fun `ended here is not offered 14 days or more after the start`() =
+        assertEquals(listOf(DayAction.Add(day(5, 24), day(5, 29))), detail(day(5, 24)))
+
+    @Test
+    fun `the start day offers delete`() = assertEquals(listOf(DayAction.Delete(may)), detail(day(5, 10)))
+
+    @Test
+    fun `another day of the menstruation offers ended here on that day`() =
+        assertEquals(listOf(DayAction.ChangeEnd(may, day(5, 12))), detail(day(5, 12)))
+
+    @Test
+    fun `the last day and empty future days offer nothing`() {
+        assertEquals(emptyList<DayAction>(), detail(day(5, 14)))
+        assertEquals(emptyList<DayAction>(), detail(day(6, 20)))
+    }
+
+    @Test
+    fun `an open menstruation can end on a past day`() {
+        val open = MenstruationRecord(2, day(6, 12), null)
+        assertEquals(listOf(DayAction.ChangeEnd(open, day(6, 13))), detail(day(6, 13), listOf(may, open)))
+    }
 }
