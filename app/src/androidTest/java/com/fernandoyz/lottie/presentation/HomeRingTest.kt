@@ -38,7 +38,7 @@ class HomeRingTest {
             LottieTheme {
                 HomeScreen(
                     uiState = HistoryUiState(today = today, isLoading = false, records = listOf(record), estimate = estimate),
-                    onRetry = {}, onMainAction = {}, onConfirmOneDay = {}, onDismissOneDay = {}, onOpenDailyLog = {},
+                    onRetry = {}, onMainAction = {}, onOpenDailyLog = {},
                 )
             }
         }

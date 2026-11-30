@@ -53,8 +53,6 @@ data class HistoryUiState(
     val records: List<MenstruationRecord> = emptyList(),
     /** Null without records (STAGE_3 §3). */
     val estimate: PeriodEstimate? = null,
-    /** Menstruation that "Terminó mi menstruación" would leave at one day, waiting for confirmation (HOME §5). */
-    val pendingOneDay: MenstruationRecord? = null,
     /** Today already has a daily log: Home says "Editar registro de hoy" (DAILY_LOG §5). */
     val hasTodayLog: Boolean = false,
     val isWriting: Boolean = false,
@@ -134,16 +132,12 @@ class HistoryViewModel(
     /** "Empezó mi menstruación" taps today on the calendar; "Terminó mi menstruación" ends it today (HOME §5). */
     fun onMainActionTapped() {
         val state = _uiState.value
-        if (state.isLoading || state.loadFailed || state.isWriting || state.pendingOneDay != null) return
+        if (state.isLoading || state.loadFailed || state.isWriting) return
         _uiState.update { it.copy(writeFailed = false, rejection = null) }
 
         when (val action = state.homeStatus.action) {
-            is HomeAction.Finish ->
-                if (action.record.startDate == state.today) {
-                    _uiState.update { it.copy(pendingOneDay = action.record) }
-                } else {
-                    finish(action.record)
-                }
+            // Also a one day menstruation: "Deshacer" protects it, no confirmation (home-less-text).
+            is HomeAction.Finish -> finish(action.record)
 
             // The screen opens the calendar in edit mode instead (HOME §7.1).
             HomeAction.Edit -> Unit
@@ -159,14 +153,6 @@ class HistoryViewModel(
             }
         }
     }
-
-    fun onConfirmOneDay() {
-        val record = _uiState.value.pendingOneDay ?: return
-        _uiState.update { it.copy(pendingOneDay = null) }
-        finish(record)
-    }
-
-    fun onDismissOneDay() = _uiState.update { it.copy(pendingOneDay = null) }
 
     fun onDayTapped(date: LocalDate) {
         if (_uiState.value.isLoading || _uiState.value.loadFailed) return

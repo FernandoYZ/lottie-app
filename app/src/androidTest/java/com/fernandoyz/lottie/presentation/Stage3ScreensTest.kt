@@ -74,8 +74,6 @@ class Stage3ScreensTest {
                     onEditMenstruations = onEditMenstruations,
                     onRetry = {},
                     onMainAction = {},
-                    onConfirmOneDay = {},
-                    onDismissOneDay = {},
                     onOpenDailyLog = {},
                 )
             }
@@ -87,7 +85,11 @@ class Stage3ScreensTest {
         setHome(estimate)
 
         composeRule.onNodeWithText(nextPeriod, substring = true).assertIsDisplayed()
+        // home-less-text: the disclaimer is behind ⓘ, not always on screen.
+        composeRule.onNodeWithText(text(R.string.estimate_disclaimer)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(text(R.string.home_estimate_info_action)).performClick()
         composeRule.onNodeWithText(text(R.string.estimate_disclaimer)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.action_close)).performClick()
         composeRule.onNodeWithText(text(R.string.estimate_past)).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.estimate_approximate)).assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.home_cycle_day_of_short, 15, 28)).assertIsDisplayed()
@@ -201,7 +203,7 @@ class Stage3ScreensTest {
             LottieTheme {
                 HomeScreen(
                     uiState = HistoryUiState(today = today, isLoading = false, records = listOf(record), undo = HistoryChange.Added(record.id)),
-                    onRetry = {}, onMainAction = {}, onConfirmOneDay = {}, onDismissOneDay = {}, onOpenDailyLog = {},
+                    onRetry = {}, onMainAction = {}, onOpenDailyLog = {},
                     onUndo = { undone = true },
                 )
             }

@@ -81,8 +81,6 @@ fun HomeRoute(
         uiState = uiState,
         onRetry = viewModel::retry,
         onMainAction = viewModel::onMainActionTapped,
-        onConfirmOneDay = viewModel::onConfirmOneDay,
-        onDismissOneDay = viewModel::onDismissOneDay,
         onOpenDailyLog = { onOpenDailyLog(uiState.today) },
         onEditMenstruations = onEditMenstruations,
         onDayTapped = viewModel::onDayTapped,
@@ -104,8 +102,6 @@ fun HomeScreen(
     uiState: HistoryUiState,
     onRetry: () -> Unit,
     onMainAction: () -> Unit,
-    onConfirmOneDay: () -> Unit,
-    onDismissOneDay: () -> Unit,
     onOpenDailyLog: () -> Unit,
     modifier: Modifier = Modifier,
     onEditMenstruations: () -> Unit = {},
@@ -150,14 +146,6 @@ fun HomeScreen(
         )
     }
 
-    if (uiState.pendingOneDay != null) {
-        AlertDialog(
-            onDismissRequest = onDismissOneDay,
-            text = { Text(stringResource(R.string.home_one_day_body)) },
-            confirmButton = { TextButton(onClick = onConfirmOneDay) { Text(stringResource(R.string.home_one_day_confirm)) } },
-            dismissButton = { TextButton(onClick = onDismissOneDay) { Text(stringResource(R.string.action_cancel)) } },
-        )
-    }
 }
 
 @Composable
@@ -223,17 +211,8 @@ private fun HomeContent(
             Text(stringResource(R.string.home_write_error), color = MaterialTheme.colorScheme.error)
         }
 
-        if (uiState.records.isEmpty()) {
-            Text(text = stringResource(R.string.home_empty), style = MaterialTheme.typography.bodyLarge)
-        }
-
         uiState.estimate?.let { NextDatesCard(it, status) }
 
-        Text(
-            text = stringResource(R.string.estimate_disclaimer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -368,18 +347,21 @@ private fun NextDatesCard(estimate: PeriodEstimate, status: HomeStatus) {
                     )
                 }
             }
-            // The approximate note moves behind an info icon (HOME §7.4).
-            if (estimate.isApproximate) {
-                IconButton(onClick = { showInfo = true }) {
-                    Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.home_estimate_info_action))
-                }
+            // The approximate note (HOME §7.4) and the disclaimer live behind ⓘ (home-less-text).
+            IconButton(onClick = { showInfo = true }) {
+                Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.home_estimate_info_action))
             }
         }
     }
     if (showInfo) {
         AlertDialog(
             onDismissRequest = { showInfo = false },
-            text = { Text(stringResource(R.string.estimate_approximate)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (estimate.isApproximate) Text(stringResource(R.string.estimate_approximate))
+                    Text(stringResource(R.string.estimate_disclaimer))
+                }
+            },
             confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.action_close)) } },
         )
     }
@@ -398,8 +380,6 @@ private fun HomeScreenPreview() {
             ),
             onRetry = {},
             onMainAction = {},
-            onConfirmOneDay = {},
-            onDismissOneDay = {},
             onOpenDailyLog = {},
         )
     }

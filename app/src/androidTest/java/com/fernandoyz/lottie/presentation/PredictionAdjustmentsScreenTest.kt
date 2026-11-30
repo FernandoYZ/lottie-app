@@ -56,7 +56,7 @@ class PredictionAdjustmentsScreenTest {
         composeRule.setContent {
             LottieTheme {
                 HomeScreen(
-                    uiState = state(), onRetry = {}, onMainAction = {}, onConfirmOneDay = {}, onDismissOneDay = {}, onOpenDailyLog = {},
+                    uiState = state(), onRetry = {}, onMainAction = {}, onOpenDailyLog = {},
                     onDelayToTomorrow = { moved = true },
                 )
             }

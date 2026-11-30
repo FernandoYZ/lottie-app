@@ -150,7 +150,6 @@ class HistoryViewModelTest {
         vm.onMainActionTapped()
 
         assertEquals(today, vm.uiState.value.records.single().endDate)
-        assertNull(vm.uiState.value.pendingOneDay)
     }
 
     // undo-snackbars S1: Home taps can be undone.
@@ -181,32 +180,19 @@ class HistoryViewModelTest {
         assertEquals(LocalDate.of(2026, 6, 18), repository.records.first().single().endDate)
     }
 
+    // home-less-text: no confirmation for a one day menstruation, "Deshacer" protects it.
     @Test
-    fun `finishing on the start day asks before saving a one day menstruation`() = runTest {
+    fun `finishing on the start day saves a one day menstruation at once and offers undo`() = runTest {
         repository.add(today, LocalDate.of(2026, 6, 20), today)
         val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
 
         vm.onMainActionTapped()
-
-        assertEquals(LocalDate.of(2026, 6, 20), vm.uiState.value.records.single().endDate)
-        assertEquals(today, vm.uiState.value.pendingOneDay?.startDate)
-
-        vm.onConfirmOneDay()
 
         assertEquals(today, vm.uiState.value.records.single().endDate)
-        assertNull(vm.uiState.value.pendingOneDay)
-    }
+        assertTrue(vm.uiState.value.undo is HistoryChange.Changed)
 
-    @Test
-    fun `cancelling the one day confirmation changes nothing`() = runTest {
-        repository.add(today, LocalDate.of(2026, 6, 20), today)
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
-
-        vm.onMainActionTapped()
-        vm.onDismissOneDay()
-
-        assertEquals(LocalDate.of(2026, 6, 20), vm.uiState.value.records.single().endDate)
-        assertNull(vm.uiState.value.pendingOneDay)
+        vm.onUndo()
+        assertEquals(LocalDate.of(2026, 6, 20), repository.records.first().single().endDate)
     }
 
     @Test
@@ -251,7 +237,6 @@ class HistoryViewModelTest {
         vm.onMainActionTapped()
 
         assertEquals(today, vm.uiState.value.records.single().endDate)
-        assertNull(vm.uiState.value.pendingOneDay)
     }
 
     @Test
