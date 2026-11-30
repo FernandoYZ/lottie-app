@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
@@ -41,6 +42,8 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle as ComposeTextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CyclePhase
@@ -298,18 +301,20 @@ private fun DayCell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(2.dp)
-                .then(if (isToday) Modifier.border(2.dp, MaterialTheme.colorScheme.outline, CircleShape) else Modifier)
-                .padding(3.dp)
+                .padding(1.dp)
+                // Rounded square, not a circle: "Hoy" and the number fit also with a large font (today-label).
+                .then(if (isToday) Modifier.border(2.dp, MaterialTheme.colorScheme.outline, TodayShape) else Modifier)
+                .padding(1.dp)
                 .then(if (isFertile && mark == null) Modifier.background(fertileBackground, CircleShape) else Modifier)
                 .dayMark(mark, primary, MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                // Lines as tall as the font, so "Hoy" and the number fit in the circle also with a large font (today-label).
                 if (isToday) {
-                    Text(text = stringResource(R.string.calendar_today), color = textColor, style = MaterialTheme.typography.labelSmall)
+                    Text(text = stringResource(R.string.calendar_today), color = textColor, style = MaterialTheme.typography.labelSmall.tight())
                 }
-                Text(text = date.dayOfMonth.toString(), color = textColor, style = MaterialTheme.typography.bodyMedium)
+                Text(text = date.dayOfMonth.toString(), color = textColor, style = MaterialTheme.typography.bodyMedium.tight())
             }
             Row(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp),
@@ -400,3 +405,11 @@ private fun LegendRow(mark: DayMark, label: String) {
         Text(text = label, style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+/** No extra line spacing above or below the glyphs. */
+private fun ComposeTextStyle.tight(): ComposeTextStyle = copy(
+    lineHeight = fontSize,
+    lineHeightStyle = LineHeightStyle(alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.Both),
+)
+
+private val TodayShape = RoundedCornerShape(percent = 30)
