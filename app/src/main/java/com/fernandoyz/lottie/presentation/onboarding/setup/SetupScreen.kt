@@ -2,19 +2,30 @@ package com.fernandoyz.lottie.presentation.onboarding.setup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -27,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.presentation.common.CalendarLegend
 import com.fernandoyz.lottie.presentation.common.MonthCalendar
+import com.fernandoyz.lottie.presentation.common.Tag
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import com.fernandoyz.lottie.presentation.history.messageRes
 import com.fernandoyz.lottie.ui.theme.LottieTheme
@@ -70,8 +82,31 @@ fun SetupScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(text = stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium)
-        Text(text = stringResource(R.string.setup_calendar_instructions), style = MaterialTheme.typography.bodyMedium)
+        var showInfo by rememberSaveable { mutableStateOf(false) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.setup_title),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = { showInfo = true }) {
+                Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.setup_info_action))
+            }
+        }
+        // short-setup: one line on screen; the details and the legend open from ⓘ.
+        Text(text = stringResource(R.string.setup_instructions_short), style = MaterialTheme.typography.bodyLarge)
+        if (showInfo) {
+            AlertDialog(
+                onDismissRequest = { showInfo = false },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(R.string.setup_instructions_details))
+                        CalendarLegend(showEstimated = false)
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.action_close)) } },
+            )
+        }
 
         MonthCalendar(
             initialMonth = uiState.month,
@@ -83,10 +118,7 @@ fun SetupScreen(
 
         val count = uiState.menstruations.size
         if (count > 0) {
-            Text(
-                text = pluralStringResource(R.plurals.setup_marked_count, count, count),
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            Tag(pluralStringResource(R.plurals.setup_marked_count, count, count))
         }
 
         val error = uiState.rejection?.let { stringResource(it.messageRes()) }
@@ -98,8 +130,6 @@ fun SetupScreen(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-
-        CalendarLegend(showEstimated = false)
 
         Button(onClick = onConfirm, enabled = uiState.canConfirm, modifier = Modifier.fillMaxWidth()) {
             if (uiState.isSaving) {

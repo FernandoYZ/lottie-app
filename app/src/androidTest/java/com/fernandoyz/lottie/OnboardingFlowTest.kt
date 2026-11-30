@@ -87,8 +87,15 @@ class OnboardingFlowTest {
         composeRule.onNodeWithText(text(R.string.welcome_start)).performClick()
 
         composeRule.onNodeWithText(text(R.string.setup_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.setup_calendar_instructions)).assertIsDisplayed()
+        // short-setup: one line on screen; the details and the legend behind ⓘ.
+        composeRule.onNodeWithText(text(R.string.setup_instructions_short)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.setup_instructions_details)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.calendar_legend_registered)).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.setup_save)).performScrollTo().assertIsNotEnabled()
+
+        composeRule.onNodeWithContentDescription(text(R.string.setup_info_action)).performClick()
+        composeRule.onNodeWithText(text(R.string.setup_instructions_details)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.calendar_legend_registered)).assertIsDisplayed()
     }
 
     // The estimate is computed in the background (smooth-ui S3), so Home may show it a moment after it opens.

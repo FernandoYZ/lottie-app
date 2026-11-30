@@ -9,12 +9,14 @@
 
     <!-- Welcome -->
     <string name="welcome_title">Te damos la bienvenida a Lottie</string>
-    <string name="welcome_body">Lottie te ayuda a llevar un registro personal de tu ciclo menstrual. Para empezar, marca en el calendario tu última menstruación.</string>
+    <string name="welcome_body">Un registro personal de tu ciclo menstrual.</string>
     <string name="welcome_start">Comenzar</string>
 
     <!-- Initial setup (STAGE_4 §4) -->
     <string name="setup_title">Configuración inicial</string>
-    <string name="setup_calendar_instructions">Marca tus últimas menstruaciones; cuantas más marques, mejor será la estimación. Toca el día en que empezó cada una: se marcarán 6 días. Si duró menos, toca el primer día en que ya no la tuviste. Desliza para cambiar de mes.</string>
+    <string name="setup_instructions_short">Toca el primer día de cada menstruación.</string>
+    <string name="setup_instructions_details">Se marcarán 6 días. Si duró menos, toca el primer día en que ya no la tuviste. Cuantas más marques, mejor será la estimación. Desliza para cambiar de mes.</string>
+    <string name="setup_info_action">Cómo marcar</string>
     <plurals name="setup_marked_count">
         <item quantity="one">%d menstruación marcada</item>
         <item quantity="other">%d menstruaciones marcadas</item>
