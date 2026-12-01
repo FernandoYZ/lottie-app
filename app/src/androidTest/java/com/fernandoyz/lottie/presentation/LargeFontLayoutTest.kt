@@ -43,6 +43,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import kotlin.math.ceil
 import kotlin.math.hypot
 
 /** S13: the bottom bar, the calendar cells and the home ring stay readable at 200% font size. Synthetic data only. */
@@ -92,10 +93,15 @@ class LargeFontLayoutTest {
     fun bottomBarLabelsStayOnOneWholeLineAtDoubleFontSize() {
         setBottomBar(fontScale = 2f)
 
+        // The semantics layout result is rebuilt at the full available width, so its didOverflowWidth is
+        // always true for one-line text narrower than the tab. Compare the text's natural width with the
+        // width the label node actually got instead: a cut label gets less than it needs.
         tabLabels.forEach { label ->
             val layout = textLayout(label)
+            val nodeWidth = composeRule.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode().size.width
+            val textWidth = ceil(layout.multiParagraph.intrinsics.maxIntrinsicWidth).toInt()
             assertEquals("\"$label\" lines", 1, layout.lineCount)
-            assertFalse("\"$label\" is cut", layout.didOverflowWidth)
+            assertTrue("\"$label\" is cut: needs $textWidth px, has $nodeWidth px", textWidth <= nodeWidth)
         }
     }
 
