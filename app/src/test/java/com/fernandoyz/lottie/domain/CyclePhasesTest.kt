@@ -24,11 +24,11 @@ class CyclePhasesTest {
 
     @Test
     fun `marked days are menstrual and count the cycle day from the start`() =
-        assertEquals(CycleDayInfo(cycleDay = 3, phase = CyclePhase.Menstrual, basedOnEstimate = false), info(day(6, 3)))
+        assertEquals(CycleDayInfo(cycleDay = 3, phase = CyclePhase.Menstrual, basedOnEstimate = false, pregnancyChance = PregnancyChance.Low), info(day(6, 3)))
 
     @Test
     fun `ovulation is 14 days before the next real start`() =
-        assertEquals(CycleDayInfo(15, CyclePhase.Ovulation, basedOnEstimate = false, inFertileWindow = true), info(day(6, 15)))
+        assertEquals(CycleDayInfo(15, CyclePhase.Ovulation, basedOnEstimate = false, inFertileWindow = true, pregnancyChance = PregnancyChance.High), info(day(6, 15)))
 
     @Test
     fun `days between menstruation and ovulation are follicular, after it luteal`() {
@@ -39,12 +39,12 @@ class CyclePhasesTest {
 
     @Test
     fun `the current cycle uses the estimated next start`() =
-        assertEquals(CycleDayInfo(15, CyclePhase.Ovulation, basedOnEstimate = true, inFertileWindow = true), info(day(7, 13)))
+        assertEquals(CycleDayInfo(15, CyclePhase.Ovulation, basedOnEstimate = true, inFertileWindow = true, pregnancyChance = PregnancyChance.High), info(day(7, 13)))
 
     @Test
     fun `cycles after the estimate repeat the estimated length`() {
         // Estimated cycle starting 27/07: menstruation 27/07 - 31/07, next start 24/08, ovulation 10/08.
-        assertEquals(CycleDayInfo(7, CyclePhase.Follicular, basedOnEstimate = true), info(day(8, 2)))
+        assertEquals(CycleDayInfo(7, CyclePhase.Follicular, basedOnEstimate = true, pregnancyChance = PregnancyChance.Low), info(day(8, 2)))
         assertEquals(CyclePhase.Menstrual, info(day(7, 29))?.phase)
         assertEquals(CyclePhase.Ovulation, info(day(8, 10))?.phase)
     }
@@ -58,6 +58,27 @@ class CyclePhasesTest {
 
         assertEquals(CycleDayInfo(10, phase = null, basedOnEstimate = false), info(day(6, 10), short))
         assertEquals(CyclePhase.Menstrual, info(day(6, 3), short)?.phase)
+    }
+
+    /** pregnancy-chance: high on ovulation and the 2 days before, medium around it, low otherwise (June ovulation: 15/06). */
+    @Test
+    fun `the chance of pregnancy peaks on the ovulation and the two days before`() {
+        assertEquals(PregnancyChance.Low, info(day(6, 3))?.pregnancyChance)
+        assertEquals(PregnancyChance.Low, info(day(6, 9))?.pregnancyChance)
+        assertEquals(PregnancyChance.Medium, info(day(6, 10))?.pregnancyChance)
+        assertEquals(PregnancyChance.Medium, info(day(6, 12))?.pregnancyChance)
+        assertEquals(PregnancyChance.High, info(day(6, 13))?.pregnancyChance)
+        assertEquals(PregnancyChance.High, info(day(6, 15))?.pregnancyChance)
+        assertEquals(PregnancyChance.Medium, info(day(6, 16))?.pregnancyChance)
+        assertEquals(PregnancyChance.Low, info(day(6, 17))?.pregnancyChance)
+    }
+
+    @Test
+    fun `no chance of pregnancy is given when the ovulation cannot be estimated`() {
+        val short = listOf(MenstruationRecord(2, day(6, 15), day(6, 18)), MenstruationRecord(1, day(6, 1), day(6, 6)))
+
+        assertNull(info(day(6, 3), short)?.pregnancyChance)
+        assertNull(info(day(6, 10), short)?.pregnancyChance)
     }
 
     @Test

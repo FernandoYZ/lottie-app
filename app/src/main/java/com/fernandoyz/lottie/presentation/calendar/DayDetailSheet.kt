@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CycleDayInfo
 import com.fernandoyz.lottie.domain.CyclePhase
+import com.fernandoyz.lottie.domain.PregnancyChance
 import com.fernandoyz.lottie.domain.DayAction
 import com.fernandoyz.lottie.domain.DayMark
 import com.fernandoyz.lottie.domain.model.DailyLog
@@ -110,7 +111,8 @@ fun DayDetailContent(
                     info.phase == null -> add(stringResource(R.string.day_detail_phase_unavailable_short))
                     info.phase != CyclePhase.Menstrual || mark == null -> add(stringResource(info.phase.nameRes()))
                 }
-                if (info.inFertileWindow) add(stringResource(R.string.day_detail_fertile_short))
+                // pregnancy-chance: replaces "Fértil" with what it means; the explanation is behind ⓘ.
+                info.pregnancyChance?.let { add(stringResource(it.labelRes())) }
                 if (estimated) add(stringResource(R.string.day_detail_estimated_short))
             }
         }
@@ -150,6 +152,7 @@ fun DayDetailContent(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (info.phase == null) Text(stringResource(R.string.day_detail_phase_unavailable))
                     if (estimated) Text(stringResource(R.string.day_detail_based_on_estimate))
+                    if (info.pregnancyChance != null) Text(stringResource(R.string.pregnancy_chance_info))
                     Text(stringResource(R.string.day_detail_disclaimer))
                 }
             },
@@ -164,6 +167,13 @@ fun CyclePhase.nameRes(): Int = when (this) {
     CyclePhase.Follicular -> R.string.phase_follicular
     CyclePhase.Ovulation -> R.string.phase_ovulation
     CyclePhase.Luteal -> R.string.phase_luteal
+}
+
+@StringRes
+fun PregnancyChance.labelRes(): Int = when (this) {
+    PregnancyChance.Low -> R.string.pregnancy_chance_low
+    PregnancyChance.Medium -> R.string.pregnancy_chance_medium
+    PregnancyChance.High -> R.string.pregnancy_chance_high
 }
 
 @StringRes

@@ -57,12 +57,13 @@ class HomeRingTest {
     }
 
     @Test
-    fun theCycleDayPhaseAndFertileStateAreChips() {
+    fun theCycleDayPhaseAndPregnancyChanceAreChips() {
         setHome(LocalDate.of(2026, 6, 15))
 
         composeRule.onNodeWithText(text(R.string.home_cycle_day_of_short, 15, 28)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.phase_ovulation)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.day_detail_fertile_short)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.pregnancy_chance_high)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.day_detail_fertile_short)).assertDoesNotExist()
         composeRule.onNodeWithText("del ciclo", substring = true).assertDoesNotExist()
     }
 }

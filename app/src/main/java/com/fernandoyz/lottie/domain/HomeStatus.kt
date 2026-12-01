@@ -59,6 +59,8 @@ data class HomeStatus(
     val cycleLengthDays: Int? = null,
     /** Days until the estimated start; null once it has passed (HOME §7.4). */
     val daysToNextPeriod: Int? = null,
+    /** Today's chance of pregnancy; null without records, during a delay or when the ovulation is unknown. */
+    val pregnancyChance: PregnancyChance? = null,
 ) {
     companion object {
 
@@ -96,13 +98,16 @@ data class HomeStatus(
                 ovulation != null && today.isBefore(ovulation) -> HomeHeadline.OvulationIn(days(today, ovulation))
                 else -> HomeHeadline.PeriodIn(days(today, estimate.start))
             }
-            val phase = if (today.isBefore(estimate.start)) CyclePhases.dayInfo(today, records, estimate, today)?.phase else null
+            // Null once the estimated start has passed: during a delay the chance is unknown (pregnancy-chance).
+            val todayInfo = if (today.isBefore(estimate.start)) CyclePhases.dayInfo(today, records, estimate, today) else null
+            val phase = todayInfo?.phase
 
             return HomeStatus(
                 headline = headline,
                 ring = CycleRing(length, days(latest.startDate, today) % length, segments(infos), delayed = false),
                 cycleDay = cycleDay,
                 phase = phase,
+                pregnancyChance = todayInfo?.pregnancyChance,
                 nextFertileWindow = nextFertileWindow(cycleDays, infos, estimate, length, records, today),
                 action = action,
                 cycleLengthDays = length,

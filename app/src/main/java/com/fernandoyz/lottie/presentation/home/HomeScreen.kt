@@ -50,8 +50,10 @@ import com.fernandoyz.lottie.domain.CycleRing
 import com.fernandoyz.lottie.domain.HomeAction
 import com.fernandoyz.lottie.domain.HomeHeadline
 import com.fernandoyz.lottie.domain.CyclePhase
+import com.fernandoyz.lottie.domain.PregnancyChance
 import com.fernandoyz.lottie.domain.HomeStatus
 import com.fernandoyz.lottie.presentation.calendar.nameRes
+import com.fernandoyz.lottie.presentation.calendar.labelRes
 import com.fernandoyz.lottie.presentation.common.Tag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -187,7 +189,7 @@ private fun HomeContent(
             CappedFontScale(RING_MAX_FONT_SCALE) { RingCenter(status.headline) }
         }
 
-        CycleTags(status, uiState.today)
+        CycleTags(status)
 
         // "Editar menstruación" opens the calendar in edit mode (HOME §7.1).
         Button(
@@ -255,16 +257,16 @@ private fun RingCenter(headline: HomeHeadline) {
     }
 }
 
-/** home-ring: "Día 12 de 28 · Folicular · Fértil" as chips, like the day detail. */
+/** home-ring: "Día 12 de 28 · Folicular · Embarazo: probabilidad alta" as chips, like the day detail. */
 @Composable
-private fun CycleTags(status: HomeStatus, today: LocalDate) {
+private fun CycleTags(status: HomeStatus) {
     val day = status.cycleDay ?: return
-    val fertile = status.nextFertileWindow?.let { (start, end) -> !today.isBefore(start) && !today.isAfter(end) } == true
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Tag(status.cycleLengthDays?.let { stringResource(R.string.home_cycle_day_of_short, day, it) } ?: stringResource(R.string.day_detail_cycle_day_short, day))
         // "3 · día de menstruación" in the ring already says it.
         status.phase?.takeIf { !(it == CyclePhase.Menstrual && status.headline is HomeHeadline.MenstruationDay) }?.let { Tag(stringResource(it.nameRes())) }
-        if (fertile) Tag(stringResource(R.string.day_detail_fertile_short))
+        // pregnancy-chance: says what "fértil" means for the user; the explanation is behind ⓘ.
+        status.pregnancyChance?.let { Tag(stringResource(it.labelRes())) }
     }
 }
 
@@ -371,6 +373,7 @@ private fun NextDatesCard(estimate: PeriodEstimate, status: HomeStatus) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (estimate.isApproximate) Text(stringResource(R.string.estimate_approximate))
+                    Text(stringResource(R.string.pregnancy_chance_info))
                     Text(stringResource(R.string.estimate_disclaimer))
                 }
             },

@@ -214,6 +214,11 @@
     <string name="day_detail_disclaimer">Las fases y la ventana fértil son una aproximación del método del calendario: no son exactas con ciclos irregulares. No uses esta estimación para evitar ni buscar un embarazo.</string>
     <string name="day_detail_cycle_day_short">Día %1$d</string>
     <string name="day_detail_fertile_short">Fértil</string>
+    <!-- pregnancy-chance: 3 levels, never "sin riesgo"; the explanation opens from ⓘ. -->
+    <string name="pregnancy_chance_low">Embarazo: probabilidad baja</string>
+    <string name="pregnancy_chance_medium">Embarazo: probabilidad media</string>
+    <string name="pregnancy_chance_high">Embarazo: probabilidad alta</string>
+    <string name="pregnancy_chance_info">La probabilidad de embarazo es mayor el día de la ovulación y los 2 días anteriores. Se calcula con las fechas de tus ciclos, así que tu ovulación real puede ser otro día. No es un método anticonceptivo: «baja» no significa sin riesgo.</string>
     <string name="day_detail_estimated_short">Estimado</string>
     <string name="day_detail_phase_unavailable_short">Fase no disponible</string>
     <string name="day_detail_mark_registered">Menstruación</string>

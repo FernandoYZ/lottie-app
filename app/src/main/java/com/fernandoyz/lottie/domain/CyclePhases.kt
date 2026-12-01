@@ -7,6 +7,14 @@ import java.time.temporal.ChronoUnit
 
 enum class CyclePhase { Menstrual, Follicular, Ovulation, Luteal }
 
+/**
+ * pregnancy-chance: how likely a pregnancy is on a day, in 3 levels on purpose (a percentage would look
+ * more precise than an estimated ovulation allows). Based on the fertile window of about 6 days ending on
+ * ovulation, with the peak on the 2 days before it (Wilcox et al., 1995). Low never means no risk, and this
+ * is not a contraceptive method.
+ */
+enum class PregnancyChance { Low, Medium, High }
+
 data class CycleDayInfo(
     /** 1 on the first day of the menstruation that starts the cycle. */
     val cycleDay: Int,
@@ -16,6 +24,8 @@ data class CycleDayInfo(
     val basedOnEstimate: Boolean,
     /** Within the estimated fertile window: the 5 days before ovulation and the ovulation day. */
     val inFertileWindow: Boolean = false,
+    /** Null when the ovulation cannot be estimated for this cycle. */
+    val pregnancyChance: PregnancyChance? = null,
 )
 
 /**
@@ -72,8 +82,21 @@ object CyclePhases {
             phase = phase,
             basedOnEstimate = cycle.estimated,
             inFertileWindow = cycle.isFertile(date),
+            pregnancyChance = ovulation?.let { pregnancyChance(ChronoUnit.DAYS.between(date, it)) },
         )
     }
+
+    /**
+     * [daysToOvulation] is positive before the ovulation. High: ovulation and the 2 days before. Medium: the
+     * 3 days before those, and the day after the ovulation as a margin for the estimate. Low: the rest.
+     */
+    internal fun pregnancyChance(daysToOvulation: Long): PregnancyChance = when (daysToOvulation) {
+        in 0L..HIGH_CHANCE_DAYS_BEFORE -> PregnancyChance.High
+        in -1L..FERTILE_DAYS_BEFORE_OVULATION -> PregnancyChance.Medium
+        else -> PregnancyChance.Low
+    }
+
+    private const val HIGH_CHANCE_DAYS_BEFORE = 2L
 
     /** Phase of each day of [month] with cycle data, for the phase colours (PHASE_COLORS §1). */
     fun phasesFor(month: YearMonth, records: List<MenstruationRecord>, estimate: PeriodEstimate?, today: LocalDate): Map<LocalDate, CyclePhase> =

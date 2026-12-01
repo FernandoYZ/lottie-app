@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CycleDayInfo
+import com.fernandoyz.lottie.domain.PregnancyChance
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.HistoryChange
 import com.fernandoyz.lottie.domain.DayMark
@@ -135,7 +136,7 @@ class Stage3ScreensTest {
                 CalendarScreen(
                     uiState = state,
                     onMonthChanged = {},
-                    onDayTapped = onDayTapped,
+                    onDayTapped = onDayTapped,
                     onDayLongPressed = {},
                     onDismissDayDetail = {},
                     onEditToggled = onEditToggled,
@@ -250,7 +251,10 @@ class Stage3ScreensTest {
                 DayDetailContent(
                     date = LocalDate.of(2026, 6, 15),
                     mark = DayMark.Estimated,
-                    info = CycleDayInfo(cycleDay = 15, phase = CyclePhase.Ovulation, basedOnEstimate = true, inFertileWindow = true),
+                    info = CycleDayInfo(
+                        cycleDay = 15, phase = CyclePhase.Ovulation, basedOnEstimate = true, inFertileWindow = true,
+                        pregnancyChance = PregnancyChance.High,
+                    ),
                 )
             }
         }
@@ -258,13 +262,14 @@ class Stage3ScreensTest {
         composeRule.onNodeWithText(text(R.string.day_detail_mark_estimated)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.day_detail_cycle_day_short, 15)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.phase_ovulation)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.day_detail_fertile_short)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.pregnancy_chance_high)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.day_detail_estimated_short)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.day_detail_disclaimer)).assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription(text(R.string.day_detail_info_action)).performClick()
         composeRule.onNodeWithText(text(R.string.day_detail_disclaimer)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.day_detail_based_on_estimate)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.pregnancy_chance_info)).assertIsDisplayed()
     }
 
     @Test
