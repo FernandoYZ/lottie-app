@@ -2,6 +2,7 @@ package com.fernandoyz.lottie.core.navigation
 
 import androidx.navigation.NavBackStackEntry
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
@@ -166,7 +167,13 @@ fun LottieNavHost(
                 if (isTabSwitch()) fadeIn(tween(TAB_FADE_MS)) else slideInHorizontally(tween(SLIDE_MS)) { -it / 4 } + fadeIn(tween(SLIDE_MS))
             },
             popExitTransition = {
-                if (isTabSwitch()) fadeOut(tween(TAB_FADE_MS)) else slideOutHorizontally(tween(SLIDE_MS)) { it }
+                // predictive-back: while the back gesture is dragged the top screen shrinks a little and slides
+                // away (Material predictive back); Navigation seeks this transition with the finger.
+                if (isTabSwitch()) {
+                    fadeOut(tween(TAB_FADE_MS))
+                } else {
+                    scaleOut(tween(SLIDE_MS), targetScale = 0.9f) + slideOutHorizontally(tween(SLIDE_MS)) { it / 2 } + fadeOut(tween(SLIDE_MS))
+                }
             },
         ) {
             composable(LottieDestinations.WELCOME) {
