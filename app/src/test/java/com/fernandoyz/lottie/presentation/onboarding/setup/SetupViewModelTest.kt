@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.onboarding.setup
 
+import androidx.lifecycle.SavedStateHandle
 import com.fernandoyz.lottie.MainDispatcherRule
 import com.fernandoyz.lottie.data.FailingDataStore
 import com.fernandoyz.lottie.data.InMemoryDataStore
@@ -17,6 +18,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -36,7 +39,22 @@ class SetupViewModelTest {
     private val setupRepository = SetupRepository(InMemoryDataStore())
     private val historyRepository = HistoryRepository(FakeMenstruationRecordDao(), setupRepository)
 
-    private fun viewModel(history: HistoryRepository = historyRepository) = SetupViewModel(history, clock)
+    private fun viewModel(
+        history: HistoryRepository = historyRepository,
+        savedState: SavedStateHandle = SavedStateHandle(),
+        clock: Clock = this.clock,
+    ) = SetupViewModel(history, savedState, clock)
+
+    /** What the system restores after process death: the saved values only, no live objects. */
+    private fun restored(handle: SavedStateHandle) =
+        SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
+
+    /** A clock the test can move forward, as when midnight passes with the screen open. */
+    private class MovingClock(var now: Instant, private val zone: ZoneId) : Clock() {
+        override fun getZone(): ZoneId = zone
+        override fun withZone(zone: ZoneId): Clock = MovingClock(now, zone)
+        override fun instant(): Instant = now
+    }
     private fun ranges(vm: SetupViewModel) = vm.uiState.value.menstruations.map { it.startDate to it.endDate }
 
     @Test
@@ -135,5 +153,57 @@ class SetupViewModelTest {
 
         assertTrue(vm.uiState.value.saveFailed)
         assertFalse(vm.uiState.value.isSaved)
+    }
+
+    @Test
+    fun `marked days and the shown month survive process death`() {
+        val savedState = SavedStateHandle()
+        val before = viewModel(savedState = savedState)
+        before.onMonthChanged(YearMonth.of(2026, 10))
+        before.onDayTapped(day(10, 5))
+        before.onDayTapped(day(10, 9)) // 05/10 - 08/10
+        before.onDayTapped(day(10, 20)) // 20/10 - 23/10, the fill adapts to the first one
+
+        val after = viewModel(savedState = restored(savedState))
+
+        assertEquals(listOf(day(10, 5) to day(10, 8), day(10, 20) to day(10, 23)), ranges(after).sortedBy { it.first })
+        assertEquals(YearMonth.of(2026, 10), after.uiState.value.month)
+        assertTrue(after.uiState.value.canConfirm)
+    }
+
+    @Test
+    fun `restored menstruations can still be edited`() {
+        val savedState = SavedStateHandle()
+        viewModel(savedState = savedState).onDayTapped(day(2))
+        val after = viewModel(savedState = restored(savedState))
+
+        after.onDayTapped(day(10, 5))
+        after.onDayTapped(day(2)) // removes only the restored one
+
+        assertEquals(listOf(day(10, 5) to day(10, 10)), ranges(after))
+    }
+
+    @Test
+    fun `a tap uses the current day, not the day the screen opened`() {
+        val movingClock = MovingClock(clock.instant(), zone)
+        val vm = viewModel(clock = movingClock)
+
+        movingClock.now = movingClock.now.plus(Duration.ofDays(1)) // midnight passed with the screen open
+        vm.onDayTapped(day(20)) // tomorrow when the screen opened, today now
+
+        assertEquals(day(20), vm.uiState.value.today)
+        assertEquals(null, vm.uiState.value.rejection)
+        assertEquals(listOf(day(20)), vm.uiState.value.menstruations.map { it.startDate })
+    }
+
+    @Test
+    fun `resuming picks up a new day`() {
+        val movingClock = MovingClock(clock.instant(), zone)
+        val vm = viewModel(clock = movingClock)
+
+        movingClock.now = movingClock.now.plus(Duration.ofDays(1))
+        vm.onResumed()
+
+        assertEquals(day(20), vm.uiState.value.today)
     }
 }
