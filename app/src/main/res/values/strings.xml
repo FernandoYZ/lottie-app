@@ -429,6 +429,8 @@
     <string name="reminder_daily_log">¿Cómo te sentiste hoy? Registra tu día.</string>
     <string name="reminder_public_text">Tienes un recordatorio</string>
     <string name="reminders_title">Recordatorios</string>
+    <string name="reminders_may_be_late">Pueden llegar tarde si no permites las alarmas.</string>
+    <string name="reminders_allow_alarms">Permitir</string>
     <string name="reminders_period_soon">Menstruación próxima</string>
     <string name="reminders_fertile_window">Ventana fértil</string>
     <string name="reminders_daily_log">Registro diario</string>

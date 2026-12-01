@@ -1,5 +1,8 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import com.fernandoyz.lottie.reminders.ExactAlarms
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import android.content.Intent
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -125,8 +128,31 @@ fun SettingsRoute(
         if (uri != null) viewModel.onImportFileChosen { withContext(Dispatchers.IO) { readBackupFile(appContext, uri) } }
     }
 
+    // exact-reminders: checked again on return from the system screen where the permission is granted.
+    var exactAlarmsAllowed by remember { mutableStateOf(ExactAlarms.allowed(context)) }
+    val alarmsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        authenticator?.onSystemScreenFinished()
+        exactAlarmsAllowed = ExactAlarms.allowed(context)
+    }
+    LifecycleResumeEffect(Unit) {
+        exactAlarmsAllowed = ExactAlarms.allowed(context)
+        onPauseOrDispose {}
+    }
+
     SettingsScreen(
         uiState = uiState,
+        remindersMayBeLate = !exactAlarmsAllowed,
+        onAllowExactAlarms = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val intent = Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+                authenticator?.onSystemScreenStarted()
+                try {
+                    alarmsLauncher.launch(intent)
+                } catch (e: ActivityNotFoundException) {
+                    authenticator?.onSystemScreenFinished()
+                }
+            }
+        },
         onCycleLengthChanged = viewModel::onCycleLengthChanged,
         onSave = viewModel::onSave,
         onCancelCycleEdits = viewModel::onCancelCycleEdits,
@@ -218,6 +244,8 @@ fun SettingsScreen(
     onPeriodLengthChanged: (String) -> Unit = {},
     onLutealLengthChanged: (String) -> Unit = {},
     onCancelCycleEdits: () -> Unit = {},
+    remindersMayBeLate: Boolean = false,
+    onAllowExactAlarms: () -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -243,7 +271,7 @@ fun SettingsScreen(
     ) {
         // tab-titles: no "Ajustes" title, the bottom bar already says it.
         // settings-order: reminders are what people change most, so they come first.
-        RemindersSection(uiState, onReminderToggled, onReminderTimeChanged, onReminderTextChanged)
+        RemindersSection(uiState, remindersMayBeLate, onAllowExactAlarms, onReminderToggled, onReminderTimeChanged, onReminderTextChanged)
         HorizontalDivider()
         Text(
             text = stringResource(R.string.settings_cycle_title),
@@ -458,6 +486,8 @@ private val reminderRows = listOf(
 @Composable
 private fun RemindersSection(
     uiState: SettingsUiState,
+    remindersMayBeLate: Boolean,
+    onAllowExactAlarms: () -> Unit,
     onReminderToggled: (Reminder, Boolean) -> Unit,
     onReminderTimeChanged: (Reminder, LocalTime) -> Unit,
     onReminderTextChanged: (Reminder, String) -> Unit,
@@ -495,6 +525,18 @@ private fun RemindersSection(
             }
         }
 
+        // exact-reminders: without the alarms permission Android may hold a reminder back for hours.
+        if (remindersMayBeLate && uiState.reminders.enabled.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.reminders_may_be_late),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onAllowExactAlarms) { Text(stringResource(R.string.reminders_allow_alarms)) }
+            }
+        }
         if (uiState.notificationPermissionDenied) ErrorText(stringResource(R.string.reminders_permission_denied))
         if (uiState.reminderSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
     }
