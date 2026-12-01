@@ -348,17 +348,21 @@ private fun BodySections(body: BodySummary) {
     val first = body.firstWeight
     val last = body.lastWeight
     if (first != null && last != null) {
-        val text = when {
-            body.weights.count { it != null } == 1 -> stringResource(R.string.summary_weight_single, formatFixed(first, 1))
+        val single = body.weights.count { it != null } == 1
+        val change = (if (last > first) "+" else "−") + formatFixed(kotlin.math.abs(last - first), 1)
+        val spoken = when {
+            single -> stringResource(R.string.summary_weight_single, formatFixed(first, 1))
             first == last -> stringResource(R.string.summary_weight_same, formatFixed(first, 1), formatFixed(last, 1))
-            else -> stringResource(
-                R.string.summary_weight_change,
-                formatFixed(first, 1),
-                formatFixed(last, 1),
-                (if (last > first) "+" else "−") + formatFixed(kotlin.math.abs(last - first), 1),
-            )
+            else -> stringResource(R.string.summary_weight_change, formatFixed(first, 1), formatFixed(last, 1), change)
         }
-        BodySection(R.string.summary_weight_title, text) { LineChart(body.weights, color) }
+        // weight-headline: the change is what matters, so it is the big number; first and last go small.
+        // With one weight, or no change, the weight itself is the headline.
+        BodySection(
+            title = R.string.summary_weight_title,
+            text = if (single || first == last) null else stringResource(R.string.summary_weight_range, formatFixed(first, 1), formatFixed(last, 1)),
+            headline = stringResource(R.string.summary_weight_headline, if (single || first == last) formatFixed(last, 1) else change),
+            spoken = spoken,
+        ) { LineChart(body.weights, color) }
     }
     body.waterAverageMl?.let { average ->
         val text = pluralStringResource(R.plurals.summary_water_average, body.waterDays, formatFixed(average / 100, 1), body.waterDays)
@@ -367,11 +371,28 @@ private fun BodySections(body: BodySummary) {
 }
 
 @Composable
-private fun BodySection(@StringRes title: Int, text: String, chart: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+private fun BodySection(
+    @StringRes title: Int,
+    text: String?,
+    headline: String? = null,
+    spoken: String? = null,
+    chart: @Composable () -> Unit,
+) {
+    // With a headline, screen readers hear the whole sentence once instead of the loose numbers.
+    val semantics = if (spoken != null) Modifier.semantics(mergeDescendants = true) { contentDescription = spoken } else Modifier
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = semantics) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
+            headline?.let { Text(it, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary) }
+        }
         chart()
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        text?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (headline != null) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+            )
+        }
     }
 }
 

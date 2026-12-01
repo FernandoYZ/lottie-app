@@ -2,6 +2,7 @@ package com.fernandoyz.lottie.presentation
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -57,8 +58,30 @@ class BodyChartsScreenTest {
         )
 
         composeRule.onNodeWithText(text(R.string.summary_temperature_range, "36,40", "36,90")).performScrollTo().assertExists()
-        composeRule.onNodeWithText(text(R.string.summary_weight_change, "65,4", "66,0", "+0,6")).performScrollTo().assertExists()
+        composeRule.onNodeWithContentDescription(text(R.string.summary_weight_change, "65,4", "66,0", "+0,6")).performScrollTo().assertExists()
         composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.summary_water_average, 2, "1,5", 2)).performScrollTo().assertExists()
+    }
+
+    /** weight-headline: the change is the big number; first and last go small under the chart. */
+    @Test
+    fun theWeightChangeIsTheHeadline() {
+        show(
+            listOf(
+                DailyLog(LocalDate.of(2026, 6, 2), weightTenthsKg = 654),
+                DailyLog(LocalDate.of(2026, 6, 20), weightTenthsKg = 660),
+            ),
+        )
+
+        composeRule.onNodeWithText(text(R.string.summary_weight_headline, "+0,6"), useUnmergedTree = true).performScrollTo().assertExists()
+        composeRule.onNodeWithText(text(R.string.summary_weight_range, "65,4", "66,0"), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun oneWeightIsTheHeadlineWithoutARange() {
+        show(listOf(DailyLog(LocalDate.of(2026, 6, 2), weightTenthsKg = 654)))
+
+        composeRule.onNodeWithText(text(R.string.summary_weight_headline, "65,4"), useUnmergedTree = true).performScrollTo().assertExists()
+        composeRule.onNodeWithText(text(R.string.summary_weight_range, "65,4", "65,4"), useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

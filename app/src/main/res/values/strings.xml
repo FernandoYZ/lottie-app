@@ -79,6 +79,8 @@
     <string name="summary_weight_change">Primer registro: %1$s kg · Último: %2$s kg (%3$s kg)</string>
     <string name="summary_weight_same">Primer registro: %1$s kg · Último: %2$s kg</string>
     <string name="summary_weight_single">%1$s kg</string>
+    <string name="summary_weight_headline">%1$s kg</string>
+    <string name="summary_weight_range">%1$s → %2$s kg</string>
     <string name="summary_water_title">Agua</string>
     <plurals name="summary_water_average">
         <item quantity="one">Promedio: %1$s L en %2$d día</item>
