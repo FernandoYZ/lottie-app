@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.presentation.common.InfoButton
+import com.fernandoyz.lottie.presentation.about.AboutDialog
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -364,6 +365,11 @@ fun SettingsScreen(
 
         HorizontalDivider()
         PrivacySection(uiState, onAppLockToggled, onEraseRequested, onExportRequested, onImportRequested, onHideSexualContentChanged)
+        HorizontalDivider()
+        // v01-readiness S9: version, privacy note and licences, last because it is rarely opened.
+        var showAbout by rememberSaveable { mutableStateOf(false) }
+        ActionRow(stringResource(R.string.about_title), enabled = true, onClick = { showAbout = true })
+        if (showAbout) AboutDialog(onClose = { showAbout = false })
     }
 
     if (uiState.exportDialogOpen) ExportPasswordDialog(uiState.exportPasswordError, onExportPasswordsEntered, onExportDismissed)
@@ -434,6 +440,13 @@ private fun PrivacySection(
             )
         }
         if (uiState.hideSexualContentSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
+        // v01-readiness S7: there is no cloud backup, so the export is the only way to keep the data.
+        Text(
+            text = stringResource(R.string.privacy_local_only),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
         // SECURITY §3. settings-order: plain list rows instead of a stack of outlined buttons.
         ActionRow(stringResource(R.string.backup_export), enabled = !uiState.backupBusy, onClick = onExportRequested)
         ActionRow(stringResource(R.string.backup_import), enabled = !uiState.backupBusy, onClick = onImportRequested)

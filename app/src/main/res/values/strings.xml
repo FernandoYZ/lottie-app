@@ -105,6 +105,18 @@
     <string name="backup_exported">Copia exportada.</string>
     <string name="backup_imported">Copia importada.</string>
     <string name="backup_file_error">No se pudo leer o guardar el archivo. Inténtalo de nuevo.</string>
+    <!-- v01-readiness S7 and S9 -->
+    <string name="privacy_local_only">Tus datos solo están en este teléfono. Exporta una copia antes de cambiar de móvil.</string>
+    <string name="about_title">Acerca de</string>
+    <string name="about_version">Versión %1$s</string>
+    <string name="about_privacy_body">Tus datos se guardan solo en este teléfono. Lottie no tiene cuentas, anuncios ni analíticas. La copia que exportas va cifrada con tu contraseña y solo se guarda donde tú elijas.</string>
+    <string name="about_permissions_title">Permisos</string>
+    <string name="about_permission_notifications">Notificaciones: para mostrar tus recordatorios.</string>
+    <string name="about_permission_alarms">Alarmas exactas: para que los recordatorios lleguen a su hora.</string>
+    <string name="about_permission_boot">Inicio del teléfono: para reprogramar los recordatorios tras reiniciar.</string>
+    <string name="about_permission_lock">Huella o bloqueo del teléfono: solo si activas Bloquear Lottie.</string>
+    <string name="about_libraries_title">Bibliotecas de código abierto</string>
+    <string name="about_licence_apache">Licencia Apache 2.0</string>
     <!-- PREDICTIONS §5 -->
     <string name="stats_average_cycle_all_excluded">Duración media del ciclo: todos los ciclos están excluidos</string>
     <string name="stats_average_period_all_excluded">Duración media de la menstruación: todos los ciclos están excluidos</string>
