@@ -69,6 +69,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -534,7 +535,13 @@ private fun RemindersSection(
                         modifier = Modifier.alpha(if (checked) 1f else DISABLED_ALPHA),
                     )
                 }
-                Switch(checked = checked, onCheckedChange = { onReminderToggled(reminder, it) })
+                // v01-readiness S13: TalkBack says which reminder the switch turns on, not only "interruptor".
+                val switchLabel = stringResource(reminder.labelRes())
+                Switch(
+                    checked = checked,
+                    onCheckedChange = { onReminderToggled(reminder, it) },
+                    modifier = Modifier.semantics { contentDescription = switchLabel },
+                )
             }
         }
 

@@ -3,6 +3,10 @@ package com.fernandoyz.lottie.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -42,6 +46,19 @@ class ReminderLateHintTest {
         composeRule.onNodeWithText(context.getString(R.string.reminders_may_be_late)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.reminders_allow_alarms)).performClick()
         assertTrue(asked)
+    }
+
+    /** v01-readiness S13: TalkBack names each reminder switch, not just "interruptor". */
+    @Test
+    fun eachReminderSwitchSaysWhichReminderItIs() {
+        composeRule.setContent {
+            LottieTheme { SettingsScreen(uiState = withReminder, onCycleLengthChanged = {}, onSave = {}) }
+        }
+
+        composeRule.onNode(hasContentDescription(context.getString(R.string.reminders_pill)) and isToggleable())
+            .assertIsOn()
+        composeRule.onNode(hasContentDescription(context.getString(R.string.reminders_daily_log)) and isToggleable())
+            .assertIsOff()
     }
 
     @Test
