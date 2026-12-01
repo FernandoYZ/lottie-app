@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Dark window background at cold start, so dark mode does not flash white. -->
+    <style name="Theme.Lottie" parent="android:Theme.Material.NoActionBar" />
+</resources>

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -10,6 +12,23 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+// Upload signing: read from local.properties first, then environment variables. Nothing secret lives
+// in git; without all four values the release build still assembles, unsigned.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
+fun signingValue(name: String): String? =
+    (localProperties.getProperty(name) ?: System.getenv(name))?.takeIf { it.isNotBlank() }
+
+val uploadStoreFile = signingValue("LOTTIE_UPLOAD_STORE_FILE")
+val uploadStorePassword = signingValue("LOTTIE_UPLOAD_STORE_PASSWORD")
+val uploadKeyAlias = signingValue("LOTTIE_UPLOAD_KEY_ALIAS")
+val uploadKeyPassword = signingValue("LOTTIE_UPLOAD_KEY_PASSWORD")
+val hasUploadSigning = listOf(uploadStoreFile, uploadStorePassword, uploadKeyAlias, uploadKeyPassword)
+    .all { it != null }
+
 android {
     namespace = "com.fernandoyz.lottie"
     compileSdk {
@@ -21,13 +40,27 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasUploadSigning) {
+            create("release") {
+                storeFile = rootProject.file(uploadStoreFile!!)
+                storePassword = uploadStorePassword
+                keyAlias = uploadKeyAlias
+                keyPassword = uploadKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasUploadSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

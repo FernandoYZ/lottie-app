@@ -17,6 +17,10 @@ local.properties
 # Personal menstrual data: never commit
 registro.csv
 
+# Signing keys: never commit
+*.jks
+*.keystore
+
 # Editor settings
 .vscode/
 
