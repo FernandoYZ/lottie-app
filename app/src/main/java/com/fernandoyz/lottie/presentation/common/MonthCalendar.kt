@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -152,6 +153,9 @@ fun WeekStrip(
     fertileDaysFor: (YearMonth) -> Set<LocalDate> = { emptySet() },
     loggedDays: Set<LocalDate> = emptySet(),
     phasesFor: (YearMonth) -> Map<LocalDate, CyclePhase> = { emptyMap() },
+    /** home-day-focus: the focused day (null: today) and the long press that opens its detail. */
+    selectedDay: LocalDate? = null,
+    onDayLongClick: ((LocalDate) -> Unit)? = null,
 ) {
     val months = days.map(YearMonth::from).distinct()
     val phases = months.flatMap { phasesFor(it).entries }.associate { it.key to it.value }
@@ -173,7 +177,8 @@ fun WeekStrip(
                         cycleDay = null,
                         phase = phases[date],
                         onClick = { onDayClick(date) },
-                        onLongClick = null,
+                        onLongClick = onDayLongClick?.let { { it(date) } },
+                        isSelected = if (selectedDay != null || onDayLongClick != null) date == (selectedDay ?: today) else null,
                     )
                 }
             }
@@ -251,6 +256,8 @@ private fun DayCell(
     phase: CyclePhase?,
     onClick: (() -> Unit)?,
     onLongClick: (() -> Unit)?,
+    /** home-day-focus: null where days cannot be selected (the month calendar). */
+    isSelected: Boolean? = null,
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val markDescription = when (mark) {
@@ -282,6 +289,8 @@ private fun DayCell(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            // home-day-focus: the focused week day sits on a soft tile, behind its marks.
+            .then(if (isSelected == true) Modifier.background(MaterialTheme.colorScheme.secondaryContainer, SelectedShape) else Modifier)
             .then(
                 if (interactive) {
                     Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
@@ -296,6 +305,7 @@ private fun DayCell(
                     onClick { onClick(); true }
                 }
                 if (onLongClick != null) onLongClick(label = detailLabel) { onLongClick(); true }
+                if (isSelected != null) selected = isSelected
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -462,3 +472,4 @@ private fun ComposeTextStyle.tight(): ComposeTextStyle = copy(
 
 private val TODAY_RING_WIDTH = 2.dp
 private val TODAY_RING_GAP = 2.dp
+private val SelectedShape = RoundedCornerShape(12.dp)

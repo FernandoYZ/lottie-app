@@ -210,6 +210,27 @@ class HistoryViewModelTest {
         assertEquals((15..21).map { LocalDate.of(2026, 6, it) }, vm.uiState.value.week) // 15/06/2026 is a Monday
     }
 
+    /** home-day-focus: focusing a week day shows Home from that day; today, or "Volver a hoy", clears it. */
+    @Test
+    fun `focusing a week day shows home from that day without opening its detail`() = runTest {
+        repository.add(LocalDate.of(2026, 6, 13), LocalDate.of(2026, 6, 16), today)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
+
+        vm.onDayFocused(LocalDate.of(2026, 6, 14))
+
+        assertEquals(LocalDate.of(2026, 6, 14), vm.uiState.value.focusedDay)
+        assertEquals(HomeHeadline.MenstruationDay(2), vm.uiState.value.focusStatus.headline)
+        assertNull(vm.uiState.value.selectedDay)
+
+        vm.onDayFocused(today)
+        assertNull(vm.uiState.value.focusedDay)
+        assertEquals(vm.uiState.value.homeStatus, vm.uiState.value.focusStatus)
+
+        vm.onDayFocused(LocalDate.of(2026, 6, 14))
+        vm.onFocusToday()
+        assertNull(vm.uiState.value.focusedDay)
+    }
+
     @Test
     fun `tapping a week day opens its detail and changes nothing`() = runTest {
         repository.add(LocalDate.of(2026, 6, 13), LocalDate.of(2026, 6, 16), today)

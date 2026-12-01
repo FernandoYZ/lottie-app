@@ -98,6 +98,12 @@ object CyclePhases {
 
     private const val HIGH_CHANCE_DAYS_BEFORE = 2L
 
+    /** home-day-focus: start, next start and ovulation of the cycle that contains [date]; null before the first record. */
+    data class CycleSpan(val start: LocalDate, val nextStart: LocalDate?, val ovulation: LocalDate?)
+
+    fun cycleSpan(date: LocalDate, records: List<MenstruationRecord>, estimate: PeriodEstimate?, today: LocalDate): CycleSpan? =
+        cycleAt(date, records.sortedBy { it.startDate }, estimate, today)?.let { CycleSpan(it.start, it.nextStart, it.ovulation) }
+
     /** Phase of each day of [month] with cycle data, for the phase colours (PHASE_COLORS §1). */
     fun phasesFor(month: YearMonth, records: List<MenstruationRecord>, estimate: PeriodEstimate?, today: LocalDate): Map<LocalDate, CyclePhase> =
         (1..month.lengthOfMonth()).map(month::atDay)

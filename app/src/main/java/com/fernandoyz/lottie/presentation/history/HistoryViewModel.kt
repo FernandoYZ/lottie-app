@@ -61,6 +61,8 @@ data class HistoryUiState(
     val logs: Map<LocalDate, DailyLog> = emptyMap(),
     /** Week day whose detail is open (HOME §7.2). */
     val selectedDay: LocalDate? = null,
+    /** home-day-focus: week day Home is showing instead of today; null means today. */
+    val focusedDay: LocalDate? = null,
     /** "¿Retraso?" and the excluded cycles (PREDICTIONS §5). */
     val adjustments: PredictionAdjustments = PredictionAdjustments(),
     /** The last change from Home, while its "Deshacer" snackbar shows (undo-snackbars S1). */
@@ -68,6 +70,11 @@ data class HistoryUiState(
 ) {
     /** Ring, headline, phase and main action of Home (HOME §2-§5). */
     val homeStatus: HomeStatus by lazy { HomeStatus.of(records, estimate, today) }
+
+    /** home-day-focus: ring, centre and chips of [focusedDay]; the buttons and the dates card keep [homeStatus]. */
+    val focusStatus: HomeStatus by lazy {
+        focusedDay?.let { HomeStatus.forDay(records, estimate, it, today) } ?: homeStatus
+    }
 
     /**
      * History tab (STATISTICS §2-§3): history-only means, so a manual cycle length does not change them.
@@ -160,6 +167,15 @@ class HistoryViewModel(
     }
 
     fun onDismissDayDetail() = _uiState.update { it.copy(selectedDay = null) }
+
+    /** home-day-focus: Home shows [date]; focusing today goes back to today. */
+    fun onDayFocused(date: LocalDate) {
+        if (_uiState.value.isLoading || _uiState.value.loadFailed) return
+        _uiState.update { it.copy(focusedDay = date.takeIf { day -> day != it.today }) }
+    }
+
+    /** home-day-focus: "Volver a hoy". */
+    fun onFocusToday() = _uiState.update { it.copy(focusedDay = null) }
 
     /** "Mover a mañana" (PREDICTIONS §5.1): the estimated start becomes tomorrow until a new menstruation is registered. */
     fun onDelayToTomorrow() {

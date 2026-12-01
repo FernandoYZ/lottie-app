@@ -1,5 +1,9 @@
 package com.fernandoyz.lottie.presentation.home
 
+import java.util.Locale
+import java.time.format.DateTimeFormatter
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,6 +92,8 @@ fun HomeRoute(
         onOpenDailyLog = { onOpenDailyLog(uiState.today) },
         onEditMenstruations = onEditMenstruations,
         onDayTapped = viewModel::onDayTapped,
+        onDayFocused = viewModel::onDayFocused,
+        onFocusToday = viewModel::onFocusToday,
         onDismissDayDetail = viewModel::onDismissDayDetail,
         onDelayToTomorrow = viewModel::onDelayToTomorrow,
         onUndo = viewModel::onUndo,
@@ -115,6 +121,8 @@ fun HomeScreen(
     onDelayToTomorrow: () -> Unit = {},
     onUndo: () -> Unit = {},
     onUndoDismissed: () -> Unit = {},
+    onDayFocused: (LocalDate) -> Unit = {},
+    onFocusToday: () -> Unit = {},
 ) {
     when {
         uiState.isLoading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -133,7 +141,7 @@ fun HomeScreen(
         }
 
         else -> Box(modifier.fillMaxSize()) {
-            HomeContent(uiState, onMainAction, onOpenDailyLog, onEditMenstruations, onDayTapped, onDelayToTomorrow)
+            HomeContent(uiState, onMainAction, onOpenDailyLog, onEditMenstruations, onDayTapped, onDelayToTomorrow, onDayFocused, onFocusToday, onOpenDailyLogFor)
             // "Empezó/Terminó mi menstruación" can be undone (undo-snackbars S1).
             UndoSnackbar(uiState.undo, onUndo, onUndoDismissed, Modifier.align(Alignment.BottomCenter))
         }
@@ -160,9 +168,15 @@ private fun HomeContent(
     onEditMenstruations: () -> Unit,
     onDayTapped: (LocalDate) -> Unit,
     onDelayToTomorrow: () -> Unit,
+    onDayFocused: (LocalDate) -> Unit,
+    onFocusToday: () -> Unit,
+    onOpenDailyLogFor: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val status = uiState.homeStatus
+    // home-day-focus: ring, centre and chips follow the focused week day; buttons and the card stay on today.
+    val focus = uiState.focusStatus
+    val focusedDay = uiState.focusedDay
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -175,7 +189,9 @@ private fun HomeContent(
             days = uiState.week,
             today = uiState.today,
             marksFor = uiState::marksFor,
-            onDayClick = onDayTapped,
+            onDayClick = onDayFocused,
+            selectedDay = focusedDay,
+            onDayLongClick = onDayTapped,
             ovulationDaysFor = uiState::ovulationDaysFor,
             fertileDaysFor = uiState::fertileDaysFor,
             loggedDays = uiState.logs.keys,
@@ -183,14 +199,50 @@ private fun HomeContent(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Box(modifier = Modifier.size(240.dp), contentAlignment = Alignment.Center) {
-            status.ring?.let { CycleRingCanvas(it, Modifier.fillMaxSize()) }
-            // The center must fit inside the ring's inner circle, also with a large system font.
-            CappedFontScale(RING_MAX_FONT_SCALE) { RingCenter(status.headline) }
+        // home-day-focus: which day Home shows when it is not today, and the way back.
+        if (focusedDay != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text = formatWeekdayDate(focusedDay), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = onFocusToday) { Text(stringResource(R.string.home_focus_back_to_today)) }
+            }
         }
 
-        CycleTags(status)
+        Box(modifier = Modifier.size(240.dp), contentAlignment = Alignment.Center) {
+            focus.ring?.let { CycleRingCanvas(it, Modifier.fillMaxSize()) }
+            // The center must fit inside the ring's inner circle, also with a large system font.
+            Crossfade(targetState = focus.headline, animationSpec = tween(FOCUS_FADE_MS), label = "ring centre") { headline ->
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CappedFontScale(RING_MAX_FONT_SCALE) { RingCenter(headline) }
+                }
+            }
+        }
 
+        CycleTags(focus)
+
+        when {
+            focusedDay == null -> TodayActions(uiState, status, onMainAction, onOpenDailyLog, onEditMenstruations, onDelayToTomorrow)
+            // A past day can still be logged; a future one cannot (home-day-focus).
+            focusedDay.isBefore(uiState.today) -> OutlinedButton(onClick = { onOpenDailyLogFor(focusedDay) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.home_log_this_day))
+            }
+        }
+
+        uiState.estimate?.let { NextDatesCard(it, status) }
+
+    }
+}
+
+/** "Empezó/Terminó mi menstruación", today's log and "¿Retraso?": only while Home shows today. */
+@Composable
+private fun TodayActions(
+    uiState: HistoryUiState,
+    status: HomeStatus,
+    onMainAction: () -> Unit,
+    onOpenDailyLog: () -> Unit,
+    onEditMenstruations: () -> Unit,
+    onDelayToTomorrow: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         // "Editar menstruación" opens the calendar in edit mode (HOME §7.1).
         Button(
             onClick = if (status.action == HomeAction.Edit) onEditMenstruations else onMainAction,
@@ -216,7 +268,6 @@ private fun HomeContent(
             Text(stringResource(R.string.home_write_error), color = MaterialTheme.colorScheme.error)
         }
 
-        uiState.estimate?.let { NextDatesCard(it, status) }
 
     }
 }
@@ -279,6 +330,8 @@ private fun headlineText(headline: HomeHeadline): String = when (headline) {
     HomeHeadline.OvulationToday -> stringResource(R.string.home_headline_ovulation_today)
     is HomeHeadline.OvulationIn -> pluralStringResource(R.plurals.home_headline_ovulation_in, headline.days, headline.days)
     is HomeHeadline.PeriodIn -> pluralStringResource(R.plurals.home_headline_period_in, headline.days, headline.days)
+    HomeHeadline.OvulationDay -> stringResource(R.string.home_headline_ovulation_day)
+    HomeHeadline.NoData -> stringResource(R.string.home_headline_no_data)
 }
 
 /** One arc per phase, starting at the top and going clockwise; a dot marks today (HOME §3). */
@@ -421,3 +474,9 @@ private fun DelayButton(enabled: Boolean, onDelayToTomorrow: () -> Unit, onEditM
         )
     }
 }
+
+/** home-day-focus: "Jueves 4 dic" above the ring when Home shows another day. */
+private fun formatWeekdayDate(date: LocalDate): String =
+    date.format(DateTimeFormatter.ofPattern("EEEE d MMM", Locale.forLanguageTag("es"))).replaceFirstChar { it.uppercase() }.removeSuffix(".")
+
+private const val FOCUS_FADE_MS = 200

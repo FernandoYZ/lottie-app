@@ -13,6 +13,12 @@ sealed interface HomeHeadline {
     data object OvulationToday : HomeHeadline
     data class OvulationIn(val days: Int) : HomeHeadline
     data class PeriodIn(val days: Int) : HomeHeadline
+
+    /** home-day-focus: the estimated ovulation on a focused day that is not today. */
+    data object OvulationDay : HomeHeadline
+
+    /** home-day-focus: a focused day before the first record. */
+    data object NoData : HomeHeadline
 }
 
 /** Main Home button (HOME §5). */
@@ -112,6 +118,41 @@ data class HomeStatus(
                 action = action,
                 cycleLengthDays = length,
                 daysToNextPeriod = days(today, estimate.start),
+            )
+        }
+
+        /**
+         * home-day-focus: Home seen from another [date] of the week strip: the ring of that date's cycle with
+         * its dot on [date], a headline counted from [date] and its chips. [today] keeps [of]. Only the ring,
+         * centre and chips use it; the buttons and the dates card stay on today.
+         */
+        fun forDay(records: List<MenstruationRecord>, estimate: PeriodEstimate?, date: LocalDate, today: LocalDate): HomeStatus {
+            if (date == today) return of(records, estimate, today)
+            val noData = HomeStatus(HomeHeadline.NoData, null, null, null, null, HomeAction.Start)
+            val span = CyclePhases.cycleSpan(date, records, estimate, today) ?: return noData
+            val info = CyclePhases.dayInfo(date, records, estimate, today) ?: return noData
+            val length = span.nextStart?.let { days(span.start, it) }?.takeIf { it > 0 }
+            val ring = length?.let { cycleLength ->
+                val infos = (0 until cycleLength).map { CyclePhases.dayInfo(span.start.plusDays(it.toLong()), records, estimate, today) }
+                CycleRing(cycleLength, days(span.start, date), segments(infos), delayed = false)
+            }
+            val ovulation = span.ovulation
+            val headline = when {
+                info.phase == CyclePhase.Menstrual -> HomeHeadline.MenstruationDay(info.cycleDay)
+                date == ovulation -> HomeHeadline.OvulationDay
+                ovulation != null && date.isBefore(ovulation) -> HomeHeadline.OvulationIn(days(date, ovulation))
+                span.nextStart != null -> HomeHeadline.PeriodIn(days(date, span.nextStart))
+                else -> HomeHeadline.NoData
+            }
+            return HomeStatus(
+                headline = headline,
+                ring = ring,
+                cycleDay = info.cycleDay,
+                phase = info.phase,
+                pregnancyChance = info.pregnancyChance,
+                nextFertileWindow = null,
+                action = HomeAction.Start,
+                cycleLengthDays = length,
             )
         }
 

@@ -150,4 +150,64 @@ class HomeStatusTest {
         assertNull(status.cycleLengthDays)
         assertNull(status.daysToNextPeriod)
     }
+
+    // home-day-focus: another day of the week strip, seen from that day. Today is 11/06.
+    private val today = LocalDate.of(2026, 6, 11)
+
+    private fun focus(date: LocalDate): HomeStatus =
+        HomeStatus.forDay(listOf(record), PeriodEstimation.estimate(listOf(record), manualCycleLengthDays = null, today = today), date, today)
+
+    @Test
+    fun `a focused day before the ovulation counts down to it from that day`() {
+        val status = focus(LocalDate.of(2026, 6, 13))
+
+        assertEquals(HomeHeadline.OvulationIn(2), status.headline)
+        assertEquals(13, status.cycleDay)
+        assertEquals(28, status.cycleLengthDays)
+        assertEquals(12, status.ring?.todayIndex)
+        assertEquals(CyclePhase.Follicular, status.phase)
+        assertEquals(PregnancyChance.High, status.pregnancyChance)
+    }
+
+    @Test
+    fun `a focused ovulation day does not say today`() {
+        assertEquals(HomeHeadline.OvulationDay, focus(LocalDate.of(2026, 6, 15)).headline)
+    }
+
+    @Test
+    fun `a focused day after the ovulation counts down to the next menstruation`() {
+        val status = focus(LocalDate.of(2026, 6, 20))
+
+        assertEquals(HomeHeadline.PeriodIn(9), status.headline)
+        assertEquals(CyclePhase.Luteal, status.phase)
+        assertEquals(PregnancyChance.Low, status.pregnancyChance)
+    }
+
+    @Test
+    fun `a focused past menstruation day counts its day`() {
+        assertEquals(HomeHeadline.MenstruationDay(2), focus(LocalDate.of(2026, 6, 2)).headline)
+    }
+
+    @Test
+    fun `a focused day of the next estimated cycle uses that cycle`() {
+        val status = focus(LocalDate.of(2026, 6, 30))
+
+        assertEquals(HomeHeadline.MenstruationDay(2), status.headline)
+        assertEquals(1, status.ring?.todayIndex)
+        assertEquals(2, status.cycleDay)
+    }
+
+    @Test
+    fun `focusing today is the same as today`() {
+        assertEquals(status(today), focus(today))
+    }
+
+    @Test
+    fun `a focused day before the first record has no data`() {
+        val status = focus(LocalDate.of(2026, 5, 25))
+
+        assertEquals(HomeHeadline.NoData, status.headline)
+        assertNull(status.ring)
+        assertNull(status.pregnancyChance)
+    }
 }
