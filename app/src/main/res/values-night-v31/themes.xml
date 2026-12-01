@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- app-icon: dark splash in dark mode, so it does not flash white; the pink symbol reads on it. -->
+    <style name="Theme.Lottie" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/lottie_splash_dark</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+    </style>
+</resources>

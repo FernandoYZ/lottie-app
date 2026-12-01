@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="lottie_rosa_empolvado">#DDA9B9</color>
+    <color name="lottie_malva">#B98295</color>
+    <!-- Dark splash background (values-night-v31). -->
+    <color name="lottie_splash_dark">#17121A</color>
+</resources>

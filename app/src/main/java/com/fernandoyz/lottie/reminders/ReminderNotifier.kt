@@ -50,7 +50,9 @@ object ReminderNotifier {
     private fun build(context: Context, reminder: Reminder, customText: String?): Notification {
         val text = customText ?: context.getString(reminder.textRes())
         return NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_stat_lottie)
+            // app-icon: the brand mauve tints the small icon where the system allows it.
+            .setColor(ContextCompat.getColor(context, R.color.lottie_malva))
             .setContentTitle(context.getString(R.string.app_name))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -59,7 +61,7 @@ object ReminderNotifier {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(
                 NotificationCompat.Builder(context, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_notification)
+                    .setSmallIcon(R.drawable.ic_stat_lottie)
                     .setContentTitle(context.getString(R.string.app_name))
                     .setContentText(context.getString(R.string.reminder_public_text))
                     .build(),
