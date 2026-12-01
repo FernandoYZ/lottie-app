@@ -35,7 +35,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.Clock
 import java.time.LocalDate
 
 data class DailyLogUiState(
@@ -83,15 +82,15 @@ class DailyLogViewModel(
     historyRepository: HistoryRepository,
     setupRepository: SetupRepository,
     private val layoutRepository: LogLayoutRepository,
-    clock: Clock,
+    /** The current date; after midnight the open day stays and the next one becomes reachable (v01-readiness S4). */
+    today: StateFlow<LocalDate>,
     initialDate: LocalDate,
     privacyRepository: PrivacyRepository? = null,
     // Quick suggestions read every stored log, so they are computed off the main thread (smooth-ui S4).
     computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
-    private val today = LocalDate.now(clock)
-    private val _uiState = MutableStateFlow(DailyLogUiState(today = today, date = minOf(initialDate, today)))
+    private val _uiState = MutableStateFlow(DailyLogUiState(today = today.value, date = minOf(initialDate, today.value)))
     val uiState: StateFlow<DailyLogUiState> = _uiState.asStateFlow()
 
     private val writeLock = Mutex()
@@ -99,13 +98,16 @@ class DailyLogViewModel(
     private var loadJob: Job? = null
 
     init {
+        // On its own, so the next day becomes reachable even when the cycle data fails to load.
+        viewModelScope.launch { today.collect { date -> _uiState.update { it.copy(today = date) } } }
         viewModelScope.launch {
             try {
                 combine(
                     historyRepository.records,
                     setupRepository.manualCycleLengthDays,
                     setupRepository.predictionAdjustments,
-                ) { records, manual, adjustments ->
+                    today,
+                ) { records, manual, adjustments, today ->
                     records to PeriodEstimation.estimate(records, manual, today, adjustments)
                 }.collect { (records, estimate) -> _uiState.update { it.copy(records = records, estimate = estimate) } }
             } catch (e: CancellationException) {
@@ -126,9 +128,9 @@ class DailyLogViewModel(
         viewModelScope.launch {
             try {
                 // Recalculated from the stored logs: nothing new is saved (DAILY_LOG §10.3).
-                val inputs = _uiState.map { QuickInputs(it.date, it.records, it.estimate, it.shownCategories) }.distinctUntilChanged()
+                val inputs = _uiState.map { QuickInputs(it.date, it.records, it.estimate, it.shownCategories, it.today) }.distinctUntilChanged()
                 combine(repository.logs, inputs) { logs, input ->
-                    QuickLog.suggest(input.date, logs, input.records, input.estimate, input.visible, today)
+                    QuickLog.suggest(input.date, logs, input.records, input.estimate, input.visible, input.today)
                 }.flowOn(computeDispatcher).distinctUntilChanged().collect { quick ->
                     _uiState.update { it.copy(quickOptions = quick.options, quickByPhase = quick.byPhase) }
                 }
@@ -158,6 +160,7 @@ class DailyLogViewModel(
         val records: List<MenstruationRecord>,
         val estimate: PeriodEstimate?,
         val visible: List<LogCategory>,
+        val today: LocalDate,
     )
 
     fun onEditCategories() = _uiState.update { it.copy(categoryDraft = it.layout, layoutSaveFailed = false) }
@@ -245,11 +248,11 @@ class DailyLogViewModel(
             historyRepository: HistoryRepository,
             setupRepository: SetupRepository,
             layoutRepository: LogLayoutRepository,
-            clock: Clock,
+            today: StateFlow<LocalDate>,
             date: LocalDate,
             privacyRepository: PrivacyRepository? = null,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, clock, date, privacyRepository) }
+            initializer { DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, today, date, privacyRepository) }
         }
     }
 }

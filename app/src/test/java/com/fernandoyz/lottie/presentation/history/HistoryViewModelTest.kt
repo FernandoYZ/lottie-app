@@ -23,9 +23,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDate
-import java.time.ZoneId
 
 /** Synthetic dates only; never real user data. */
 class HistoryViewModelTest {
@@ -34,8 +33,7 @@ class HistoryViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val today = LocalDate.of(2026, 6, 15)
-    private val zone = ZoneId.of("America/Lima")
-    private val clock = Clock.fixed(today.atStartOfDay(zone).plusHours(10).toInstant(), zone)
+    private val todayFlow = MutableStateFlow(today)
     private val setupStart = LocalDate.of(2026, 6, 1)
     private val setupEnd = LocalDate.of(2026, 6, 4)
 
@@ -48,7 +46,7 @@ class HistoryViewModelTest {
 
     @Test
     fun `home knows when today already has a log`() = runTest {
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
         assertFalse(vm.uiState.value.hasTodayLog)
 
         dailyLogRepository.save(DailyLog(today, moods = setOf(Mood.Happy)))
@@ -60,7 +58,7 @@ class HistoryViewModelTest {
     fun `menstruation marked during setup is the first record`() = runTest {
         completeSetup()
 
-        val state = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main).uiState.value
+        val state = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main).uiState.value
 
         assertFalse(state.isLoading)
         assertEquals(setupStart, state.records.single().startDate)
@@ -72,7 +70,7 @@ class HistoryViewModelTest {
         repository.add(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5), today)
         repository.add(LocalDate.of(2026, 4, 2), LocalDate.of(2026, 4, 6), today)
 
-        val state = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main).uiState.value
+        val state = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main).uiState.value
 
         assertEquals(listOf(LocalDate.of(2026, 4, 2), LocalDate.of(2026, 3, 1)), state.records.map { it.startDate })
     }
@@ -81,7 +79,7 @@ class HistoryViewModelTest {
     fun `load failure is reported`() {
         val failingRepository = HistoryRepository(dao, SetupRepository(FailingDataStore(failReads = true)))
 
-        val state = HistoryViewModel(failingRepository, setupRepository, dailyLogRepository, clock, Dispatchers.Main).uiState.value
+        val state = HistoryViewModel(failingRepository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main).uiState.value
 
         assertTrue(state.loadFailed)
         assertFalse(state.isLoading)
@@ -91,7 +89,7 @@ class HistoryViewModelTest {
     fun `a single record uses the 28 day default and is approximate`() = runTest {
         completeSetup() // 01/06 - 04/06, 4 days
 
-        val estimate = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main).uiState.value.estimate!!
+        val estimate = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main).uiState.value.estimate!!
 
         assertEquals(LocalDate.of(2026, 6, 29), estimate.start)
         assertEquals(LocalDate.of(2026, 7, 2), estimate.end)
@@ -101,7 +99,7 @@ class HistoryViewModelTest {
     @Test
     fun `estimate adapts when a second start is registered`() = runTest {
         completeSetup()
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         repository.add(LocalDate.of(2026, 5, 2), LocalDate.of(2026, 5, 5), today) // 30 days before 01/06
 
@@ -112,7 +110,7 @@ class HistoryViewModelTest {
     @Test
     fun `estimate follows a manual cycle length`() = runTest {
         completeSetup()
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         setupRepository.setManualCycleLength(30)
 
@@ -123,7 +121,7 @@ class HistoryViewModelTest {
     fun `today's cycle day and phase are shown`() = runTest {
         completeSetup() // 01/06 - 04/06, next start estimated 29/06, ovulation 15/06 = today
 
-        val status = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main).uiState.value.homeStatus
+        val status = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main).uiState.value.homeStatus
 
         assertEquals(15, status.cycleDay)
         assertEquals(CyclePhase.Ovulation, status.phase)
@@ -133,7 +131,7 @@ class HistoryViewModelTest {
     @Test
     fun `start button registers today filled with the period length`() = runTest {
         completeSetup() // 4 day menstruation, so the fill is 4 days
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         vm.onMainActionTapped()
 
@@ -145,7 +143,7 @@ class HistoryViewModelTest {
     @Test
     fun `finish button ends the ongoing menstruation today`() = runTest {
         repository.add(LocalDate.of(2026, 6, 13), LocalDate.of(2026, 6, 18), today)
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         vm.onMainActionTapped()
 
@@ -156,7 +154,7 @@ class HistoryViewModelTest {
     @Test
     fun `starting the menstruation offers undo and undoing removes it`() = runTest {
         completeSetup()
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         vm.onMainActionTapped()
         assertEquals(2, repository.records.first().size)
@@ -171,7 +169,7 @@ class HistoryViewModelTest {
     @Test
     fun `finishing the menstruation offers undo and undoing puts the end back`() = runTest {
         repository.add(LocalDate.of(2026, 6, 13), LocalDate.of(2026, 6, 18), today)
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         vm.onMainActionTapped()
         assertTrue(vm.uiState.value.undo is HistoryChange.Changed)
@@ -184,7 +182,7 @@ class HistoryViewModelTest {
     @Test
     fun `finishing on the start day saves a one day menstruation at once and offers undo`() = runTest {
         repository.add(today, LocalDate.of(2026, 6, 20), today)
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         vm.onMainActionTapped()
 
@@ -198,7 +196,7 @@ class HistoryViewModelTest {
     @Test
     fun `no records means no estimate`() = runTest {
         completeSetup()
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         vm.uiState.value.records.forEach { repository.delete(it.id) }
 
@@ -207,7 +205,7 @@ class HistoryViewModelTest {
 
     @Test
     fun `home shows the current week from monday to sunday`() {
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         assertEquals((15..21).map { LocalDate.of(2026, 6, it) }, vm.uiState.value.week) // 15/06/2026 is a Monday
     }
@@ -216,7 +214,7 @@ class HistoryViewModelTest {
     fun `tapping a week day opens its detail and changes nothing`() = runTest {
         repository.add(LocalDate.of(2026, 6, 13), LocalDate.of(2026, 6, 16), today)
         dailyLogRepository.save(DailyLog(LocalDate.of(2026, 6, 14), moods = setOf(Mood.Happy)))
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         vm.onDayTapped(LocalDate.of(2026, 6, 14))
 
@@ -232,7 +230,7 @@ class HistoryViewModelTest {
     @Test
     fun `the main action changes nothing when the menstruation already ends today`() = runTest {
         repository.add(LocalDate.of(2026, 6, 12), today, today)
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         vm.onMainActionTapped()
 
@@ -244,7 +242,7 @@ class HistoryViewModelTest {
         repository.add(LocalDate.of(2026, 5, 4), LocalDate.of(2026, 5, 8), today)
         repository.add(LocalDate.of(2026, 6, 3), LocalDate.of(2026, 6, 6), today)
         setupRepository.setManualCycleLength(35)
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         assertEquals(30, vm.uiState.value.averageCycleLengthDays)
         assertEquals(5, vm.uiState.value.averagePeriodLengthDays) // 5 and 4 days, rounded half up
@@ -255,7 +253,7 @@ class HistoryViewModelTest {
     fun `moving a late estimate to tomorrow ends the delay on Home`() = runTest {
         repository.add(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 5), today)
         repository.add(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 5), today)
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
         assertTrue(vm.uiState.value.canDelay)
 
         vm.onDelayToTomorrow()
@@ -271,7 +269,7 @@ class HistoryViewModelTest {
         repository.add(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5), today)
         repository.add(LocalDate.of(2026, 4, 2), LocalDate.of(2026, 4, 6), today)
         repository.add(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 5), today)
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
         assertEquals(31, vm.uiState.value.averageCycleLengthDays)
 
         vm.onCycleExcludedChanged(LocalDate.of(2026, 3, 1), excluded = true)
@@ -287,10 +285,23 @@ class HistoryViewModelTest {
     fun `the current cycle cannot be excluded`() = runTest {
         repository.add(LocalDate.of(2026, 4, 2), LocalDate.of(2026, 4, 6), today)
         repository.add(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 5), today)
-        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         vm.onCycleExcludedChanged(LocalDate.of(2026, 5, 1), excluded = true)
 
         assertEquals(emptySet<Long>(), setupRepository.predictionAdjustments.first().excludedRecordIds)
+    }
+
+    @Test
+    fun `today follows a date change while the screen is open`() = runTest {
+        val tomorrow = today.plusDays(1)
+        dailyLogRepository.save(DailyLog(tomorrow, moods = setOf(Mood.Happy)))
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
+        assertFalse(vm.uiState.value.hasTodayLog)
+
+        todayFlow.value = tomorrow
+
+        assertEquals(tomorrow, vm.uiState.value.today)
+        assertTrue(vm.uiState.value.hasTodayLog)
     }
 }

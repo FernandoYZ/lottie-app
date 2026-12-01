@@ -5,6 +5,7 @@ import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.fragment.app.FragmentActivity
@@ -12,6 +13,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.fernandoyz.lottie.core.time.LocalToday
+import com.fernandoyz.lottie.core.time.followDateChanges
 import com.fernandoyz.lottie.presentation.start.LockScreen
 import com.fernandoyz.lottie.presentation.start.LottieApp
 import com.fernandoyz.lottie.reminders.ReminderNotifier
@@ -20,7 +23,6 @@ import com.fernandoyz.lottie.security.DeviceAuthenticator
 import com.fernandoyz.lottie.security.LockState
 import com.fernandoyz.lottie.ui.theme.LottieTheme
 import kotlinx.coroutines.launch
-import java.time.Clock
 
 /** A FragmentActivity because the phone lock prompt (androidx.biometric) needs one (SECURITY §1). */
 class MainActivity : FragmentActivity() {
@@ -28,7 +30,9 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as LottieApplication
-        val clock = Clock.systemDefaultZone()
+        val clock = app.clock
+        // "Today" on every screen follows midnight, clock and time-zone changes (v01-readiness S4).
+        app.today.followDateChanges(this, this)
         // Only on a fresh start: after a configuration change the user is already where they want.
         val openDailyLogToday = savedInstanceState == null && intent.getBooleanExtra(ReminderNotifier.EXTRA_OPEN_DAILY_LOG, false)
         val authenticator = DeviceAuthenticator(this, app.appLock, getString(R.string.lock_prompt_title))
@@ -61,20 +65,22 @@ class MainActivity : FragmentActivity() {
                         LockScreen(onUnlock = { authenticator.authenticate {} })
                     }
                     LockState.Unlocked -> appState.SaveableStateProvider("app") {
-                        LottieApp(
-                            setupRepository = app.setupRepository,
-                            historyRepository = app.historyRepository,
-                            dailyLogRepository = app.dailyLogRepository,
-                            logLayoutRepository = app.logLayoutRepository,
-                            reminderRepository = app.reminderRepository,
-                            onRemindersChanged = { app.reminderScheduler.schedule(it, ReminderScheduler.Mode.Replace) },
-                            clock = clock,
-                            openDailyLogToday = openDailyLogToday,
-                            privacyRepository = app.privacyRepository,
-                            dataEraser = app.dataEraser,
-                            authenticator = authenticator,
-                            backup = app.backupService,
-                        )
+                        CompositionLocalProvider(LocalToday provides app.today) {
+                            LottieApp(
+                                setupRepository = app.setupRepository,
+                                historyRepository = app.historyRepository,
+                                dailyLogRepository = app.dailyLogRepository,
+                                logLayoutRepository = app.logLayoutRepository,
+                                reminderRepository = app.reminderRepository,
+                                onRemindersChanged = { app.reminderScheduler.schedule(it, ReminderScheduler.Mode.Replace) },
+                                clock = clock,
+                                openDailyLogToday = openDailyLogToday,
+                                privacyRepository = app.privacyRepository,
+                                dataEraser = app.dataEraser,
+                                authenticator = authenticator,
+                                backup = app.backupService,
+                            )
+                        }
                     }
                 }
             }

@@ -40,7 +40,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -113,12 +112,13 @@ class HistoryViewModel(
     private val repository: HistoryRepository,
     private val setupRepository: SetupRepository,
     private val dailyLogRepository: DailyLogRepository,
-    clock: Clock,
+    /** The current date; a new one recomputes Home and History (v01-readiness S4). */
+    private val today: StateFlow<LocalDate>,
     // The estimate is computed off the main thread (smooth-ui S3).
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HistoryUiState(today = LocalDate.now(clock)))
+    private val _uiState = MutableStateFlow(HistoryUiState(today = today.value))
     val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
@@ -233,18 +233,20 @@ class HistoryViewModel(
                     setupRepository.manualCycleLengthDays,
                     dailyLogRepository.logs,
                     setupRepository.predictionAdjustments,
-                ) { records, manual, logs, adjustments ->
-                    Loaded(records, PeriodEstimation.estimate(records, manual, _uiState.value.today, adjustments), logs, adjustments)
+                    today,
+                ) { records, manual, logs, adjustments, today ->
+                    Loaded(today, records, PeriodEstimation.estimate(records, manual, today, adjustments), logs, adjustments)
                 }
                     .flowOn(computeDispatcher)
-                    .collect { (records, estimate, logs, adjustments) ->
+                    .collect { (today, records, estimate, logs, adjustments) ->
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
+                                today = today,
                                 records = records,
                                 estimate = estimate,
                                 adjustments = adjustments,
-                                hasTodayLog = it.today in logs,
+                                hasTodayLog = today in logs,
                                 logs = logs,
                             )
                         }
@@ -263,14 +265,15 @@ class HistoryViewModel(
             repository: HistoryRepository,
             setupRepository: SetupRepository,
             dailyLogRepository: DailyLogRepository,
-            clock: Clock,
+            today: StateFlow<LocalDate>,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { HistoryViewModel(repository, setupRepository, dailyLogRepository, clock) }
+            initializer { HistoryViewModel(repository, setupRepository, dailyLogRepository, today) }
         }
     }
 }
 
 private data class Loaded(
+    val today: LocalDate,
     val records: List<MenstruationRecord>,
     val estimate: PeriodEstimate?,
     val logs: Map<LocalDate, DailyLog>,

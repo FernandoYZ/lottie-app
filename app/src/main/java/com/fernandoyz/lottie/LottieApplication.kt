@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.core.app.NotificationManagerCompat
 import androidx.room.Room
+import com.fernandoyz.lottie.core.time.DeviceClock
+import com.fernandoyz.lottie.core.time.Today
 import com.fernandoyz.lottie.data.backup.BackupService
 import com.fernandoyz.lottie.data.backup.readForBackup
 import com.fernandoyz.lottie.data.backup.replaceFromBackup
@@ -35,7 +37,12 @@ private val Context.settingsDataStore: DataStore<Preferences> by preferencesData
 /** Manual dependency composition (ARCHITECTURE.md §4). */
 class LottieApplication : Application() {
 
-    private val clock: Clock = Clock.systemDefaultZone()
+    // Reads the time zone on every call, so a zone change applies without restarting (v01-readiness S5).
+    val clock: Clock = DeviceClock
+
+    /** The date the screens show; MainActivity keeps it current (v01-readiness S4). */
+    val today = Today(clock)
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val setupRepository: SetupRepository by lazy { SetupRepository(settingsDataStore) }
