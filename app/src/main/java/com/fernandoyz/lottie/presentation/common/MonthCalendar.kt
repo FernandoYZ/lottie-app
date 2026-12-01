@@ -32,6 +32,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -298,39 +299,86 @@ private fun DayCell(
             },
         contentAlignment = Alignment.Center,
     ) {
-        // today-ring: a thin ring around today; with a mark it sits outside it, with a gap, like a halo.
-        // Only the number, in bold, so it also fits with a large font; screen readers still hear "hoy".
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(1.dp)
-                .then(if (isToday) Modifier.border(TODAY_RING_WIDTH, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-                .padding(if (isToday && (mark != null || isFertile)) TODAY_RING_WIDTH + TODAY_RING_GAP else 1.dp)
-                .then(if (isFertile && mark == null) Modifier.background(fertileBackground, CircleShape) else Modifier)
-                .dayMark(mark, primary, MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = date.dayOfMonth.toString(),
-                color = textColor,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isToday) FontWeight.Bold else null,
+        // Cells are fixed squares: the text grows only up to a cap, and the cycle day hides when it would touch the number.
+        CappedFontScale(DAY_CELL_MAX_FONT_SCALE) {
+            DayCellLayout(
+                background = {
+                    // today-ring: a thin ring around today; with a mark it sits outside it, with a gap, like a halo.
+                    // Only the number, in bold, so it also fits with a large font; screen readers still hear "hoy".
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(1.dp)
+                            .then(if (isToday) Modifier.border(TODAY_RING_WIDTH, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                            .padding(if (isToday && (mark != null || isFertile)) TODAY_RING_WIDTH + TODAY_RING_GAP else 1.dp)
+                            .then(if (isFertile && mark == null) Modifier.background(fertileBackground, CircleShape) else Modifier)
+                            .dayMark(mark, primary, MaterialTheme.colorScheme.primaryContainer),
+                    ) {
+                        Row(
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (isLogged) Dot(MaterialTheme.colorScheme.secondary)
+                            if (isOvulation) Dot(MaterialTheme.colorScheme.tertiary)
+                        }
+                    }
+                },
+                center = {
+                    Text(
+                        text = date.dayOfMonth.toString(),
+                        color = textColor,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = if (isToday) FontWeight.Bold else null,
+                    )
+                },
+                badge = {
+                    if (cycleDay != null) {
+                        Text(
+                            text = cycleDay.toString(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                },
             )
-            Row(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                if (isLogged) Dot(MaterialTheme.colorScheme.secondary)
-                if (isOvulation) Dot(MaterialTheme.colorScheme.tertiary)
-            }
         }
-        if (cycleDay != null) {
-            Text(
-                text = cycleDay.toString(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.align(Alignment.TopStart),
-            )
+    }
+}
+
+/** Day cells grow their text up to this scale; above it the number would no longer fit the square. */
+private const val DAY_CELL_MAX_FONT_SCALE = 1.3f
+
+/**
+ * A day cell: [background] fills the cell, [center] (the day number) sits in the middle and [badge]
+ * (the cycle day) in the top start corner. The badge is left out when its box would overlap the
+ * center's box, which happens with large fonts or narrow cells.
+ */
+@Composable
+internal fun DayCellLayout(
+    background: @Composable () -> Unit,
+    center: @Composable () -> Unit,
+    badge: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(contents = listOf(background, center, badge), modifier = modifier) { measurables, constraints ->
+        val (backgroundMeasurables, centerMeasurables, badgeMeasurables) = measurables
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val backgroundPlaceables = backgroundMeasurables.map { it.measure(constraints) }
+        val centerPlaceables = centerMeasurables.map { it.measure(loose) }
+        val badgePlaceables = badgeMeasurables.map { it.measure(loose) }
+        val width = backgroundPlaceables.maxOfOrNull { it.width } ?: constraints.minWidth
+        val height = backgroundPlaceables.maxOfOrNull { it.height } ?: constraints.minHeight
+        val centerWidth = centerPlaceables.maxOfOrNull { it.width } ?: 0
+        val centerHeight = centerPlaceables.maxOfOrNull { it.height } ?: 0
+        val centerLeft = (width - centerWidth) / 2
+        val centerTop = (height - centerHeight) / 2
+        layout(width, height) {
+            backgroundPlaceables.forEach { it.place(0, 0) }
+            centerPlaceables.forEach { it.place((width - it.width) / 2, (height - it.height) / 2) }
+            // Boxes at the top start corner overlap the centered box when they reach it on both axes.
+            badgePlaceables
+                .filter { centerWidth == 0 || it.width <= centerLeft || it.height <= centerTop }
+                .forEach { it.place(0, 0) }
         }
     }
 }

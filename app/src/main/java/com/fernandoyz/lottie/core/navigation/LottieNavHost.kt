@@ -19,7 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +37,7 @@ import androidx.navigation.compose.rememberNavController
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.core.time.LocalToday
 import com.fernandoyz.lottie.core.time.Today
+import com.fernandoyz.lottie.presentation.common.NavBarLabel
 import androidx.compose.runtime.remember
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
@@ -279,7 +279,7 @@ private fun BottomBar(navController: NavController, currentRoute: String?) {
                     }
                 },
                 icon = { Icon(tab.icon, contentDescription = null) },
-                label = { Text(stringResource(tab.label)) },
+                label = { NavBarLabel(stringResource(tab.label)) },
             )
         }
     }

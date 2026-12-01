@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.fernandoyz.lottie.presentation.common.CappedFontScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -181,7 +183,8 @@ private fun HomeContent(
 
         Box(modifier = Modifier.size(240.dp), contentAlignment = Alignment.Center) {
             status.ring?.let { CycleRingCanvas(it, Modifier.fillMaxSize()) }
-            RingCenter(status.headline)
+            // The center must fit inside the ring's inner circle, also with a large system font.
+            CappedFontScale(RING_MAX_FONT_SCALE) { RingCenter(status.headline) }
         }
 
         CycleTags(status, uiState.today)
@@ -218,6 +221,9 @@ private fun HomeContent(
 
 private val RING_LABEL_WIDTH = 170.dp
 
+/** Above this scale the big number and its two-line label would reach the ring track (inner circle about 192 dp). */
+private const val RING_MAX_FONT_SCALE = 1.2f
+
 /** home-ring: a number headline shows the number big with a short label; screen readers hear the whole sentence. */
 @Composable
 private fun RingCenter(headline: HomeHeadline) {
@@ -239,7 +245,13 @@ private fun RingCenter(headline: HomeHeadline) {
         modifier = Modifier.width(RING_LABEL_WIDTH).semantics(mergeDescendants = true) { contentDescription = sentence },
     ) {
         Text(text = number.first.toString(), style = MaterialTheme.typography.displayLarge)
-        Text(text = number.second, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        Text(
+            text = number.second,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
