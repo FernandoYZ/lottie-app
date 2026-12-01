@@ -16,6 +16,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
@@ -328,8 +329,8 @@ private fun DayCell(
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp),
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            if (isLogged) Dot(MaterialTheme.colorScheme.secondary)
-                            if (isOvulation) Dot(MaterialTheme.colorScheme.tertiary)
+                            if (isLogged) Dot(MaterialTheme.colorScheme.loggedDot)
+                            if (isOvulation) Dot(MaterialTheme.colorScheme.ovulationDot)
                         }
                     }
                 },
@@ -425,7 +426,7 @@ fun CalendarLegend(modifier: Modifier = Modifier, showEstimated: Boolean = true)
             PhaseLegendRow(CyclePhase.Follicular, stringResource(R.string.calendar_legend_follicular))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-                    Box(modifier = Modifier.size(6.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
+                    Box(modifier = Modifier.size(6.dp).background(MaterialTheme.colorScheme.ovulationDot, CircleShape))
                 }
                 Text(text = stringResource(R.string.calendar_legend_ovulation), style = MaterialTheme.typography.bodyMedium)
             }
@@ -436,7 +437,7 @@ fun CalendarLegend(modifier: Modifier = Modifier, showEstimated: Boolean = true)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-                    Box(modifier = Modifier.size(6.dp).background(MaterialTheme.colorScheme.secondary, CircleShape))
+                    Box(modifier = Modifier.size(6.dp).background(MaterialTheme.colorScheme.loggedDot, CircleShape))
                 }
                 Text(text = stringResource(R.string.calendar_legend_logged), style = MaterialTheme.typography.bodyMedium)
             }
@@ -472,4 +473,11 @@ private fun ComposeTextStyle.tight(): ComposeTextStyle = copy(
 
 private val TODAY_RING_WIDTH = 2.dp
 private val TODAY_RING_GAP = 2.dp
-private val SelectedShape = RoundedCornerShape(12.dp)
+private val SelectedShape = CircleShape
+
+/**
+ * micro-interactions: the ovulation dot in the strong primary colour, readable on the fertile background;
+ * the daily-log dot in a neutral grey, so the two never look alike. Theme colours until the design stage.
+ */
+internal val ColorScheme.ovulationDot: Color get() = primary
+internal val ColorScheme.loggedDot: Color get() = outline

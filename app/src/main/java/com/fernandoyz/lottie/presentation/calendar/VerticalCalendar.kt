@@ -40,6 +40,7 @@ import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CalendarNavigation
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.DayMark
+import com.fernandoyz.lottie.presentation.common.ovulationDot
 import com.fernandoyz.lottie.presentation.common.MonthGrid
 import com.fernandoyz.lottie.presentation.common.WeekdayHeader
 import com.fernandoyz.lottie.presentation.common.monthTitle
@@ -152,7 +153,7 @@ private fun MiniMonth(
     val description = miniMonthDescription(month, marks)
     val primary = MaterialTheme.colorScheme.primary
     val outline = MaterialTheme.colorScheme.outline
-    val ovulationColor = MaterialTheme.colorScheme.tertiary
+    val ovulationColor = MaterialTheme.colorScheme.ovulationDot
     val leadingBlanks = month.atDay(1).dayOfWeek.value - DayOfWeek.MONDAY.value
     val cells: List<LocalDate?> = List(leadingBlanks) { null } + (1..month.lengthOfMonth()).map(month::atDay)
 

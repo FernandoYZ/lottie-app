@@ -1,5 +1,12 @@
 package com.fernandoyz.lottie.presentation.calendar
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -197,42 +204,56 @@ fun CalendarScreen(
             )
         }
 
-        if (showYear) {
-            YearList(
-                years = years,
-                state = yearState,
-                today = uiState.today,
-                marksFor = uiState::marksFor,
-                ovulationDaysFor = uiState::ovulationDaysFor,
-                onMonthClick = { month ->
-                    showYear = false
-                    scope.launch { monthState.scrollToItem(months.indexOf(month).coerceAtLeast(0)) }
-                },
-                modifier = Modifier.weight(1f),
-            )
-        } else {
-            MonthList(
-                months = months,
-                state = monthState,
-                today = uiState.today,
-                marksFor = uiState::marksFor,
-                onDayClick = onDayTapped,
-                onDayLongClick = onDayLongPressed,
-                ovulationDaysFor = uiState::ovulationDaysFor,
-                fertileDaysFor = uiState::fertileDaysFor,
-                loggedDays = uiState.loggedDays,
-                cycleDaysFor = uiState::cycleDaysFor,
-                phasesFor = uiState::phasesFor,
-                modifier = Modifier.weight(1f),
-            )
-            // Editing applies to days, so it lives in "Mes" (CALENDAR_VIEW §2).
-            if (uiState.isEditing) {
-                Button(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(stringResource(R.string.calendar_edit_done))
-                }
-            } else {
-                OutlinedButton(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(stringResource(R.string.calendar_edit))
+        // micro-interactions: "Año" zooms out from the month, "Mes" zooms back in, so the switch reads as one calendar.
+        AnimatedContent(
+            targetState = showYear,
+            transitionSpec = {
+                val toYear = targetState
+                (fadeIn(tween(VIEW_SWITCH_MS)) + scaleIn(tween(VIEW_SWITCH_MS), initialScale = if (toYear) 1.08f else 0.92f)) togetherWith
+                    (fadeOut(tween(VIEW_SWITCH_MS)) + scaleOut(tween(VIEW_SWITCH_MS), targetScale = if (toYear) 0.92f else 1.08f))
+            },
+            label = "month or year",
+            modifier = Modifier.weight(1f),
+        ) { year ->
+            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (year) {
+                    YearList(
+                        years = years,
+                        state = yearState,
+                        today = uiState.today,
+                        marksFor = uiState::marksFor,
+                        ovulationDaysFor = uiState::ovulationDaysFor,
+                        onMonthClick = { month ->
+                            showYear = false
+                            scope.launch { monthState.scrollToItem(months.indexOf(month).coerceAtLeast(0)) }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    MonthList(
+                        months = months,
+                        state = monthState,
+                        today = uiState.today,
+                        marksFor = uiState::marksFor,
+                        onDayClick = onDayTapped,
+                        onDayLongClick = onDayLongPressed,
+                        ovulationDaysFor = uiState::ovulationDaysFor,
+                        fertileDaysFor = uiState::fertileDaysFor,
+                        loggedDays = uiState.loggedDays,
+                        cycleDaysFor = uiState::cycleDaysFor,
+                        phasesFor = uiState::phasesFor,
+                        modifier = Modifier.weight(1f),
+                    )
+                    // Editing applies to days, so it lives in "Mes" (CALENDAR_VIEW §2).
+                    if (uiState.isEditing) {
+                        Button(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                            Text(stringResource(R.string.calendar_edit_done))
+                        }
+                    } else {
+                        OutlinedButton(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                            Text(stringResource(R.string.calendar_edit))
+                        }
+                    }
                 }
             }
         }
@@ -293,3 +314,4 @@ private fun CalendarScreenPreview() {
         )
     }
 }
+private const val VIEW_SWITCH_MS = 250
