@@ -5,8 +5,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.fernandoyz.lottie.domain.Reminder
@@ -47,6 +49,18 @@ class ReminderScheduler(private val context: Context, private val clock: Clock) 
         // per-reminder last run keeps the new works from repeating what it sent.
         if (mode != Mode.KeepPending) WorkManager.getInstance(context).cancelUniqueWork(LEGACY_WORK_NAME)
         Reminder.entries.forEach { schedule(it, settings, mode) }
+        scheduleRefresh(enabled = settings.enabled.isNotEmpty())
+    }
+
+    /** The daily [ReminderRefreshWorker] while any reminder is on (v01-readiness S6); KEEP leaves a queued one as it is. */
+    private fun scheduleRefresh(enabled: Boolean) {
+        val workManager = WorkManager.getInstance(context)
+        if (!enabled) {
+            workManager.cancelUniqueWork(REFRESH_WORK_NAME)
+            return
+        }
+        val request = PeriodicWorkRequestBuilder<ReminderRefreshWorker>(1, TimeUnit.DAYS).build()
+        workManager.enqueueUniquePeriodicWork(REFRESH_WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
     fun schedule(reminder: Reminder, settings: ReminderSettings, mode: Mode) {
@@ -92,6 +106,7 @@ class ReminderScheduler(private val context: Context, private val clock: Clock) 
 
     companion object {
         private const val LEGACY_WORK_NAME = "daily_reminders"
+        internal const val REFRESH_WORK_NAME = "reminders_refresh"
 
         private fun workName(reminder: Reminder) = "reminder_${reminder.name}"
 

@@ -35,9 +35,9 @@ internal object ReminderRun {
 
     suspend fun run(app: LottieApplication, reminder: Reminder) = run(app, setOf(reminder), reminder)
 
-    suspend fun reschedule(app: LottieApplication) {
+    suspend fun reschedule(app: LottieApplication, mode: ReminderScheduler.Mode = ReminderScheduler.Mode.KeepPending) {
         try {
-            app.reminderScheduler.schedule(app.reminderRepository.settings.first(), ReminderScheduler.Mode.KeepPending)
+            app.reminderScheduler.schedule(app.reminderRepository.settings.first(), mode)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

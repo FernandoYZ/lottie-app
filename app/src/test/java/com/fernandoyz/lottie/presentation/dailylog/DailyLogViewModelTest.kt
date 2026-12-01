@@ -27,9 +27,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDate
-import java.time.ZoneId
 
 /** DAILY_LOG §3. Synthetic data only; never real user data. */
 class DailyLogViewModelTest {
@@ -38,8 +37,7 @@ class DailyLogViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val today = LocalDate.of(2026, 6, 15)
-    private val zone = ZoneId.of("America/Lima")
-    private val clock = Clock.fixed(today.atStartOfDay(zone).plusHours(10).toInstant(), zone)
+    private val todayFlow = MutableStateFlow(today)
 
     private val dao = FakeDailyLogDao()
     private val repository = DailyLogRepository(dao)
@@ -49,7 +47,7 @@ class DailyLogViewModelTest {
     private val layoutRepository = LogLayoutRepository(InMemoryDataStore())
 
     private fun viewModel(date: LocalDate = today) =
-        DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, clock, date, computeDispatcher = Dispatchers.Main)
+        DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, todayFlow, date, computeDispatcher = Dispatchers.Main)
 
     @Test
     fun `a day without log opens empty`() = runTest {
@@ -208,7 +206,7 @@ class DailyLogViewModelTest {
     fun `a failed save keeps the editor open and explains it`() = runTest {
         val vm = DailyLogViewModel(
             repository, historyRepository, setupRepository,
-            LogLayoutRepository(FailingDataStore(failReads = false, failWrites = true)), clock, today, computeDispatcher = Dispatchers.Main,
+            LogLayoutRepository(FailingDataStore(failReads = false, failWrites = true)), todayFlow, today, computeDispatcher = Dispatchers.Main,
         )
 
         vm.onEditCategories()
@@ -241,10 +239,22 @@ class DailyLogViewModelTest {
         privacy.setHideSexualContent(true)
         repository.save(DailyLog(today.minusDays(1), moods = setOf(Mood.Calm), sex = setOf(SexActivity.Protected)))
 
-        val state = DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, clock, today, privacy, computeDispatcher = Dispatchers.Main).uiState.value
+        val state = DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, todayFlow, today, privacy, computeDispatcher = Dispatchers.Main).uiState.value
 
         assertFalse(LogCategory.Sex in state.shownCategories)
         assertEquals(listOf<Any>(Mood.Calm), state.quickOptions)
         assertEquals(LogLayout.DEFAULT, state.layout)
+    }
+
+    @Test
+    fun `after midnight the day that was today lets the user go to the next one`() = runTest {
+        val vm = viewModel()
+        assertFalse(vm.uiState.value.canGoNext)
+
+        todayFlow.value = today.plusDays(1)
+
+        assertEquals(today.plusDays(1), vm.uiState.value.today)
+        assertEquals(today, vm.uiState.value.date)
+        assertTrue(vm.uiState.value.canGoNext)
     }
 }

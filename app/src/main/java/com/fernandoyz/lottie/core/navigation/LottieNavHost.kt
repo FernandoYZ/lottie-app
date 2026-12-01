@@ -36,6 +36,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.core.time.LocalToday
+import com.fernandoyz.lottie.core.time.Today
+import androidx.compose.runtime.remember
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.fernandoyz.lottie.data.backup.BackupService
@@ -123,6 +126,9 @@ fun LottieNavHost(
     backup: BackupService? = null,
 ) {
     val navController = rememberNavController()
+    // The app's Today follows date changes (v01-readiness S4); a graph shown outside the app makes its own.
+    val ownToday = remember(clock) { Today(clock) }
+    val today = (LocalToday.current ?: ownToday).date
     // The daily log reminder opens today's log over Home (REMINDERS §1), once: the app lock
     // (SECURITY §1) removes and restores this composable, and that must not open it again.
     var openedDailyLog by rememberSaveable { mutableStateOf(false) }
@@ -179,7 +185,7 @@ fun LottieNavHost(
             }
             composable(LottieDestinations.HOME) {
                 HomeRoute(
-                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, clock)),
+                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today)),
                     onOpenDailyLog = { date -> navController.navigate(LottieDestinations.dailyLog(date)) },
                     onEditMenstruations = {
                         navController.navigate(LottieDestinations.CALENDAR_EDITING) {
@@ -197,7 +203,7 @@ fun LottieNavHost(
                 val date = LocalDate.ofEpochDay(entry.arguments?.getLong(LottieDestinations.DAILY_LOG_EPOCH_DAY) ?: 0L)
                 DailyLogRoute(
                     viewModel = viewModel(
-                        factory = DailyLogViewModel.factory(dailyLogRepository, historyRepository, setupRepository, logLayoutRepository, clock, date, privacyRepository),
+                        factory = DailyLogViewModel.factory(dailyLogRepository, historyRepository, setupRepository, logLayoutRepository, today, date, privacyRepository),
                     ),
                     onBack = { navController.popBackStack() },
                 )
@@ -208,13 +214,13 @@ fun LottieNavHost(
             ) { entry ->
                 CalendarRoute(
                     startEditing = entry.arguments?.getBoolean(LottieDestinations.CALENDAR_EDIT) == true,
-                    viewModel = viewModel(factory = CalendarViewModel.factory(historyRepository, setupRepository, dailyLogRepository, clock)),
+                    viewModel = viewModel(factory = CalendarViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today)),
                     onOpenDailyLog = { date -> navController.navigate(LottieDestinations.dailyLog(date)) },
                 )
             }
             composable(LottieDestinations.HISTORY) {
                 HistoryRoute(
-                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, clock)),
+                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today)),
                     onOpenCycle = { start -> navController.navigate(LottieDestinations.cycleSummary(start)) },
                     // history-empty-action: same editing calendar Home opens.
                     onEditMenstruations = {
@@ -231,7 +237,7 @@ fun LottieNavHost(
                 arguments = listOf(navArgument(LottieDestinations.CYCLE_START_EPOCH_DAY) { type = NavType.LongType }),
             ) { entry ->
                 CycleSummaryRoute(
-                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, clock)),
+                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today)),
                     initialStart = LocalDate.ofEpochDay(entry.arguments?.getLong(LottieDestinations.CYCLE_START_EPOCH_DAY) ?: 0L),
                     onBack = { navController.popBackStack() },
                     onOpenDailyLog = { date -> navController.navigate(LottieDestinations.dailyLog(date)) },

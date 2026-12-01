@@ -23,10 +23,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 
 /** Synthetic dates only; never real user data. */
 class CalendarViewModelTest {
@@ -35,8 +34,7 @@ class CalendarViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val today = LocalDate.of(2026, 6, 15)
-    private val zone = ZoneId.of("America/Lima")
-    private val clock = Clock.fixed(today.atStartOfDay(zone).plusHours(10).toInstant(), zone)
+    private val todayFlow = MutableStateFlow(today)
     private fun day(month: Int, dayOfMonth: Int) = LocalDate.of(2026, month, dayOfMonth)
 
     private val dao = FakeMenstruationRecordDao()
@@ -46,7 +44,7 @@ class CalendarViewModelTest {
     private val dailyLogRepository = DailyLogRepository(FakeDailyLogDao())
 
     // Dispatchers.Main is the test dispatcher, so the month data is ready without waiting.
-    private fun viewModel() = CalendarViewModel(historyRepository, setupRepository, dailyLogRepository, clock, Dispatchers.Main)
+    private fun viewModel() = CalendarViewModel(historyRepository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
     // Edits happen only in edit mode (CALENDAR_VIEW §2).
     private fun editingViewModel() = viewModel().also { it.onEditToggled() }
@@ -299,5 +297,16 @@ class CalendarViewModelTest {
         assertEquals(1, cycleDays[day(6, 1)])
         assertEquals(15, cycleDays[day(6, 15)])
         assertNull(vm.uiState.value.cycleDaysFor(YearMonth.of(2026, 5))[day(5, 31)])
+    }
+
+    @Test
+    fun `today follows a date change while the screen is open`() = runTest {
+        historyRepository.add(day(6, 1), day(6, 4), today)
+        val vm = viewModel()
+
+        todayFlow.value = day(6, 16)
+
+        assertEquals(day(6, 16), vm.uiState.value.today)
+        assertEquals(16, vm.uiState.value.cycleDaysFor(YearMonth.of(2026, 6))[day(6, 16)])
     }
 }

@@ -35,7 +35,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -104,11 +103,12 @@ class CalendarViewModel(
     private val historyRepository: HistoryRepository,
     setupRepository: SetupRepository,
     dailyLogRepository: DailyLogRepository,
-    clock: Clock,
+    /** The current date; a new one recomputes the calendar (v01-readiness S4). */
+    today: StateFlow<LocalDate>,
     computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(CalendarUiState(today = LocalDate.now(clock)))
+    private val _uiState = MutableStateFlow(CalendarUiState(today = today.value))
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
 
     // Earliest month the user scrolled up to (past-periods S1).
@@ -122,14 +122,14 @@ class CalendarViewModel(
                     setupRepository.manualCycleLengthDays,
                     dailyLogRepository.logs,
                     setupRepository.predictionAdjustments,
-                    loadedFrom,
-                ) { records, manual, logs, adjustments, from ->
-                    val today = _uiState.value.today
+                    combine(loadedFrom, today, ::Pair),
+                ) { records, manual, logs, adjustments, (from, today) ->
                     val estimate = PeriodEstimation.estimate(records, manual, today, adjustments)
                     val monthData = CalendarMonthData.build(calendarMonths(records, today, from), records, estimate, today)
                     val apply: (CalendarUiState) -> CalendarUiState = { state ->
                         state.copy(
                             isLoading = false,
+                            today = today,
                             records = records,
                             estimate = estimate,
                             monthData = monthData,
@@ -247,9 +247,9 @@ class CalendarViewModel(
             historyRepository: HistoryRepository,
             setupRepository: SetupRepository,
             dailyLogRepository: DailyLogRepository,
-            clock: Clock,
+            today: StateFlow<LocalDate>,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { CalendarViewModel(historyRepository, setupRepository, dailyLogRepository, clock) }
+            initializer { CalendarViewModel(historyRepository, setupRepository, dailyLogRepository, today) }
         }
     }
 }

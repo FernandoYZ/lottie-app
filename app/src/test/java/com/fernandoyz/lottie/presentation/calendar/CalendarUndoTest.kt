@@ -23,22 +23,20 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.Clock
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 
 /** undo-snackbars: verifier probes kept as regression tests. Synthetic data only. */
 class CalendarUndoTest {
     @get:Rule val mainDispatcherRule = MainDispatcherRule()
     private val today = LocalDate.of(2026, 6, 15)
-    private val zone = ZoneId.of("America/Lima")
-    private val clock = Clock.fixed(today.atStartOfDay(zone).plusHours(10).toInstant(), zone)
+    private val todayFlow = MutableStateFlow(today)
     private fun day(m: Int, d: Int) = LocalDate.of(2026, m, d)
     private val dao = FakeMenstruationRecordDao()
     private val setup = SetupRepository(InMemoryDataStore())
     private val history = HistoryRepository(dao, setup)
-    private fun vm() = CalendarViewModel(history, setup, DailyLogRepository(FakeDailyLogDao()), clock, Dispatchers.Main).also { it.onEditToggled() }
+    private fun vm() = CalendarViewModel(history, setup, DailyLogRepository(FakeDailyLogDao()), todayFlow, Dispatchers.Main).also { it.onEditToggled() }
     private suspend fun stored() = history.records.first()
 
     @Test fun `a later add replaces the delete undo, so the stale delete is not undone`() = runTest {
