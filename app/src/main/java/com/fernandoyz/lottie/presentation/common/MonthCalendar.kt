@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CyclePhase
@@ -297,25 +298,24 @@ private fun DayCell(
             },
         contentAlignment = Alignment.Center,
     ) {
-        // Ring around today, outside any other mark (CALENDAR_VIEW §1).
+        // today-ring: a thin ring around today; with a mark it sits outside it, with a gap, like a halo.
+        // Only the number, in bold, so it also fits with a large font; screen readers still hear "hoy".
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(1.dp)
-                // Rounded square, not a circle: "Hoy" and the number fit also with a large font (today-label).
-                .then(if (isToday) Modifier.border(2.dp, MaterialTheme.colorScheme.outline, TodayShape) else Modifier)
-                .padding(1.dp)
+                .then(if (isToday) Modifier.border(TODAY_RING_WIDTH, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                .padding(if (isToday && (mark != null || isFertile)) TODAY_RING_WIDTH + TODAY_RING_GAP else 1.dp)
                 .then(if (isFertile && mark == null) Modifier.background(fertileBackground, CircleShape) else Modifier)
                 .dayMark(mark, primary, MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                // Lines as tall as the font, so "Hoy" and the number fit in the circle also with a large font (today-label).
-                if (isToday) {
-                    Text(text = stringResource(R.string.calendar_today), color = textColor, style = MaterialTheme.typography.labelSmall.tight())
-                }
-                Text(text = date.dayOfMonth.toString(), color = textColor, style = MaterialTheme.typography.bodyMedium.tight())
-            }
+            Text(
+                text = date.dayOfMonth.toString(),
+                color = textColor,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (isToday) FontWeight.Bold else null,
+            )
             Row(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -412,4 +412,5 @@ private fun ComposeTextStyle.tight(): ComposeTextStyle = copy(
     lineHeightStyle = LineHeightStyle(alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.Both),
 )
 
-private val TodayShape = RoundedCornerShape(percent = 30)
+private val TODAY_RING_WIDTH = 2.dp
+private val TODAY_RING_GAP = 2.dp

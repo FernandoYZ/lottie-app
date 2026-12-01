@@ -1,5 +1,12 @@
 package com.fernandoyz.lottie.core.navigation
 
+import androidx.navigation.NavBackStackEntry
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
@@ -89,6 +96,14 @@ private enum class Tab(val route: String, @StringRes val label: Int, val icon: I
     Settings(LottieDestinations.SETTINGS, R.string.settings_title, Icons.Filled.Settings),
 }
 
+private fun NavBackStackEntry.isTab() = Tab.entries.any { it.route == destination.route?.substringBefore('?') }
+
+/** Both ends are bottom bar tabs. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch() = initialState.isTab() && targetState.isTab()
+
+private const val TAB_FADE_MS = 150
+private const val SLIDE_MS = 250
+
 @Composable
 fun LottieNavHost(
     startDestination: String,
@@ -133,6 +148,20 @@ fun LottieNavHost(
             navController = navController,
             startDestination = startDestination,
             modifier = Modifier.padding(innerPadding),
+            // tab-transitions: tabs are siblings, so a quick fade; a screen opened on top slides in from the
+            // side and back out, so it reads as one level deeper. The default was a slow 700 ms fade.
+            enterTransition = {
+                if (isTabSwitch()) fadeIn(tween(TAB_FADE_MS)) else slideInHorizontally(tween(SLIDE_MS)) { it }
+            },
+            exitTransition = {
+                if (isTabSwitch()) fadeOut(tween(TAB_FADE_MS)) else slideOutHorizontally(tween(SLIDE_MS)) { -it / 4 } + fadeOut(tween(SLIDE_MS))
+            },
+            popEnterTransition = {
+                if (isTabSwitch()) fadeIn(tween(TAB_FADE_MS)) else slideInHorizontally(tween(SLIDE_MS)) { -it / 4 } + fadeIn(tween(SLIDE_MS))
+            },
+            popExitTransition = {
+                if (isTabSwitch()) fadeOut(tween(TAB_FADE_MS)) else slideOutHorizontally(tween(SLIDE_MS)) { it }
+            },
         ) {
             composable(LottieDestinations.WELCOME) {
                 WelcomeScreen(onStart = { navController.navigate(LottieDestinations.INITIAL_SETUP) })
