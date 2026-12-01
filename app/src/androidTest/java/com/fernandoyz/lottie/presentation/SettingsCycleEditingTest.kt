@@ -4,15 +4,16 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -56,14 +57,30 @@ class SettingsCycleEditingTest {
         }
     }
 
+    private companion object {
+        const val TIMEOUT_MS = 5_000L
+    }
+
+    /**
+     * Typing opens the soft keyboard, and the screen's `imePadding()` keeps resizing the layout while it
+     * slides in. Compose idling does not wait for that insets animation, so a coordinate click could land
+     * where the button was a frame earlier (sometimes on the field itself). The semantic click runs the
+     * button's own onClick, whatever its position on screen.
+     */
+    private fun clickWhileTheKeyboardMoves(label: String) {
+        composeRule.onNodeWithText(label).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
+    }
+
     @Test
     fun savingLeavesTheField() {
         setSettings()
         composeRule.onNode(cycleField).performTextInput("30")
         composeRule.onNode(cycleField).assertIsFocused()
 
-        composeRule.onNodeWithText(text(R.string.settings_save)).performScrollTo().performClick()
+        clickWhileTheKeyboardMoves(text(R.string.settings_save))
 
+        composeRule.waitUntil(TIMEOUT_MS) { state.isSaved }
         composeRule.onNode(cycleField).assertIsNotFocused()
     }
 
@@ -83,8 +100,9 @@ class SettingsCycleEditingTest {
         composeRule.onNodeWithText(text(R.string.action_cancel)).assertDoesNotExist()
 
         composeRule.onNode(cycleField).performTextInput("30")
-        composeRule.onNodeWithText(text(R.string.action_cancel)).performScrollTo().performClick()
+        clickWhileTheKeyboardMoves(text(R.string.action_cancel))
 
+        composeRule.waitUntil(TIMEOUT_MS) { cancelled == 1 }
         assertEquals(1, cancelled)
         composeRule.onNode(cycleField).assertIsNotFocused()
         composeRule.onNodeWithText(text(R.string.action_cancel)).assertDoesNotExist()
