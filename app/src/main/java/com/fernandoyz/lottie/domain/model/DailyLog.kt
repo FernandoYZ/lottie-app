@@ -55,11 +55,13 @@ data class DailyLog(
     val energyLevel: Int? = null,
     /** "Diario" title (DAILY_LOG §11), up to 60 characters; empty when there is none. */
     val noteTitle: String = "",
+    /** contraception S3: the method's event of the day was done (pill taken, patch changed, injection given...). */
+    val contraception: Boolean = false,
 ) {
     /** Nothing marked and no note: the day is not stored (DAILY_LOG §6). */
     val isEmpty: Boolean
         get() = flow == null && !clots && moods.isEmpty() && symptoms.isEmpty() && discharge.isEmpty() &&
             digestion.isEmpty() && sex.isEmpty() && sexDrive == null && note.isBlank() &&
             pregnancyTest == null && ovulationTest == null && waterMl == 0 && weightTenthsKg == null && temperatureHundredthsC == null &&
-            moodLevel == null && energyLevel == null && noteTitle.isBlank()
+            moodLevel == null && energyLevel == null && noteTitle.isBlank() && !contraception
 }
