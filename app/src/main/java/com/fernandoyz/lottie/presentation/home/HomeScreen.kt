@@ -1,5 +1,9 @@
 package com.fernandoyz.lottie.presentation.home
 
+import com.fernandoyz.lottie.presentation.calendar.shortLabelRes
+import androidx.compose.ui.res.stringArrayResource
+import com.fernandoyz.lottie.presentation.common.LevelScale
+import com.fernandoyz.lottie.presentation.common.formatCompactDate
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
@@ -104,6 +108,7 @@ fun HomeRoute(
         onDayTapped = viewModel::onDayTapped,
         onDayFocused = viewModel::onDayFocused,
         onFocusToday = viewModel::onFocusToday,
+        onTodayMood = viewModel::onTodayMood,
         onDismissDayDetail = viewModel::onDismissDayDetail,
         onDelayToTomorrow = viewModel::onDelayToTomorrow,
         onUndo = viewModel::onUndo,
@@ -133,6 +138,7 @@ fun HomeScreen(
     onUndoDismissed: () -> Unit = {},
     onDayFocused: (LocalDate) -> Unit = {},
     onFocusToday: () -> Unit = {},
+    onTodayMood: (Int) -> Unit = {},
 ) {
     when {
         uiState.isLoading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -151,7 +157,7 @@ fun HomeScreen(
         }
 
         else -> Box(modifier.fillMaxSize()) {
-            HomeContent(uiState, onMainAction, onOpenDailyLog, onEditMenstruations, onDayTapped, onDelayToTomorrow, onDayFocused, onFocusToday, onOpenDailyLogFor)
+            HomeContent(uiState, onMainAction, onOpenDailyLog, onEditMenstruations, onDayTapped, onDelayToTomorrow, onDayFocused, onFocusToday, onOpenDailyLogFor, onTodayMood)
             // "Empezó/Terminó mi menstruación" can be undone (undo-snackbars S1).
             UndoSnackbar(uiState.undo, onUndo, onUndoDismissed, Modifier.align(Alignment.BottomCenter))
         }
@@ -181,6 +187,7 @@ private fun HomeContent(
     onDayFocused: (LocalDate) -> Unit,
     onFocusToday: () -> Unit,
     onOpenDailyLogFor: (LocalDate) -> Unit,
+    onTodayMood: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val status = uiState.homeStatus
@@ -249,14 +256,14 @@ private fun HomeContent(
         CycleTags(focus)
 
         when {
-            focusedDay == null -> TodayActions(uiState, status, onMainAction, onOpenDailyLog, onEditMenstruations, onDelayToTomorrow)
+            focusedDay == null -> TodayActions(uiState, status, onMainAction, onOpenDailyLog, onEditMenstruations, onDelayToTomorrow, onTodayMood)
             // A past day can still be logged; a future one cannot (home-day-focus).
             focusedDay.isBefore(uiState.today) -> OutlinedButton(onClick = { onOpenDailyLogFor(focusedDay) }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.home_log_this_day))
             }
         }
 
-        uiState.estimate?.let { NextDatesCard(it, status) }
+        uiState.estimate?.let { NextDatesCard(it, status, uiState.today) }
 
     }
 }
@@ -270,6 +277,7 @@ private fun TodayActions(
     onOpenDailyLog: () -> Unit,
     onEditMenstruations: () -> Unit,
     onDelayToTomorrow: () -> Unit,
+    onTodayMood: (Int) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         // "Editar menstruación" opens the calendar in edit mode (HOME §7.1).
@@ -291,6 +299,13 @@ private fun TodayActions(
         OutlinedButton(onClick = onOpenDailyLog, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(if (uiState.hasTodayLog) R.string.home_edit_log_today else R.string.home_log_today))
         }
+        // home-ux: the most logged item, in one tap without leaving Home; the same scale as the daily log.
+        LevelScale(
+            title = R.string.daily_log_mood_level,
+            labels = stringArrayResource(R.array.mood_levels),
+            selected = uiState.logs[uiState.today]?.moodLevel,
+            onSelect = onTodayMood,
+        )
         if (uiState.canDelay) DelayButton(enabled = !uiState.isWriting, onDelayToTomorrow, onEditMenstruations)
         uiState.rejection?.let { Text(stringResource(it.messageRes()), color = MaterialTheme.colorScheme.error) }
         if (uiState.writeFailed) {
@@ -337,17 +352,23 @@ private fun RingCenter(headline: HomeHeadline) {
     }
 }
 
-/** home-ring: "Día 12 de 28 · Folicular · Embarazo: probabilidad alta" as chips, like the day detail. */
+/** home-ux: "Día 12 de 28 · Folicular · Embarazo: alta" as one line of text; chips were too heavy for Home. */
 @Composable
 private fun CycleTags(status: HomeStatus) {
     val day = status.cycleDay ?: return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Tag(status.cycleLengthDays?.let { stringResource(R.string.home_cycle_day_of_short, day, it) } ?: stringResource(R.string.day_detail_cycle_day_short, day))
+    val parts = listOfNotNull(
+        status.cycleLengthDays?.let { stringResource(R.string.home_cycle_day_of_short, day, it) } ?: stringResource(R.string.day_detail_cycle_day_short, day),
         // "3 · día de menstruación" in the ring already says it.
-        status.phase?.takeIf { !(it == CyclePhase.Menstrual && status.headline is HomeHeadline.MenstruationDay) }?.let { Tag(stringResource(it.nameRes())) }
-        // pregnancy-chance: says what "fértil" means for the user; the explanation is behind ⓘ.
-        status.pregnancyChance?.let { Tag(stringResource(it.labelRes())) }
-    }
+        status.phase?.takeIf { !(it == CyclePhase.Menstrual && status.headline is HomeHeadline.MenstruationDay) }?.let { stringResource(it.nameRes()) },
+        // pregnancy-chance: what "fértil" means for the user; the explanation is behind ⓘ.
+        status.pregnancyChance?.let { stringResource(it.shortLabelRes()) },
+    )
+    Text(
+        // Each part stays whole: with a large font the line only breaks at " · ".
+        text = parts.joinToString(" · ") { it.replace(' ', NO_BREAK_SPACE) },
+        style = MaterialTheme.typography.titleMedium,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
@@ -420,9 +441,10 @@ private fun CycleRingCanvas(ring: CycleRing, modifier: Modifier) {
 }
 
 @Composable
-private fun NextDatesCard(estimate: PeriodEstimate, status: HomeStatus) {
+private fun NextDatesCard(estimate: PeriodEstimate, status: HomeStatus, today: LocalDate) {
     var showInfo by rememberSaveable { mutableStateOf(false) }
-    val start = formatShortDate(estimate.start)
+    // home-ux: short dates ("12 dic"; the year only when it is not this one) and "en N días".
+    val start = formatCompactDate(estimate.start, today)
     val days = status.daysToNextPeriod
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp)) {
@@ -445,7 +467,7 @@ private fun NextDatesCard(estimate: PeriodEstimate, status: HomeStatus) {
                 }
                 status.nextFertileWindow?.let { (fertileStart, fertileEnd) ->
                     Text(
-                        text = stringResource(R.string.home_fertile_window, formatShortDate(fertileStart), formatShortDate(fertileEnd)),
+                        text = stringResource(R.string.home_fertile_window, formatCompactRange(fertileStart, fertileEnd, today)),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
@@ -528,3 +550,12 @@ const val HOME_RING_TAG = "home_ring"
 /** Tall enough for "Volver a hoy", so the line keeps its height with or without it. */
 private val DATE_LINE_HEIGHT = 48.dp
 private val DATE_LINE_MIN_FONT = 12.sp
+
+/** home-ux: "10–15 jun" in one month, "28 jun – 2 jul" across two; the year only when it is not this one. */
+private fun formatCompactRange(start: LocalDate, end: LocalDate, today: LocalDate): String =
+    if (start.year == end.year && start.month == end.month) {
+        "${start.dayOfMonth}–${formatCompactDate(end, today)}"
+    } else {
+        "${formatCompactDate(start, today)} – ${formatCompactDate(end, today)}"
+    }
+private const val NO_BREAK_SPACE = ' '

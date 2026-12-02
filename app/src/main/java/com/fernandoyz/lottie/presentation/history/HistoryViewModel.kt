@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.history
 
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -181,6 +182,24 @@ class HistoryViewModel(
 
     /** home-day-focus: "Volver a hoy". */
     fun onFocusToday() = _uiState.update { it.copy(focusedDay = null) }
+
+    /**
+     * home-ux: today's mood from Home in one tap; the chosen level again clears it. The rest of the day's log is
+     * kept. A failed write is not shown here: the daily log screen reports its own errors.
+     */
+    fun onTodayMood(level: Int) {
+        val day = today.value
+        viewModelScope.launch {
+            try {
+                val current = dailyLogRepository.logs.first()[day] ?: DailyLog(day)
+                dailyLogRepository.save(current.copy(moodLevel = if (current.moodLevel == level) null else level))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Do not log: the log is personal data.
+            }
+        }
+    }
 
     /** "Mover a mañana" (PREDICTIONS §5.1): the estimated start becomes tomorrow until a new menstruation is registered. */
     fun onDelayToTomorrow() {

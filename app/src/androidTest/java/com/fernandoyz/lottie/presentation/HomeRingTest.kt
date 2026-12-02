@@ -10,7 +10,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
-import com.fernandoyz.lottie.presentation.common.formatShortDate
 import com.fernandoyz.lottie.presentation.history.HistoryUiState
 import com.fernandoyz.lottie.presentation.home.HomeScreen
 import com.fernandoyz.lottie.ui.theme.LottieTheme
@@ -52,17 +51,16 @@ class HomeRingTest {
         composeRule.onNodeWithText(plural(R.plurals.home_ring_period_in_label, 5)).assertIsDisplayed()
         // Screen readers hear the whole sentence.
         composeRule.onNodeWithContentDescription(plural(R.plurals.home_headline_period_in, 5, 5)).assertExists()
-        composeRule.onNodeWithText(text(R.string.home_next_period, formatShortDate(estimate.start))).assertIsDisplayed()
-        composeRule.onNodeWithText(plural(R.plurals.home_next_period_in, 5, formatShortDate(estimate.start), 5)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.home_next_period, "29 jun")).assertIsDisplayed()
+        composeRule.onNodeWithText(plural(R.plurals.home_next_period_in, 5, "29 jun", 5)).assertDoesNotExist()
     }
 
     @Test
     fun theCycleDayPhaseAndPregnancyChanceAreChips() {
         setHome(LocalDate.of(2026, 6, 15))
 
-        composeRule.onNodeWithText(text(R.string.home_cycle_day_of_short, 15, 28)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.phase_ovulation)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.pregnancy_chance_high)).assertIsDisplayed()
+        val line = listOf(text(R.string.home_cycle_day_of_short, 15, 28), text(R.string.phase_ovulation), text(R.string.pregnancy_chance_short_high))
+        composeRule.onNodeWithText(line.joinToString(" · ") { it.replace(' ', ' ') }).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.day_detail_fertile_short)).assertDoesNotExist()
         composeRule.onNodeWithText("del ciclo", substring = true).assertDoesNotExist()
     }

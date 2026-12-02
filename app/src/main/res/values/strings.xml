@@ -218,6 +218,9 @@
     <string name="pregnancy_chance_low">Embarazo: probabilidad baja</string>
     <string name="pregnancy_chance_medium">Embarazo: probabilidad media</string>
     <string name="pregnancy_chance_high">Embarazo: probabilidad alta</string>
+    <string name="pregnancy_chance_short_low">Embarazo: baja</string>
+    <string name="pregnancy_chance_short_medium">Embarazo: media</string>
+    <string name="pregnancy_chance_short_high">Embarazo: alta</string>
     <string name="pregnancy_chance_info">La probabilidad de embarazo es mayor el día de la ovulación y los 2 días anteriores. Se calcula con las fechas de tus ciclos, así que tu ovulación real puede ser otro día. No es un método anticonceptivo: «baja» no significa sin riesgo.</string>
     <string name="day_detail_estimated_short">Estimado</string>
     <string name="day_detail_phase_unavailable_short">Fase no disponible</string>
@@ -264,13 +267,13 @@
     </plurals>
     <string name="home_ring_menstruation_day_label">día de menstruación</string>
     <string name="home_action_edit">Editar menstruación</string>
-    <string name="home_next_period">Próxima menstruación: %1$s</string>
+    <string name="home_next_period">Menstruación: %1$s</string>
     <plurals name="home_next_period_in">
-        <item quantity="one">Próxima menstruación: %1$s (en %2$d día)</item>
-        <item quantity="other">Próxima menstruación: %1$s (en %2$d días)</item>
+        <item quantity="one">Menstruación: %1$s · en %2$d día</item>
+        <item quantity="other">Menstruación: %1$s · en %2$d días</item>
     </plurals>
-    <string name="home_next_period_today">Próxima menstruación: %1$s (hoy)</string>
-    <string name="home_fertile_window">Ventana fértil: %1$s – %2$s</string>
+    <string name="home_next_period_today">Menstruación: hoy</string>
+    <string name="home_fertile_window">Ventana fértil: %1$s</string>
     <string name="home_estimate_info_action">Sobre esta estimación</string>
     <string name="home_action_start">Empezó mi menstruación</string>
     <string name="home_action_finish">Terminó mi menstruación</string>

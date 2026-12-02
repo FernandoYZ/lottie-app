@@ -102,7 +102,7 @@ class OnboardingFlowTest {
     private fun assertHomeShowsTheEstimate() {
         val nextPeriod = hasText(text(R.string.home_next_period).substringBefore('%').trim(), substring = true)
         composeRule.waitUntil(timeoutMillis = 5_000) { composeRule.onAllNodes(nextPeriod).fetchSemanticsNodes().isNotEmpty() }
-        composeRule.onNode(nextPeriod).assertIsDisplayed()
+        composeRule.onNode(nextPeriod).performScrollTo().assertIsDisplayed()
     }
 
     @Test

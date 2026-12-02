@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.history
 
+import com.fernandoyz.lottie.domain.model.Symptom
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import com.fernandoyz.lottie.MainDispatcherRule
@@ -208,6 +209,21 @@ class HistoryViewModelTest {
         val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
 
         assertEquals((15..21).map { LocalDate.of(2026, 6, it) }, vm.uiState.value.week) // 15/06/2026 is a Monday
+    }
+
+    /** home-ux: the mood is logged from Home with one tap; the same tap again clears it, keeping the rest of the log. */
+    @Test
+    fun `the mood of today is saved from home and cleared by tapping it again`() = runTest {
+        dailyLogRepository.save(DailyLog(today, symptoms = setOf(Symptom.Cramps)))
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
+
+        vm.onTodayMood(4)
+        assertEquals(4, dailyLogRepository.logs.first()[today]?.moodLevel)
+        assertEquals(setOf(Symptom.Cramps), dailyLogRepository.logs.first()[today]?.symptoms)
+
+        vm.onTodayMood(4)
+        assertNull(dailyLogRepository.logs.first()[today]?.moodLevel)
+        assertEquals(setOf(Symptom.Cramps), dailyLogRepository.logs.first()[today]?.symptoms)
     }
 
     /** home-day-focus: focusing a week day shows Home from that day; today, or "Volver a hoy", clears it. */

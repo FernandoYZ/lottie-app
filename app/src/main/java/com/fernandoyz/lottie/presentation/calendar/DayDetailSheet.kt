@@ -195,3 +195,11 @@ private fun DayAction.labelRes(): Int = when (this) {
     is DayAction.Delete -> R.string.day_detail_delete
     DayAction.StartInFuture -> R.string.day_detail_started_here
 }
+
+/** home-ux: the short form for Home's one-line summary ("Embarazo: alta"). */
+@StringRes
+fun PregnancyChance.shortLabelRes(): Int = when (this) {
+    PregnancyChance.Low -> R.string.pregnancy_chance_short_low
+    PregnancyChance.Medium -> R.string.pregnancy_chance_short_medium
+    PregnancyChance.High -> R.string.pregnancy_chance_short_high
+}
