@@ -150,6 +150,11 @@ fun CalendarScreen(
     // No lower bound (past-periods S1): near the top, one more year is loaded above. The lists keep their
     // position because their items are keyed.
     val currentOnLoadEarlier by rememberUpdatedState(onLoadEarlier)
+    // "Año" opens on the current year: the earlier year loaded on the way in must not end up on top.
+    val currentYears by rememberUpdatedState(years)
+    LaunchedEffect(showYear) {
+        if (showYear) yearState.scrollToItem(currentYears.indexOf(uiState.today.year).coerceAtLeast(0))
+    }
     LaunchedEffect(monthState, yearState, showYear) {
         val state = if (showYear) yearState else monthState
         val margin = if (showYear) 0 else LOAD_EARLIER_MARGIN_MONTHS

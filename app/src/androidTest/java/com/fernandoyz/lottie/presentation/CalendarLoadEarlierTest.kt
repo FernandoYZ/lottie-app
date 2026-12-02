@@ -3,6 +3,7 @@ package com.fernandoyz.lottie.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -72,6 +73,17 @@ class CalendarLoadEarlierTest {
 
         assertEquals(2, loads)
         composeRule.onNodeWithText("Septiembre de 2024").assertIsDisplayed()
+    }
+
+    /** micro-interactions: "Año" always opens on the current year, not on an earlier one. */
+    @Test
+    fun theYearViewOpensOnTheCurrentYear() {
+        setCalendar()
+        composeRule.onNodeWithText(context.getString(R.string.calendar_tab_year)).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("2026").assertIsDisplayed()
+        composeRule.onNodeWithText("2025").assertIsNotDisplayed()
     }
 
     @Test

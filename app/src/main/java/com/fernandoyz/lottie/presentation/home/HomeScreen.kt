@@ -1,5 +1,8 @@
 package com.fernandoyz.lottie.presentation.home
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 import androidx.compose.animation.core.tween
@@ -349,6 +352,13 @@ private fun CycleRingCanvas(ring: CycleRing, modifier: Modifier) {
     val delayColor = colors.outline
     val markerColor = colors.onSurface
     val markerBorder = colors.surface
+    // micro-interactions: the dot travels round the ring to the focused day (and back to today) instead of jumping.
+    // Compose skips it when the system turns animations off.
+    val markerFraction by animateFloatAsState(
+        targetValue = (ring.todayIndex + 0.5f) / ring.lengthDays,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
+        label = "ring dot",
+    )
 
     Canvas(modifier = modifier) {
         val strokeWidth = 18.dp.toPx()
@@ -375,7 +385,7 @@ private fun CycleRingCanvas(ring: CycleRing, modifier: Modifier) {
             )
         }
 
-        val angle = Math.toRadians((-90f + (ring.todayIndex + 0.5f) * degreesPerDay).toDouble())
+        val angle = Math.toRadians((-90f + markerFraction * 360f).toDouble())
         val radius = arcSize.width / 2
         val marker = Offset(center.x + radius * cos(angle).toFloat(), center.y + radius * sin(angle).toFloat())
         drawCircle(markerBorder, radius = strokeWidth / 2 + 2.dp.toPx(), center = marker)

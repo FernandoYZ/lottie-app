@@ -40,6 +40,7 @@ import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CalendarNavigation
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.DayMark
+import com.fernandoyz.lottie.presentation.common.CappedFontScale
 import com.fernandoyz.lottie.presentation.common.ovulationDot
 import com.fernandoyz.lottie.presentation.common.MonthGrid
 import com.fernandoyz.lottie.presentation.common.WeekdayHeader
@@ -170,12 +171,37 @@ private fun MiniMonth(
             .padding(4.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
-            text = monthTitle(month).substringBefore(" "),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-            color = if (isCurrent) primary else MaterialTheme.colorScheme.onSurface,
-        )
+        // micro-interactions: with a large system font the month name stays on one line ("Septiembre"),
+        // and the tiny day numbers keep their size so they never run together; the whole month is one
+        // button for screen readers, and tapping it opens the readable month view.
+        CappedFontScale(MINI_TITLE_MAX_FONT_SCALE) {
+            Text(
+                text = monthTitle(month).substringBefore(" "),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                color = if (isCurrent) primary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        CappedFontScale(MINI_DAY_MAX_FONT_SCALE) { MiniWeeks(cells, marks, ovulationDays, today, primary, outline, ovulationColor) }
+    }
+}
+
+private const val MINI_TITLE_MAX_FONT_SCALE = 1.2f
+private const val MINI_DAY_MAX_FONT_SCALE = 1f
+
+@Composable
+private fun MiniWeeks(
+    cells: List<LocalDate?>,
+    marks: Map<LocalDate, DayMark>,
+    ovulationDays: Set<LocalDate>,
+    today: LocalDate,
+    primary: Color,
+    outline: Color,
+    ovulationColor: Color,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         cells.chunked(7).forEach { week ->
             Row {
                 week.forEach { date ->
