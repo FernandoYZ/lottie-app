@@ -14,6 +14,8 @@ import com.fernandoyz.lottie.data.privacy.DataEraser
 import com.fernandoyz.lottie.data.privacy.PrivacyRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
 import com.fernandoyz.lottie.data.reminders.ReminderRepository
+import com.fernandoyz.lottie.data.contraception.ContraceptionRepository
+import com.fernandoyz.lottie.domain.ContraceptionSettings
 import com.fernandoyz.lottie.domain.Reminder
 import com.fernandoyz.lottie.domain.ReminderSettings
 import com.fernandoyz.lottie.domain.CycleLengthValidation
@@ -79,6 +81,9 @@ data class SettingsUiState(
     val importWrongPassword: Boolean = false,
     val backupBusy: Boolean = false,
     val backupMessage: BackupMessage? = null,
+    /** contraception S1: the method and its data, shown in one line under the reminders. */
+    val contraception: ContraceptionSettings = ContraceptionSettings(),
+    val contraceptionSaveFailed: Boolean = false,
 ) {
     /** Null when the field is empty: the cycle length is learned automatically. */
     private val validation: CycleLengthValidation? =
@@ -130,6 +135,7 @@ class SettingsViewModel(
     /** Called with the saved settings after every reminder change, to reschedule the daily check. */
     private val onRemindersChanged: (ReminderSettings) -> Unit,
     private val backup: BackupService? = null,
+    private val contraceptionRepository: ContraceptionRepository? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -161,6 +167,17 @@ class SettingsViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, loadFailed = true) }
+            }
+        }
+        contraceptionRepository?.let { contraception ->
+            viewModelScope.launch {
+                try {
+                    contraception.settings.collect { settings -> _uiState.update { it.copy(contraception = settings) } }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _uiState.update { it.copy(isLoading = false, loadFailed = true) }
+                }
             }
         }
         viewModelScope.launch {
@@ -253,6 +270,27 @@ class SettingsViewModel(
 
     /** At most 100 characters; empty goes back to the original text (REMINDERS §6.1). */
     fun onReminderTextChanged(reminder: Reminder, text: String) = saveReminders { reminderRepository.setText(reminder, text) }
+
+    /**
+     * contraception S1: saves the method picked in Settings. An incomplete or invalid form is ignored (the dialog
+     * keeps "Guardar" disabled); the reminder check is rescheduled because it follows the method.
+     */
+    fun onContraceptionSaved(form: ContraceptionForm) {
+        val settings = form.toSettings() ?: return
+        val contraception = contraceptionRepository ?: return
+        _uiState.update { it.copy(contraceptionSaveFailed = false) }
+        viewModelScope.launch {
+            try {
+                contraception.save(settings)
+                onRemindersChanged(reminderRepository.settings.first())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Do not log the exception: it may reference personal data.
+                _uiState.update { it.copy(contraceptionSaveFailed = true) }
+            }
+        }
+    }
 
     /** The switch stays off and the reason is shown (REMINDERS §2). */
     fun onNotificationPermissionDenied() {
@@ -432,9 +470,10 @@ class SettingsViewModel(
             dataEraser: DataEraser,
             onRemindersChanged: (ReminderSettings) -> Unit,
             backup: BackupService? = null,
+            contraceptionRepository: ContraceptionRepository? = null,
         ): ViewModelProvider.Factory =
             viewModelFactory {
-                initializer { SettingsViewModel(repository, historyRepository, reminderRepository, privacyRepository, dataEraser, onRemindersChanged, backup) }
+                initializer { SettingsViewModel(repository, historyRepository, reminderRepository, privacyRepository, dataEraser, onRemindersChanged, backup, contraceptionRepository) }
             }
     }
 }

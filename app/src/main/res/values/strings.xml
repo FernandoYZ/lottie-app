@@ -463,7 +463,7 @@
     <string name="reminder_pill">Es hora de tu pastilla.</string>
     <string name="reminders_period_start">Inicio de la menstruación</string>
     <string name="reminders_period_end">Fin de la menstruación</string>
-    <string name="reminders_pill">Pastilla</string>
+    <string name="reminders_pill">Anticonceptivo</string>
     <string name="reminders_open_detail">ver hora y texto</string>
     <string name="reminders_enabled">Activado</string>
     <string name="reminders_text">Texto</string>
@@ -471,6 +471,46 @@
     <string name="reminders_time">Hora</string>
     <string name="reminders_time_dialog_title">Hora del recordatorio</string>
     <string name="reminders_permission_denied">Lottie no tiene permiso para enviar notificaciones. Puedes activarlo en los ajustes del teléfono.</string>
+    <!-- Contraceptive method in Settings (contraception S1) -->
+    <string name="contraception_title">Método anticonceptivo</string>
+    <string name="contraception_open">cambiar método</string>
+    <string name="contraception_info">Los intervalos son referencias habituales y cambian según la marca: revisa el prospecto o consulta a tu profesional de salud. Lottie solo te recuerda las fechas; no es un método anticonceptivo ni da consejo médico.</string>
+    <string name="contraception_none">Ninguno</string>
+    <string name="contraception_combined_pill">Pastilla combinada</string>
+    <string name="contraception_progestin_pill">Minipíldora</string>
+    <string name="contraception_patch">Parche</string>
+    <string name="contraception_ring">Anillo vaginal</string>
+    <string name="contraception_monthly_injection">Inyección mensual</string>
+    <string name="contraception_quarterly_injection">Inyección trimestral</string>
+    <string name="contraception_implant">Implante</string>
+    <string name="contraception_iud">DIU</string>
+    <string name="contraception_custom">Personalizado</string>
+    <string name="contraception_pack_start">Inicio del blíster actual</string>
+    <string name="contraception_start_day">Día de inicio</string>
+    <string name="contraception_first_patch">Día del primer parche</string>
+    <string name="contraception_ring_inserted">Día en que te pusiste el anillo</string>
+    <string name="contraception_last_injection">Fecha de la última inyección</string>
+    <string name="contraception_placement">Fecha de colocación</string>
+    <string name="contraception_choose_date">Elegir fecha</string>
+    <string name="contraception_date_ok">Aceptar</string>
+    <string name="contraception_pack_type">Tipo de blíster</string>
+    <string name="contraception_pill_21_7">21+7</string>
+    <string name="contraception_pill_24_4">24+4</string>
+    <string name="contraception_pill_28">28 continuas</string>
+    <string name="contraception_years">Años de duración</string>
+    <string name="contraception_years_suffix">años</string>
+    <string name="contraception_years_error">Escribe un número entre 1 y 12.</string>
+    <string name="contraception_interval">Cada cuántos días</string>
+    <string name="contraception_interval_error">Escribe un número entre 1 y 120.</string>
+    <string name="contraception_summary">%1$s · %2$s</string>
+    <plurals name="contraception_summary_years">
+        <item quantity="one">%1$s · %2$d año</item>
+        <item quantity="other">%1$s · %2$d años</item>
+    </plurals>
+    <plurals name="contraception_summary_interval">
+        <item quantity="one">%1$s · cada %2$d día</item>
+        <item quantity="other">%1$s · cada %2$d días</item>
+    </plurals>
     <!-- Privacy (SECURITY §1) -->
     <string name="privacy_title">Privacidad</string>
     <string name="privacy_app_lock">Bloquear Lottie</string>

@@ -196,6 +196,7 @@ fun SettingsRoute(
         onHideSexualContentChanged = viewModel::onHideSexualContentChanged,
         onPeriodLengthChanged = viewModel::onPeriodLengthChanged,
         onLutealLengthChanged = viewModel::onLutealLengthChanged,
+        onContraceptionSaved = viewModel::onContraceptionSaved,
         modifier = modifier,
     )
 }
@@ -248,6 +249,7 @@ fun SettingsScreen(
     onCancelCycleEdits: () -> Unit = {},
     remindersMayBeLate: Boolean = false,
     onAllowExactAlarms: () -> Unit = {},
+    onContraceptionSaved: (ContraceptionForm) -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -273,7 +275,7 @@ fun SettingsScreen(
     ) {
         // tab-titles: no "Ajustes" title, the bottom bar already says it.
         // settings-order: reminders are what people change most, so they come first.
-        RemindersSection(uiState, remindersMayBeLate, onAllowExactAlarms, onReminderToggled, onReminderTimeChanged, onReminderTextChanged)
+        RemindersSection(uiState, remindersMayBeLate, onAllowExactAlarms, onReminderToggled, onReminderTimeChanged, onReminderTextChanged, onContraceptionSaved)
         HorizontalDivider()
         Text(
             text = stringResource(R.string.settings_cycle_title),
@@ -505,8 +507,10 @@ private fun RemindersSection(
     onReminderToggled: (Reminder, Boolean) -> Unit,
     onReminderTimeChanged: (Reminder, LocalTime) -> Unit,
     onReminderTextChanged: (Reminder, String) -> Unit,
+    onContraceptionSaved: (ContraceptionForm) -> Unit,
 ) {
     var detail by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickingMethod by rememberSaveable { mutableStateOf(false) }
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val timeFormat = DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a")
 
@@ -544,6 +548,9 @@ private fun RemindersSection(
                 )
             }
         }
+        // contraception S1: the method the "Anticonceptivo" reminder follows, right below it.
+        ContraceptionRow(uiState.contraception) { pickingMethod = true }
+        if (uiState.contraceptionSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
 
         // exact-reminders: without the alarms permission Android may hold a reminder back for hours.
         if (remindersMayBeLate && uiState.reminders.enabled.isNotEmpty()) {
@@ -559,6 +566,17 @@ private fun RemindersSection(
         }
         if (uiState.notificationPermissionDenied) ErrorText(stringResource(R.string.reminders_permission_denied))
         if (uiState.reminderSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
+    }
+
+    if (pickingMethod) {
+        ContraceptionDialog(
+            initial = uiState.contraception,
+            onSave = {
+                pickingMethod = false
+                onContraceptionSaved(it)
+            },
+            onDismiss = { pickingMethod = false },
+        )
     }
 
     Reminder.entries.firstOrNull { it.name == detail }?.let { reminder ->

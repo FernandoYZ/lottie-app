@@ -42,7 +42,10 @@ import com.fernandoyz.lottie.presentation.common.NavBarLabel
 import androidx.compose.runtime.remember
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import androidx.compose.ui.platform.LocalContext
+import com.fernandoyz.lottie.LottieApplication
 import com.fernandoyz.lottie.data.backup.BackupService
+import com.fernandoyz.lottie.data.contraception.ContraceptionRepository
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
 import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
 import com.fernandoyz.lottie.data.reminders.ReminderRepository
@@ -125,6 +128,9 @@ fun LottieNavHost(
     modifier: Modifier = Modifier,
     openDailyLogToday: Boolean = false,
     backup: BackupService? = null,
+    // contraception S1: the app's own repository unless a caller passes one.
+    contraceptionRepository: ContraceptionRepository? =
+        (LocalContext.current.applicationContext as? LottieApplication)?.contraceptionRepository,
 ) {
     val navController = rememberNavController()
     // The app's Today follows date changes (v01-readiness S4); a graph shown outside the app makes its own.
@@ -263,6 +269,7 @@ fun LottieNavHost(
                             dataEraser,
                             onRemindersChanged,
                             backup,
+                            contraceptionRepository,
                         ),
                     ),
                 )
