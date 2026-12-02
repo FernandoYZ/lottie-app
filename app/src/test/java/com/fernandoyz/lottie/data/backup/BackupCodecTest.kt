@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** SECURITY §3. Synthetic data only; never real user data. */
@@ -26,6 +27,7 @@ class BackupCodecTest {
                 discharge = "", digestion = "Nausea", sex = "", sexDrive = null, note = "Nota con tildes: día ñandú 🌙",
                 pregnancyTest = "Negative", ovulationTest = null, waterMl = 1250, weightTenthsKg = 654,
                 temperatureHundredthsC = null, moodLevel = 2, energyLevel = null, noteTitle = "Título del día",
+                contraception = true,
             ),
         ),
         settings = mapOf(
@@ -97,7 +99,24 @@ class BackupCodecTest {
 
         val decoded = BackupCodec.decode(old, password)
 
-        assertEquals(payload.logs.map { it.copy(noteTitle = null) }, decoded.logs)
+        assertEquals(payload.logs.map { it.copy(noteTitle = null, contraception = false) }, decoded.logs)
         assertEquals(payload.records, decoded.records)
+    }
+
+    // contraception S5: payload v3 carries the daily-log flag; v2 copies import with it off.
+    @Test
+    fun `copies exported before contraception still import with the flag off`() {
+        val old = BackupCodec.encode(payload, password, iterations = iterations, payloadVersion = 2)
+
+        val decoded = BackupCodec.decode(old, password)
+
+        assertEquals(payload.logs.map { it.copy(contraception = false) }, decoded.logs)
+        assertEquals(payload.records, decoded.records)
+        assertEquals(payload.settings, decoded.settings)
+    }
+
+    @Test
+    fun `a new copy keeps the contraception flag`() {
+        assertTrue(BackupCodec.decode(encode(), password).logs.single().contraception)
     }
 }

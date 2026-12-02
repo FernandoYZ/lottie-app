@@ -31,4 +31,6 @@ data class DailyLogEntity(
     @ColumnInfo(name = "energy_level") val energyLevel: Int? = null,
     // Added in version 5 (DAILY_LOG §11): nullable, so old rows stay valid.
     @ColumnInfo(name = "note_title") val noteTitle: String? = null,
+    // Added in version 6 (contraception S3, S5): default 0, so old rows read as "not logged".
+    @ColumnInfo(name = "contraception", defaultValue = "0") val contraception: Boolean = false,
 )

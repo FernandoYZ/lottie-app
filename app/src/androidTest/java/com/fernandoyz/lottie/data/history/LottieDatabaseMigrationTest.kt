@@ -138,4 +138,39 @@ class LottieDatabaseMigrationTest {
             database.close()
         }
     }
+
+    // contraception S5: version 6 adds `contraception` with default 0; existing rows keep their values.
+    @Test
+    fun migrationFrom5To6KeepsLogsWithContraceptionOff() = runBlocking {
+        helper.createDatabase(dbName, 5).apply {
+            execSQL("INSERT INTO menstruation_records (start_epoch_day, end_epoch_day) VALUES (100, 104)")
+            execSQL(
+                "INSERT INTO daily_logs (epoch_day, menstrual_flow, clots, moods, symptoms, discharge, digestion, sex, sex_drive, note, water_ml, note_title) " +
+                    "VALUES (120, 'Light', 1, 'Calm', '', '', '', '', NULL, 'Nota vieja', 500, 'Título viejo')",
+            )
+            close()
+        }
+
+        helper.runMigrationsAndValidate(dbName, 6, true).close()
+
+        val database = Room.databaseBuilder(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            LottieDatabase::class.java,
+            dbName,
+        ).build()
+        try {
+            assertEquals(listOf(100L to 104L), database.menstruationRecordDao().getAll().map { it.startEpochDay to it.endEpochDay })
+            assertEquals(
+                listOf(
+                    DailyLogEntity(
+                        120, "Light", true, "Calm", "", "", "", "", null, "Nota vieja",
+                        waterMl = 500, noteTitle = "Título viejo", contraception = false,
+                    ),
+                ),
+                database.dailyLogDao().observeAll().first(),
+            )
+        } finally {
+            database.close()
+        }
+    }
 }

@@ -7,6 +7,10 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.fernandoyz.lottie.data.InMemoryDataStore
+import com.fernandoyz.lottie.data.contraception.ContraceptionRepository
+import com.fernandoyz.lottie.domain.ContraceptionSettings
+import com.fernandoyz.lottie.domain.ContraceptiveMethod
+import java.time.LocalDate
 import com.fernandoyz.lottie.data.dailylog.DailyLogEntity
 import com.fernandoyz.lottie.data.history.MenstruationRecordEntity
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +79,22 @@ class BackupServiceTest {
         assertEquals(setOf("7"), settings[excluded])
         assertEquals("Tómala", settings[pillText])
         assertEquals(1, to.rescheduled)
+    }
+
+    // contraception S5: the method lives in the settings DataStore, and the daily-log flag in the logs.
+    @Test
+    fun `an import brings the contraceptive method and the logged flag`() = runTest {
+        val method = ContraceptionSettings(ContraceptiveMethod.Patch, startDate = LocalDate.of(2026, 5, 4))
+        val from = source().apply {
+            ContraceptionRepository(dataStore).save(method)
+            logs = listOf(DailyLogEntity(20_601, null, false, "", "", "", "", "", null, "", contraception = true))
+        }
+        val to = Phone()
+
+        to.service.import(from.service.export(password), password)
+
+        assertEquals(method, ContraceptionRepository(to.dataStore).settings.first())
+        assertTrue(to.logs.single().contraception)
     }
 
     @Test
