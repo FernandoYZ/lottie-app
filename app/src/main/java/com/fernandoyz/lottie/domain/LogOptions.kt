@@ -27,7 +27,8 @@ object LogOptions {
         LogCategory.Sex -> SexActivity.entries + SexDrive.entries
         LogCategory.PregnancyTest -> PregnancyTest.entries
         LogCategory.OvulationTest -> OvulationTest.entries
-        LogCategory.Levels, LogCategory.Water, LogCategory.Weight, LogCategory.Temperature, LogCategory.Note -> emptyList()
+        LogCategory.Levels, LogCategory.Water, LogCategory.Weight, LogCategory.Temperature, LogCategory.Note,
+        LogCategory.Contraception -> emptyList()
     }
 
     fun categoryOf(option: Any): LogCategory = when (option) {

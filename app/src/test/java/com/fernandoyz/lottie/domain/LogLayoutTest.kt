@@ -10,12 +10,13 @@ class LogLayoutTest {
     private val default = LogLayout.ALL
 
     // short-daily-log S1: the log opens with five cards; the rest are one tap away in the editor.
+    // contraception S3: the contraception card is second, and only shown when a method is set.
     @Test
     fun `by default five cards are visible and the rest are hidden`() {
         val layout = LogLayout.DEFAULT
 
         assertEquals(
-            listOf(LogCategory.Levels, LogCategory.Symptoms, LogCategory.Mood, LogCategory.Flow, LogCategory.Note),
+            listOf(LogCategory.Levels, LogCategory.Contraception, LogCategory.Symptoms, LogCategory.Mood, LogCategory.Flow, LogCategory.Note),
             layout.visible,
         )
         assertEquals(8, layout.hidden.size)
@@ -25,7 +26,7 @@ class LogLayoutTest {
     @Test
     fun `on a menstruation day flow comes first`() {
         assertEquals(
-            listOf(LogCategory.Flow, LogCategory.Levels, LogCategory.Symptoms, LogCategory.Mood, LogCategory.Note),
+            listOf(LogCategory.Flow, LogCategory.Levels, LogCategory.Contraception, LogCategory.Symptoms, LogCategory.Mood, LogCategory.Note),
             LogLayout.DEFAULT.forDay(menstruation = true),
         )
         assertEquals(LogLayout.DEFAULT.visible, LogLayout.DEFAULT.forDay(menstruation = false))
@@ -38,8 +39,9 @@ class LogLayoutTest {
         assertEquals(LogCategory.entries, default.visible)
         assertEquals(emptyList<LogCategory>(), default.hidden)
         assertEquals(LogCategory.Levels, default.visible.first())
-        assertEquals(LogCategory.Note, default.visible.last())
-        assertEquals(13, LogCategory.entries.size)
+        // Added last so the order of the existing cards does not change.
+        assertEquals(LogCategory.Contraception, default.visible.last())
+        assertEquals(14, LogCategory.entries.size)
     }
 
     @Test
@@ -76,7 +78,7 @@ class LogLayoutTest {
         assertEquals(listOf(LogCategory.Flow, LogCategory.Levels), down.visible.take(2))
 
         assertSame(default, default.moveUp(LogCategory.Levels))
-        assertSame(default, default.moveDown(LogCategory.Note))
+        assertSame(default, default.moveDown(LogCategory.Contraception))
     }
 
     @Test
@@ -89,8 +91,25 @@ class LogLayoutTest {
         assertEquals(LogCategory.Note, layout.visible[0])
         assertEquals(LogCategory.Flow, layout.visible[1])
         // Cards missing from both lists (added in a later version) stay visible, after the stored ones.
-        assertEquals(LogCategory.entries - LogCategory.Note - LogCategory.Flow - LogCategory.Water, layout.visible.drop(2))
+        // Contraception, new in version 6, goes right after Levels (contraception S3).
+        val unknown = LogCategory.entries - LogCategory.Note - LogCategory.Flow - LogCategory.Water - LogCategory.Contraception
+        assertEquals(listOf(LogCategory.Levels, LogCategory.Contraception) + unknown.drop(1), layout.visible.drop(2))
         assertEquals(listOf(LogCategory.Water), layout.hidden)
+    }
+
+    @Test
+    fun `a layout stored before contraception shows it near the top`() {
+        val withLevels = LogLayout.fromStored(visibleNames = listOf("Mood", "Levels", "Note"), hiddenNames = setOf("Flow"))
+        assertEquals(LogCategory.Contraception, withLevels.visible[2])
+
+        val withoutLevels = LogLayout.fromStored(visibleNames = listOf("Mood", "Note"), hiddenNames = setOf("Levels"))
+        assertEquals(LogCategory.Contraception, withoutLevels.visible.first())
+
+        // Once stored, its place and its hiding are kept.
+        val hidden = LogLayout.fromStored(visibleNames = listOf("Mood", "Note"), hiddenNames = setOf("Contraception"))
+        assertEquals(listOf(LogCategory.Contraception), hidden.hidden.filter { it == LogCategory.Contraception })
+        val last = LogLayout.fromStored(visibleNames = listOf("Mood", "Contraception"), hiddenNames = null)
+        assertEquals(LogCategory.Contraception, last.visible[1])
     }
 
     @Test

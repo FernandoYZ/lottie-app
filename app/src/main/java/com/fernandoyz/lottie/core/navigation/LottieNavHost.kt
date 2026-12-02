@@ -45,6 +45,11 @@ import androidx.navigation.navArgument
 import com.fernandoyz.lottie.data.backup.BackupService
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
 import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
+import com.fernandoyz.lottie.data.contraception.ContraceptionRepository
+import com.fernandoyz.lottie.LottieApplication
+import com.fernandoyz.lottie.domain.ContraceptionSettings
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.flow.flowOf
 import com.fernandoyz.lottie.data.reminders.ReminderRepository
 import com.fernandoyz.lottie.domain.ReminderSettings
 import com.fernandoyz.lottie.data.history.HistoryRepository
@@ -125,6 +130,9 @@ fun LottieNavHost(
     modifier: Modifier = Modifier,
     openDailyLogToday: Boolean = false,
     backup: BackupService? = null,
+    // contraception S3: the daily log card follows the chosen method; previews and tests without the app have none.
+    contraceptionRepository: ContraceptionRepository? =
+        (LocalContext.current.applicationContext as? LottieApplication)?.contraceptionRepository,
 ) {
     val navController = rememberNavController()
     // The app's Today follows date changes (v01-readiness S4); a graph shown outside the app makes its own.
@@ -210,7 +218,10 @@ fun LottieNavHost(
                 val date = LocalDate.ofEpochDay(entry.arguments?.getLong(LottieDestinations.DAILY_LOG_EPOCH_DAY) ?: 0L)
                 DailyLogRoute(
                     viewModel = viewModel(
-                        factory = DailyLogViewModel.factory(dailyLogRepository, historyRepository, setupRepository, logLayoutRepository, today, date, privacyRepository),
+                        factory = DailyLogViewModel.factory(
+                            dailyLogRepository, historyRepository, setupRepository, logLayoutRepository, today, date, privacyRepository,
+                            contraceptionSettings = contraceptionRepository?.settings ?: flowOf(ContraceptionSettings()),
+                        ),
                     ),
                     onBack = { navController.popBackStack() },
                 )

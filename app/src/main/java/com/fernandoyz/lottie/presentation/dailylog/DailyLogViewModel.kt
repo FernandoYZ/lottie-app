@@ -7,10 +7,16 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
 import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
+import com.fernandoyz.lottie.domain.Contraception
+import com.fernandoyz.lottie.domain.ContraceptionSettings
+import com.fernandoyz.lottie.domain.ContraceptiveEvent
+import com.fernandoyz.lottie.domain.ContraceptiveMethod
 import com.fernandoyz.lottie.domain.LogCategory
 import com.fernandoyz.lottie.domain.LogLayout
 import com.fernandoyz.lottie.domain.QuickLog
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import com.fernandoyz.lottie.data.history.HistoryRepository
@@ -57,15 +63,21 @@ data class DailyLogUiState(
     val quickByPhase: Boolean = false,
     /** "Ocultar contenido sexual" (SECURITY §5). */
     val hideSexualContent: Boolean = false,
+    /** contraception S3: without a method the contraception card is not shown. */
+    val contraceptionMethod: ContraceptiveMethod = ContraceptiveMethod.None,
+    /** What the method asks for on [date]; null asks the generic question. */
+    val contraceptionEvent: ContraceptiveEvent? = null,
 ) {
     private val dayInfo = CyclePhases.dayInfo(date, records, estimate, today)
 
     /**
      * Cards shown on the log, search and quick row: the layout without hidden sexual content, with Flow
-     * first while the menstruation lasts, registered or estimated (short-daily-log S2).
+     * first while the menstruation lasts, registered or estimated (short-daily-log S2), and without
+     * Contraception while no method is set (contraception S3).
      */
     val shownCategories: List<LogCategory> = layout.forDay(menstruation = dayInfo?.phase == CyclePhase.Menstrual)
         .let { if (hideSexualContent) it - LogCategory.Sex else it }
+        .let { if (contraceptionMethod == ContraceptiveMethod.None) it - LogCategory.Contraception else it }
 
     /** Future days cannot be logged (DAILY_LOG §3). */
     val canGoNext: Boolean = date.isBefore(today)
@@ -88,6 +100,8 @@ class DailyLogViewModel(
     privacyRepository: PrivacyRepository? = null,
     // Quick suggestions read every stored log, so they are computed off the main thread (smooth-ui S4).
     computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** contraception S3: the chosen method; none when not passed. */
+    contraceptionSettings: Flow<ContraceptionSettings> = flowOf(ContraceptionSettings()),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DailyLogUiState(today = today.value, date = minOf(initialDate, today.value)))
@@ -138,6 +152,22 @@ class DailyLogViewModel(
                 throw e
             } catch (e: Exception) {
                 // The quick row is optional: the log still works without it. Never log personal data.
+            }
+        }
+        viewModelScope.launch {
+            try {
+                // contraception S3: injections and custom intervals count from the latest earlier logged day.
+                val dates = _uiState.map { it.date }.distinctUntilChanged()
+                combine(contraceptionSettings, repository.logs, dates) { settings, logs, date ->
+                    val lastLogged = logs.values.filter { it.contraception && it.date.isBefore(date) }.maxOfOrNull { it.date }
+                    settings.method to Contraception.eventOn(settings, date, lastLogged)
+                }.flowOn(computeDispatcher).distinctUntilChanged().collect { (method, event) ->
+                    _uiState.update { it.copy(contraceptionMethod = method, contraceptionEvent = event) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Without the setting the card stays hidden; the rest of the log still works.
             }
         }
         privacyRepository?.let { privacy ->
@@ -251,8 +281,14 @@ class DailyLogViewModel(
             today: StateFlow<LocalDate>,
             date: LocalDate,
             privacyRepository: PrivacyRepository? = null,
+            contraceptionSettings: Flow<ContraceptionSettings> = flowOf(ContraceptionSettings()),
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, today, date, privacyRepository) }
+            initializer {
+                DailyLogViewModel(
+                    repository, historyRepository, setupRepository, layoutRepository, today, date, privacyRepository,
+                    contraceptionSettings = contraceptionSettings,
+                )
+            }
         }
     }
 }

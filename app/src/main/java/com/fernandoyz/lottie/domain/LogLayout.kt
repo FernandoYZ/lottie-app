@@ -2,10 +2,12 @@ package com.fernandoyz.lottie.domain
 
 /**
  * The cards of the daily log screen, in their original order (DAILY_LOG §4, §8 and CYCLE_SUMMARY §1).
- * Stored by name in the settings: never rename the entries.
+ * Stored by name in the settings: never rename the entries. [Contraception] (contraception S3) is added last so
+ * the order of the others does not change; it is only shown when a contraceptive method is set.
  */
 enum class LogCategory {
     Levels, Flow, Mood, Symptoms, Discharge, Digestion, Sex, PregnancyTest, OvulationTest, Water, Weight, Temperature, Note,
+    Contraception,
 }
 
 /**
@@ -44,22 +46,30 @@ data class LogLayout(val visible: List<LogCategory>) {
 
         /**
          * Five cards by default (short-daily-log S1); the others are one tap away in the editor. Replaces
-         * "every card visible" (DAILY_LOG §9.6) so the log is short the first time it opens.
+         * "every card visible" (DAILY_LOG §9.6) so the log is short the first time it opens. Contraception is
+         * second, and the screen leaves it out while no method is set (contraception S3).
          */
         val DEFAULT = LogLayout(
-            listOf(LogCategory.Levels, LogCategory.Symptoms, LogCategory.Mood, LogCategory.Flow, LogCategory.Note),
+            listOf(LogCategory.Levels, LogCategory.Contraception, LogCategory.Symptoms, LogCategory.Mood, LogCategory.Flow, LogCategory.Note),
         )
 
         /**
          * Rebuilds a stored layout. Unknown names are dropped; cards in neither list (added by a later
-         * version) stay visible after the stored ones, so nothing new is hidden by surprise.
+         * version) stay visible after the stored ones, so nothing new is hidden by surprise. A new
+         * Contraception card goes near the top instead: right after Levels, or first (contraception S3).
          */
         fun fromStored(visibleNames: List<String>?, hiddenNames: Set<String>?): LogLayout {
             if (visibleNames == null && hiddenNames == null) return DEFAULT
             fun parse(name: String) = LogCategory.entries.firstOrNull { it.name == name }
             val stored = visibleNames.orEmpty().mapNotNull(::parse).distinct()
             val hidden = hiddenNames.orEmpty().mapNotNull(::parse).toSet() - stored.toSet()
-            val visible = stored + LogCategory.entries.filter { it !in stored && it !in hidden }
+            val added = LogCategory.entries.filter { it !in stored && it !in hidden }
+            var visible = stored + added
+            if (LogCategory.Contraception in added) {
+                val rest = visible - LogCategory.Contraception
+                val at = rest.indexOf(LogCategory.Levels) + 1
+                visible = rest.take(at) + LogCategory.Contraception + rest.drop(at)
+            }
             return if (visible.isEmpty()) DEFAULT else LogLayout(visible)
         }
     }

@@ -2,6 +2,7 @@ package com.fernandoyz.lottie.presentation.dailylog
 
 import androidx.annotation.StringRes
 import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.domain.ContraceptiveEvent
 import com.fernandoyz.lottie.domain.ExtraOption
 import com.fernandoyz.lottie.domain.model.Digestion
 import com.fernandoyz.lottie.domain.model.Discharge
@@ -132,4 +133,22 @@ fun optionLabelRes(option: Any): Int = when (option) {
     is PregnancyTest -> option.labelRes()
     is OvulationTest -> option.labelRes()
     else -> error("No label for $option")
+}
+
+/**
+ * contraception S3: the question of the contraception card. A day without an event asks the generic one, so an
+ * injection or a change done on another day can still be logged.
+ */
+@StringRes
+fun contraceptionQuestionRes(event: ContraceptiveEvent?): Int = when (event) {
+    ContraceptiveEvent.TakePill -> R.string.daily_log_contraception_take_pill
+    ContraceptiveEvent.StartNewPack -> R.string.daily_log_contraception_new_pack
+    ContraceptiveEvent.NewPatch -> R.string.daily_log_contraception_new_patch
+    ContraceptiveEvent.ChangePatch -> R.string.daily_log_contraception_change_patch
+    ContraceptiveEvent.RemovePatch -> R.string.daily_log_contraception_remove_patch
+    ContraceptiveEvent.InsertRing -> R.string.daily_log_contraception_insert_ring
+    ContraceptiveEvent.RemoveRing -> R.string.daily_log_contraception_remove_ring
+    ContraceptiveEvent.InjectionSoon, ContraceptiveEvent.Injection -> R.string.daily_log_contraception_injection
+    ContraceptiveEvent.ReplacementSoon, ContraceptiveEvent.Replacement -> R.string.daily_log_contraception_replacement
+    ContraceptiveEvent.Custom, null -> R.string.daily_log_contraception_any
 }

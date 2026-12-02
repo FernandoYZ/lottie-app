@@ -44,6 +44,9 @@ object DailyLogEditing {
 
     fun toggleSexDrive(log: DailyLog, drive: SexDrive) = log.copy(sexDrive = if (log.sexDrive == drive) null else drive)
 
+    /** contraception S3: the method's event of the day was done, or not. */
+    fun toggleContraception(log: DailyLog) = log.copy(contraception = !log.contraception)
+
     fun withNote(log: DailyLog, note: String) = log.copy(note = note.take(NOTE_MAX_LENGTH))
 
     fun withNoteTitle(log: DailyLog, title: String) = log.copy(noteTitle = title.take(NOTE_TITLE_MAX_LENGTH))

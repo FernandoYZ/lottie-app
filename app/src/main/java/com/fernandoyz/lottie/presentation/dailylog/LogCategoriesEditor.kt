@@ -53,6 +53,8 @@ fun LogCategoriesEditor(
     modifier: Modifier = Modifier,
     /** Shown in place with "Oculta por privacidad", so the order is kept (SECURITY §5). */
     hiddenByPrivacy: Set<LogCategory> = emptySet(),
+    /** contraception S3: without a method the card is listed with a note, since the log leaves it out. */
+    hasContraceptiveMethod: Boolean = true,
 ) {
     BackHandler(onBack = onCancel)
     Column(modifier = modifier.fillMaxSize()) {
@@ -70,7 +72,7 @@ fun LogCategoriesEditor(
             )
             GroupTitle(R.string.log_categories_visible)
             draft.visible.forEachIndexed { index, category ->
-                CategoryRow(category, hiddenByPrivacy = category in hiddenByPrivacy) {
+                CategoryRow(category, note = rowNote(category, hiddenByPrivacy, hasContraceptiveMethod)) {
                     IconButton(onClick = { onChange { it.moveUp(category) } }, enabled = index > 0) {
                         Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.log_categories_move_up, label(category)))
                     }
@@ -138,13 +140,13 @@ private fun GroupTitle(@StringRes text: Int) {
 }
 
 @Composable
-private fun CategoryRow(category: LogCategory, hiddenByPrivacy: Boolean = false, actions: @Composable () -> Unit) {
+private fun CategoryRow(category: LogCategory, @StringRes note: Int? = null, actions: @Composable () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
             Text(label(category), style = MaterialTheme.typography.bodyLarge)
-            if (hiddenByPrivacy) {
+            if (note != null) {
                 Text(
-                    stringResource(R.string.log_categories_hidden_by_privacy),
+                    stringResource(note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -152,6 +154,13 @@ private fun CategoryRow(category: LogCategory, hiddenByPrivacy: Boolean = false,
         }
         actions()
     }
+}
+
+@StringRes
+private fun rowNote(category: LogCategory, hiddenByPrivacy: Set<LogCategory>, hasContraceptiveMethod: Boolean): Int? = when {
+    category in hiddenByPrivacy -> R.string.log_categories_hidden_by_privacy
+    category == LogCategory.Contraception && !hasContraceptiveMethod -> R.string.log_categories_needs_method
+    else -> null
 }
 
 @Composable
@@ -173,4 +182,5 @@ fun LogCategory.titleRes(): Int = when (this) {
     LogCategory.Weight -> R.string.daily_log_weight
     LogCategory.Temperature -> R.string.daily_log_temperature
     LogCategory.Note -> R.string.daily_log_note
+    LogCategory.Contraception -> R.string.daily_log_contraception
 }

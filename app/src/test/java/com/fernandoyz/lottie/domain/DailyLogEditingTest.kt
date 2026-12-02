@@ -21,6 +21,16 @@ class DailyLogEditingTest {
 
     private val empty = DailyLog(LocalDate.of(2026, 6, 15))
 
+    // contraception S3: one toggle per day; the day is stored while it is on.
+    @Test
+    fun `contraception toggles on and off`() {
+        val done = DailyLogEditing.toggleContraception(empty)
+
+        assertTrue(done.contraception)
+        assertFalse(done.isEmpty)
+        assertTrue(DailyLogEditing.toggleContraception(done).isEmpty)
+    }
+
     @Test
     fun `flow is one level and tapping it again clears it`() {
         val light = DailyLogEditing.toggleFlow(empty, MenstrualFlow.Light)
