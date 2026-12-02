@@ -9,6 +9,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.room.Room
 import com.fernandoyz.lottie.core.time.DeviceClock
 import com.fernandoyz.lottie.core.time.Today
+import com.fernandoyz.lottie.data.contraception.ContraceptionRepository
 import com.fernandoyz.lottie.data.backup.BackupService
 import com.fernandoyz.lottie.data.backup.readForBackup
 import com.fernandoyz.lottie.data.backup.replaceFromBackup
@@ -62,6 +63,9 @@ class LottieApplication : Application() {
     val reminderRepository: ReminderRepository by lazy { ReminderRepository(settingsDataStore) }
 
     val privacyRepository: PrivacyRepository by lazy { PrivacyRepository(settingsDataStore) }
+
+    /** contraception S1: the contraceptive method and its schedule. */
+    val contraceptionRepository: ContraceptionRepository by lazy { ContraceptionRepository(settingsDataStore) }
 
     /** "Borrar todos los datos" (SECURITY §2). Room clears its tables off the main thread. */
     val dataEraser: DataEraser by lazy {
