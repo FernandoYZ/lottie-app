@@ -61,9 +61,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
 import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.domain.ContraceptiveEvent
+import com.fernandoyz.lottie.domain.ContraceptiveMethod
 import com.fernandoyz.lottie.domain.DailyLogEditing
 import com.fernandoyz.lottie.domain.LogCategory
 import com.fernandoyz.lottie.domain.LogOptions
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
 import com.fernandoyz.lottie.domain.LogSearch
 import com.fernandoyz.lottie.domain.ParsedValue
 import com.fernandoyz.lottie.domain.model.DailyLog
@@ -95,6 +99,7 @@ fun DailyLogRoute(viewModel: DailyLogViewModel, onBack: () -> Unit, modifier: Mo
             onResetConfirmed = viewModel::onResetConfirmed,
             onResetDismissed = viewModel::onResetDismissed,
             hiddenByPrivacy = if (uiState.hideSexualContent) setOf(LogCategory.Sex) else emptySet(),
+            hasContraceptiveMethod = uiState.contraceptionMethod != ContraceptiveMethod.None,
             modifier = modifier,
         )
         return
@@ -220,14 +225,14 @@ private fun Categories(
 
         if (query.isNotBlank()) {
             // The results replace the cards while there is text (DAILY_LOG §10.1).
-            SearchResults(query, uiState.shownCategories, log, onEdit)
+            SearchResults(query, uiState.shownCategories, log, uiState.contraceptionEvent, onEdit)
             return@Column
         }
 
         if (uiState.quickOptions.isNotEmpty()) QuickRow(uiState.quickOptions, uiState.quickByPhase, log, onEdit)
 
         // Only the visible cards, in the chosen order (DAILY_LOG §9.5).
-        uiState.shownCategories.forEach { category -> key(category) { CategoryContent(category, log, onEdit) } }
+        uiState.shownCategories.forEach { category -> key(category) { CategoryContent(category, log, uiState.contraceptionEvent, onEdit) } }
 
         OutlinedButton(onClick = onEditCategories, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.log_categories_title))
@@ -260,7 +265,13 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, onClose:
  * chips included; otherwise only its matching chips, which save like on the card.
  */
 @Composable
-private fun SearchResults(query: String, visible: List<LogCategory>, log: DailyLog, onEdit: ((DailyLog) -> DailyLog) -> Unit) {
+private fun SearchResults(
+    query: String,
+    visible: List<LogCategory>,
+    log: DailyLog,
+    contraceptionEvent: ContraceptiveEvent?,
+    onEdit: ((DailyLog) -> DailyLog) -> Unit,
+) {
     val titles = LogCategory.entries.associateWith { stringResource(it.titleRes()) }
     val labels = LogCategory.entries.flatMap(LogOptions::of).associateWith { stringResource(optionLabelRes(it)) }
     val groups = LogSearch.search(query, visible, title = titles::getValue, label = labels::getValue)
@@ -274,7 +285,7 @@ private fun SearchResults(query: String, visible: List<LogCategory>, log: DailyL
     groups.forEach { group ->
         key(group.category) {
             if (group.wholeCategory) {
-                CategoryContent(group.category, log, onEdit)
+                CategoryContent(group.category, log, contraceptionEvent, onEdit)
             } else {
                 CategoryCard(group.category.titleRes()) { OptionChips(group.options, log, onEdit) }
             }
@@ -304,7 +315,12 @@ private fun OptionChips(options: List<Any>, log: DailyLog, onEdit: ((DailyLog) -
 }
 
 @Composable
-private fun CategoryContent(category: LogCategory, log: DailyLog, onEdit: ((DailyLog) -> DailyLog) -> Unit) {
+private fun CategoryContent(
+    category: LogCategory,
+    log: DailyLog,
+    contraceptionEvent: ContraceptiveEvent?,
+    onEdit: ((DailyLog) -> DailyLog) -> Unit,
+) {
     when (category) {
         LogCategory.Levels -> LevelsCard(
             moodLevel = log.moodLevel,
@@ -373,6 +389,11 @@ private fun CategoryContent(category: LogCategory, log: DailyLog, onEdit: ((Dail
             error = R.string.daily_log_temperature_error,
             parse = DailyLogEditing::parseTemperature,
             onValid = { value -> onEdit { it.copy(temperatureHundredthsC = value) } },
+        )
+        LogCategory.Contraception -> ContraceptionCard(
+            question = contraceptionQuestionRes(contraceptionEvent),
+            done = log.contraception,
+            onToggle = { onEdit(DailyLogEditing::toggleContraception) },
         )
         LogCategory.Note -> JournalCard(
             storedTitle = log.noteTitle,
@@ -505,6 +526,30 @@ private fun NumberCard(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
+
+/** contraception S3: one switch whose spoken label is the day's question. */
+@Composable
+private fun ContraceptionCard(@StringRes question: Int, done: Boolean, onToggle: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.daily_log_contraception),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            // The whole row is the switch, so TalkBack reads the question with its state.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = done, role = Role.Switch, onValueChange = { onToggle() }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(question), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Switch(checked = done, onCheckedChange = null)
+            }
         }
     }
 }

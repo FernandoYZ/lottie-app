@@ -16,7 +16,6 @@ import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.domain.model.Mood
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Ignore
 import org.junit.Test
 import java.time.Clock
 import java.time.LocalDate
@@ -119,8 +118,6 @@ class ReminderCheckTest {
         assertEquals(DueReminders(pill, ContraceptionReminder(ContraceptiveEvent.Injection)), check(LocalDate.of(2026, 7, 1)).run(pill))
     }
 
-    // Needs DailyLog.contraception to be stored (contraception T3, Room v6): remove @Ignore after merging T3.
-    @Ignore("Until contraception T3 stores DailyLog.contraception")
     @Test
     fun `contraception reminder counts from the last logged day`() = runTest {
         val pill = setOf(Reminder.Pill)
@@ -136,8 +133,6 @@ class ReminderCheckTest {
         assertEquals(DueReminders(pill, ContraceptionReminder(ContraceptiveEvent.Injection)), check(LocalDate.of(2026, 7, 5)).run(pill))
     }
 
-    // Needs DailyLog.contraception to be stored (contraception T3, Room v6): remove @Ignore after merging T3.
-    @Ignore("Until contraception T3 stores DailyLog.contraception")
     @Test
     fun `contraception reminder is not sent when today's log says it was done`() = runTest {
         val today = LocalDate.of(2026, 6, 20)

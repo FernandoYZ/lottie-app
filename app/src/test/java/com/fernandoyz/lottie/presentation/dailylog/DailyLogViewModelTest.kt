@@ -1,8 +1,13 @@
 package com.fernandoyz.lottie.presentation.dailylog
 
 import com.fernandoyz.lottie.MainDispatcherRule
+import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.data.InMemoryDataStore
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
+import com.fernandoyz.lottie.data.contraception.ContraceptionRepository
+import com.fernandoyz.lottie.domain.ContraceptionSettings
+import com.fernandoyz.lottie.domain.ContraceptiveEvent
+import com.fernandoyz.lottie.domain.ContraceptiveMethod
 import com.fernandoyz.lottie.data.FailingDataStore
 import com.fernandoyz.lottie.data.dailylog.FakeDailyLogDao
 import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
@@ -256,5 +261,72 @@ class DailyLogViewModelTest {
         assertEquals(today.plusDays(1), vm.uiState.value.today)
         assertEquals(today, vm.uiState.value.date)
         assertTrue(vm.uiState.value.canGoNext)
+    }
+
+    // contraception S3: the card is only there with a method, and asks for that day's event.
+    private val contraceptionRepository = ContraceptionRepository(InMemoryDataStore())
+
+    private fun contraceptionViewModel(date: LocalDate = today) = DailyLogViewModel(
+        repository, historyRepository, setupRepository, layoutRepository, todayFlow, date,
+        computeDispatcher = Dispatchers.Main, contraceptionSettings = contraceptionRepository.settings,
+    )
+
+    @Test
+    fun `without a contraceptive method there is no contraception card`() = runTest {
+        val state = contraceptionViewModel().uiState.value
+
+        assertEquals(ContraceptiveMethod.None, state.contraceptionMethod)
+        assertFalse(LogCategory.Contraception in state.shownCategories)
+        assertNull(state.contraceptionEvent)
+    }
+
+    @Test
+    fun `with a method the card asks for the event of the open day`() = runTest {
+        contraceptionRepository.save(ContraceptionSettings(ContraceptiveMethod.Patch, startDate = today.minusDays(14)))
+        val vm = contraceptionViewModel()
+
+        assertTrue(LogCategory.Contraception in vm.uiState.value.shownCategories)
+        assertEquals(ContraceptiveEvent.ChangePatch, vm.uiState.value.contraceptionEvent)
+
+        // A day without an event: the card asks the generic question.
+        vm.onPreviousDay()
+        assertNull(vm.uiState.value.contraceptionEvent)
+        assertTrue(LogCategory.Contraception in vm.uiState.value.shownCategories)
+    }
+
+    @Test
+    fun `an injection logged on another day moves the next one`() = runTest {
+        val start = LocalDate.of(2026, 3, 1)
+        contraceptionRepository.save(ContraceptionSettings(ContraceptiveMethod.MonthlyInjection, startDate = start))
+        repository.save(DailyLog(LocalDate.of(2026, 4, 10), contraception = true))
+
+        // 30 days after the logged injection, not after the start (60 days after the start is 30 April).
+        assertEquals(ContraceptiveEvent.Injection, contraceptionViewModel(LocalDate.of(2026, 5, 10)).uiState.value.contraceptionEvent)
+        assertNull(contraceptionViewModel(LocalDate.of(2026, 4, 30)).uiState.value.contraceptionEvent)
+        // Before the logged day, the schedule still counts from the start.
+        assertEquals(ContraceptiveEvent.Injection, contraceptionViewModel(start.plusDays(30)).uiState.value.contraceptionEvent)
+    }
+
+    @Test
+    fun `toggling contraception saves it for the day`() = runTest {
+        contraceptionRepository.save(ContraceptionSettings(ContraceptiveMethod.ProgestinPill, startDate = today.minusDays(3)))
+        val vm = contraceptionViewModel()
+        assertEquals(ContraceptiveEvent.TakePill, vm.uiState.value.contraceptionEvent)
+
+        vm.onEdit(DailyLogEditing::toggleContraception)
+
+        assertTrue(vm.uiState.value.log.contraception)
+        assertTrue(dao.rows.value.getValue(today.toEpochDay()).contraception)
+        // The day's own mark never changes its own question.
+        assertEquals(ContraceptiveEvent.TakePill, vm.uiState.value.contraceptionEvent)
+    }
+
+    @Test
+    fun `each event has its question and other days ask the generic one`() {
+        assertEquals(R.string.daily_log_contraception_take_pill, contraceptionQuestionRes(ContraceptiveEvent.TakePill))
+        assertEquals(R.string.daily_log_contraception_change_patch, contraceptionQuestionRes(ContraceptiveEvent.ChangePatch))
+        assertEquals(R.string.daily_log_contraception_injection, contraceptionQuestionRes(ContraceptiveEvent.InjectionSoon))
+        assertEquals(R.string.daily_log_contraception_replacement, contraceptionQuestionRes(ContraceptiveEvent.Replacement))
+        assertEquals(R.string.daily_log_contraception_any, contraceptionQuestionRes(null))
     }
 }

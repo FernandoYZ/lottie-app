@@ -46,6 +46,7 @@ class DailyLogRepository(private val dao: DailyLogDao) {
         moodLevel = moodLevel,
         energyLevel = energyLevel,
         noteTitle = noteTitle.takeIf { it.isNotBlank() },
+        contraception = contraception,
     )
 
     private fun DailyLogEntity.toDomain() = DailyLog(
@@ -67,6 +68,7 @@ class DailyLogRepository(private val dao: DailyLogDao) {
         moodLevel = moodLevel,
         energyLevel = energyLevel,
         noteTitle = noteTitle.orEmpty(),
+        contraception = contraception,
     )
 
     private fun Set<Enum<*>>.join(): String = map { it.name }.sorted().joinToString(",")

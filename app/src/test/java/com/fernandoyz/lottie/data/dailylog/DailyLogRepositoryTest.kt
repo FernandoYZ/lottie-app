@@ -43,6 +43,7 @@ class DailyLogRepositoryTest {
         moodLevel = 5,
         energyLevel = 1,
         noteTitle = "Título",
+        contraception = true,
     )
 
     @Test

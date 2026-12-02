@@ -48,8 +48,9 @@ import com.fernandoyz.lottie.data.backup.BackupService
 import com.fernandoyz.lottie.data.contraception.ContraceptionRepository
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
 import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
-import com.fernandoyz.lottie.data.reminders.ReminderRepository
 import com.fernandoyz.lottie.domain.ContraceptionSettings
+import kotlinx.coroutines.flow.flowOf
+import com.fernandoyz.lottie.data.reminders.ReminderRepository
 import com.fernandoyz.lottie.domain.ReminderSettings
 import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.privacy.DataEraser
@@ -72,7 +73,6 @@ import com.fernandoyz.lottie.presentation.settings.SettingsRoute
 import com.fernandoyz.lottie.presentation.settings.SettingsViewModel
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 
 /** Route constants (NAVIGATION.md). */
 object LottieDestinations {
@@ -227,7 +227,10 @@ fun LottieNavHost(
                 val date = LocalDate.ofEpochDay(entry.arguments?.getLong(LottieDestinations.DAILY_LOG_EPOCH_DAY) ?: 0L)
                 DailyLogRoute(
                     viewModel = viewModel(
-                        factory = DailyLogViewModel.factory(dailyLogRepository, historyRepository, setupRepository, logLayoutRepository, today, date, privacyRepository),
+                        factory = DailyLogViewModel.factory(
+                            dailyLogRepository, historyRepository, setupRepository, logLayoutRepository, today, date, privacyRepository,
+                            contraceptionSettings = contraceptionRepository?.settings ?: flowOf(ContraceptionSettings()),
+                        ),
                     ),
                     onBack = { navController.popBackStack() },
                 )

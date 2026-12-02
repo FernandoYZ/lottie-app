@@ -45,8 +45,11 @@ object BackupCodec {
 
     private val MAGIC = "LOTTIE".toByteArray(Charsets.US_ASCII)
     private const val FORMAT_VERSION: Byte = 1
-    /** 2 adds the journal title (DAILY_LOG §11); version 1 copies still import, without titles. */
-    private const val PAYLOAD_VERSION = 2
+    /**
+     * 2 adds the journal title (DAILY_LOG §11); version 1 copies still import, without titles.
+     * 3 adds the daily-log contraception flag (contraception S5); older copies import with it off.
+     */
+    private const val PAYLOAD_VERSION = 3
     private const val SALT_BYTES = 16
     private const val IV_BYTES = 12
     private const val TAG_BITS = 128
@@ -150,6 +153,7 @@ object BackupCodec {
                 out.writeNullableInt(log.moodLevel)
                 out.writeNullableInt(log.energyLevel)
                 if (version >= 2) out.writeNullableString(log.noteTitle)
+                if (version >= 3) out.writeBoolean(log.contraception)
             }
             out.writeInt(payload.settings.size)
             payload.settings.forEach { (key, value) ->
@@ -185,6 +189,7 @@ object BackupCodec {
                 moodLevel = input.readNullableInt(),
                 energyLevel = input.readNullableInt(),
                 noteTitle = if (version >= 2) input.readNullableString() else null,
+                contraception = if (version >= 3) input.readBoolean() else false,
             )
         }
         val settings = (0 until input.readCount()).associate { input.readString() to input.readSetting() }
