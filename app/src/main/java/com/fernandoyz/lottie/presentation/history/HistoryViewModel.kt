@@ -10,6 +10,7 @@ import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
 import com.fernandoyz.lottie.domain.CalendarEditing
 import com.fernandoyz.lottie.domain.CalendarMarks
+import com.fernandoyz.lottie.domain.ContraceptionSettings
 import com.fernandoyz.lottie.domain.CycleDayInfo
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.CycleHistory
@@ -33,10 +34,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -123,6 +126,8 @@ class HistoryViewModel(
     private val today: StateFlow<LocalDate>,
     // The estimate is computed off the main thread (smooth-ui S3).
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** contraception S4: a method that suppresses ovulation hides the ovulation-based estimates. */
+    private val contraception: Flow<ContraceptionSettings> = flowOf(ContraceptionSettings()),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HistoryUiState(today = today.value))
@@ -248,10 +253,12 @@ class HistoryViewModel(
                     repository.records,
                     setupRepository.manualCycleLengthDays,
                     dailyLogRepository.logs,
-                    setupRepository.predictionAdjustments,
+                    combine(setupRepository.predictionAdjustments, contraception, ::Pair),
                     today,
-                ) { records, manual, logs, adjustments, today ->
-                    Loaded(today, records, PeriodEstimation.estimate(records, manual, today, adjustments), logs, adjustments)
+                ) { records, manual, logs, (adjustments, contraception), today ->
+                    val estimate = PeriodEstimation.estimate(records, manual, today, adjustments)
+                        ?.copy(ovulationEstimated = !contraception.method.suppressesOvulation)
+                    Loaded(today, records, estimate, logs, adjustments)
                 }
                     .flowOn(computeDispatcher)
                     .collect { (today, records, estimate, logs, adjustments) ->
@@ -282,8 +289,9 @@ class HistoryViewModel(
             setupRepository: SetupRepository,
             dailyLogRepository: DailyLogRepository,
             today: StateFlow<LocalDate>,
+            contraception: Flow<ContraceptionSettings>,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { HistoryViewModel(repository, setupRepository, dailyLogRepository, today) }
+            initializer { HistoryViewModel(repository, setupRepository, dailyLogRepository, today, contraception = contraception) }
         }
     }
 }

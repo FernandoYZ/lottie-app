@@ -26,6 +26,8 @@ data class CycleDayInfo(
     val inFertileWindow: Boolean = false,
     /** Null when the ovulation cannot be estimated for this cycle. */
     val pregnancyChance: PregnancyChance? = null,
+    /** contraception S4: the ovulation is not estimated because of a method that suppresses it. */
+    val ovulationHidden: Boolean = false,
 )
 
 /**
@@ -40,6 +42,9 @@ object CyclePhases {
 
     /** Manual luteal phase if set (PREDICTIONS §6), for every cycle, past ones included. */
     private fun luteal(estimate: PeriodEstimate?): Long = estimate?.lutealDays?.toLong() ?: DEFAULT_LUTEAL_DAYS
+
+    /** contraception S4: a method that suppresses ovulation makes it unknown in every cycle, past ones included. */
+    private fun ovulates(estimate: PeriodEstimate?): Boolean = estimate?.ovulationEstimated != false
     private const val FERTILE_DAYS_BEFORE_OVULATION = 5L
 
     private data class Cycle(
@@ -48,8 +53,10 @@ object CyclePhases {
         val nextStart: LocalDate?,
         val estimated: Boolean,
         val lutealDays: Long = DEFAULT_LUTEAL_DAYS,
+        val ovulationEstimated: Boolean = true,
     ) {
-        val ovulation: LocalDate? = nextStart?.minusDays(lutealDays)?.takeIf { it.isAfter(menstruationEnd) }
+        val ovulation: LocalDate? =
+            nextStart?.minusDays(lutealDays)?.takeIf { ovulationEstimated && it.isAfter(menstruationEnd) }
 
         fun isFertile(date: LocalDate): Boolean =
             ovulation != null && !date.isAfter(ovulation) && !date.isBefore(ovulation.minusDays(FERTILE_DAYS_BEFORE_OVULATION))
@@ -83,6 +90,7 @@ object CyclePhases {
             basedOnEstimate = cycle.estimated,
             inFertileWindow = cycle.isFertile(date),
             pregnancyChance = ovulation?.let { pregnancyChance(ChronoUnit.DAYS.between(date, it)) },
+            ovulationHidden = !cycle.ovulationEstimated,
         )
     }
 
@@ -134,14 +142,14 @@ object CyclePhases {
 
     private fun calendarCycles(sorted: List<MenstruationRecord>, upcoming: List<PeriodEstimate>, estimate: PeriodEstimate?, today: LocalDate): List<Cycle> {
         val cycles = sorted.zipWithNext { current, next ->
-            Cycle(current.startDate, current.shownEnd(today), next.startDate, estimated = false, lutealDays = luteal(estimate))
+            Cycle(current.startDate, current.shownEnd(today), next.startDate, estimated = false, lutealDays = luteal(estimate), ovulationEstimated = ovulates(estimate))
         } + listOfNotNull(
             sorted.lastOrNull()?.let { latest ->
-                Cycle(latest.startDate, latest.shownEnd(today), estimate?.start, estimated = true, lutealDays = luteal(estimate))
+                Cycle(latest.startDate, latest.shownEnd(today), estimate?.start, estimated = true, lutealDays = luteal(estimate), ovulationEstimated = ovulates(estimate))
             },
         )
         // Repeated estimated cycles (PREDICTIONS §2); each ends where the next estimated one starts.
-        val repeated = (if (sorted.isEmpty()) emptyList() else upcoming).zipWithNext { current, next -> Cycle(current.start, current.end, next.start, estimated = true, lutealDays = luteal(estimate)) }
+        val repeated = (if (sorted.isEmpty()) emptyList() else upcoming).zipWithNext { current, next -> Cycle(current.start, current.end, next.start, estimated = true, lutealDays = luteal(estimate), ovulationEstimated = ovulates(estimate)) }
         return cycles + repeated
     }
 
@@ -155,12 +163,12 @@ object CyclePhases {
         if (index < 0) return null
         val record = sorted[index]
         sorted.getOrNull(index + 1)?.let { next ->
-            return Cycle(record.startDate, record.shownEnd(today), next.startDate, estimated = false, lutealDays = luteal(estimate))
+            return Cycle(record.startDate, record.shownEnd(today), next.startDate, estimated = false, lutealDays = luteal(estimate), ovulationEstimated = ovulates(estimate))
         }
 
         // Latest record: the next start comes from the estimate.
         if (estimate == null || date.isBefore(estimate.start)) {
-            return Cycle(record.startDate, record.shownEnd(today), estimate?.start, estimated = true, lutealDays = luteal(estimate))
+            return Cycle(record.startDate, record.shownEnd(today), estimate?.start, estimated = true, lutealDays = luteal(estimate), ovulationEstimated = ovulates(estimate))
         }
         // Beyond the estimated start: repeat the estimated cycle from it, with its usual length (PREDICTIONS §5).
         val length = estimate.cycleLengthDays?.toLong() ?: ChronoUnit.DAYS.between(record.startDate, estimate.start)
@@ -168,6 +176,6 @@ object CyclePhases {
         val elapsedCycles = ChronoUnit.DAYS.between(estimate.start, date) / length
         val start = estimate.start.plusDays(elapsedCycles * length)
         val bleedingDays = ChronoUnit.DAYS.between(estimate.start, estimate.end)
-        return Cycle(start, start.plusDays(bleedingDays), start.plusDays(length), estimated = true, lutealDays = luteal(estimate))
+        return Cycle(start, start.plusDays(bleedingDays), start.plusDays(length), estimated = true, lutealDays = luteal(estimate), ovulationEstimated = ovulates(estimate))
     }
 }

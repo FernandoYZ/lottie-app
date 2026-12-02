@@ -461,6 +461,22 @@
     <string name="reminder_period_start">Tu menstruación empezaría hoy.</string>
     <string name="reminder_period_end">Hoy es el último día marcado de tu menstruación. Si sigue, edítala en el calendario.</string>
     <string name="reminder_pill">Es hora de tu pastilla.</string>
+    <!-- contraception S2: the Pill reminder text per event; S4: why the ovulation is not shown. -->
+    <string name="reminder_contraception_start_new_pack">Hoy empiezas un blíster nuevo.</string>
+    <string name="reminder_contraception_new_patch">Hoy toca poner un parche nuevo.</string>
+    <string name="reminder_contraception_change_patch">Hoy toca cambiar el parche.</string>
+    <string name="reminder_contraception_remove_patch">Hoy toca quitarte el parche.</string>
+    <string name="reminder_contraception_insert_ring">Hoy toca colocar un anillo nuevo.</string>
+    <string name="reminder_contraception_remove_ring">Hoy toca quitarte el anillo.</string>
+    <plurals name="reminder_contraception_injection_soon">
+        <item quantity="one">Tu inyección toca en %d día.</item>
+        <item quantity="other">Tu inyección toca en %d días.</item>
+    </plurals>
+    <string name="reminder_contraception_injection">Hoy toca tu inyección.</string>
+    <string name="reminder_contraception_replacement_soon">En un mes toca el recambio de tu anticonceptivo.</string>
+    <string name="reminder_contraception_replacement">Hoy toca el recambio de tu anticonceptivo.</string>
+    <string name="reminder_contraception_custom">Hoy toca tu anticonceptivo.</string>
+    <string name="contraception_ovulation_hidden">Con un anticonceptivo hormonal la ovulación no se puede estimar con fechas, así que Lottie no la muestra.</string>
     <string name="reminders_period_start">Inicio de la menstruación</string>
     <string name="reminders_period_end">Fin de la menstruación</string>
     <string name="reminders_pill">Anticonceptivo</string>

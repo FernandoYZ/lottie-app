@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -35,6 +36,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.fernandoyz.lottie.LottieApplication
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.core.time.LocalToday
 import com.fernandoyz.lottie.core.time.Today
@@ -42,13 +44,12 @@ import com.fernandoyz.lottie.presentation.common.NavBarLabel
 import androidx.compose.runtime.remember
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
-import androidx.compose.ui.platform.LocalContext
-import com.fernandoyz.lottie.LottieApplication
 import com.fernandoyz.lottie.data.backup.BackupService
 import com.fernandoyz.lottie.data.contraception.ContraceptionRepository
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
 import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
 import com.fernandoyz.lottie.data.reminders.ReminderRepository
+import com.fernandoyz.lottie.domain.ContraceptionSettings
 import com.fernandoyz.lottie.domain.ReminderSettings
 import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.privacy.DataEraser
@@ -70,6 +71,8 @@ import com.fernandoyz.lottie.presentation.onboarding.welcome.WelcomeScreen
 import com.fernandoyz.lottie.presentation.settings.SettingsRoute
 import com.fernandoyz.lottie.presentation.settings.SettingsViewModel
 import java.time.Clock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /** Route constants (NAVIGATION.md). */
 object LottieDestinations {
@@ -131,8 +134,16 @@ fun LottieNavHost(
     // contraception S1: the app's own repository unless a caller passes one.
     contraceptionRepository: ContraceptionRepository? =
         (LocalContext.current.applicationContext as? LottieApplication)?.contraceptionRepository,
+    /** contraception S4; null reads the app's stored method, or no method outside the app. */
+    contraceptionSettings: Flow<ContraceptionSettings>? = null,
 ) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val contraception = remember(contraceptionSettings) {
+        contraceptionSettings
+            ?: (context.applicationContext as? LottieApplication)?.contraceptionRepository?.settings
+            ?: flowOf(ContraceptionSettings())
+    }
     // The app's Today follows date changes (v01-readiness S4); a graph shown outside the app makes its own.
     val ownToday = remember(clock) { Today(clock) }
     val today = (LocalToday.current ?: ownToday).date
@@ -198,7 +209,7 @@ fun LottieNavHost(
             }
             composable(LottieDestinations.HOME) {
                 HomeRoute(
-                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today)),
+                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today, contraception)),
                     onOpenDailyLog = { date -> navController.navigate(LottieDestinations.dailyLog(date)) },
                     onEditMenstruations = {
                         navController.navigate(LottieDestinations.CALENDAR_EDITING) {
@@ -227,13 +238,13 @@ fun LottieNavHost(
             ) { entry ->
                 CalendarRoute(
                     startEditing = entry.arguments?.getBoolean(LottieDestinations.CALENDAR_EDIT) == true,
-                    viewModel = viewModel(factory = CalendarViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today)),
+                    viewModel = viewModel(factory = CalendarViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today, contraception)),
                     onOpenDailyLog = { date -> navController.navigate(LottieDestinations.dailyLog(date)) },
                 )
             }
             composable(LottieDestinations.HISTORY) {
                 HistoryRoute(
-                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today)),
+                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today, contraception)),
                     onOpenCycle = { start -> navController.navigate(LottieDestinations.cycleSummary(start)) },
                     // history-empty-action: same editing calendar Home opens.
                     onEditMenstruations = {
@@ -250,7 +261,7 @@ fun LottieNavHost(
                 arguments = listOf(navArgument(LottieDestinations.CYCLE_START_EPOCH_DAY) { type = NavType.LongType }),
             ) { entry ->
                 CycleSummaryRoute(
-                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today)),
+                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today, contraception)),
                     initialStart = LocalDate.ofEpochDay(entry.arguments?.getLong(LottieDestinations.CYCLE_START_EPOCH_DAY) ?: 0L),
                     onBack = { navController.popBackStack() },
                     onOpenDailyLog = { date -> navController.navigate(LottieDestinations.dailyLog(date)) },

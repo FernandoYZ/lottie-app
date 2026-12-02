@@ -19,6 +19,11 @@ data class PeriodEstimate(
     val cycleLengthDays: Int? = null,
     /** Days from ovulation to the next start (PREDICTIONS §6); null is the usual 14. */
     val lutealDays: Int? = null,
+    /**
+     * contraception S4: false with a method that suppresses ovulation; then no ovulation, fertile window,
+     * pregnancy chance or ovulation-based phase is estimated, while the menstruation estimates stay.
+     */
+    val ovulationEstimated: Boolean = true,
 )
 
 /** The user moved a late estimate to [start]; only applies while [latestStart] is still the latest registered start. */

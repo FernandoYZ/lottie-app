@@ -150,7 +150,12 @@ fun DayDetailContent(
             title = { Text(stringResource(R.string.day_detail_info_action)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (info.phase == null) Text(stringResource(R.string.day_detail_phase_unavailable))
+                    // contraception S4: without an estimated ovulation the phase is missing for that reason.
+                    if (info.ovulationHidden) {
+                        Text(stringResource(R.string.contraception_ovulation_hidden))
+                    } else if (info.phase == null) {
+                        Text(stringResource(R.string.day_detail_phase_unavailable))
+                    }
                     if (estimated) Text(stringResource(R.string.day_detail_based_on_estimate))
                     if (info.pregnancyChance != null) Text(stringResource(R.string.pregnancy_chance_info))
                     Text(stringResource(R.string.day_detail_disclaimer))

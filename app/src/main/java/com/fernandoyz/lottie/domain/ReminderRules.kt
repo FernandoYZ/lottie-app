@@ -34,6 +34,9 @@ data class ReminderSettings(
     }
 }
 
+/** contraception S2: the event the Pill reminder announces; [days] is the notice of [ContraceptiveEvent.InjectionSoon]. */
+data class ContraceptionReminder(val event: ContraceptiveEvent, val days: Int = 0)
+
 /**
  * When each reminder is sent (REMINDERS §1 and §6, approved 2026-11-21 and 2026-11-28). Uses the
  * same estimate as Home and Calendar; adds no rule of its own beyond the 2 days of notice.
@@ -45,6 +48,26 @@ object ReminderRules {
     /** A run woken this close before the chosen time counts as that run; WorkManager does not run early, so 1 minute is enough. */
     private const val EARLY_MARGIN_MINUTES = 1L
 
+    /**
+     * contraception S2: what the Pill reminder announces today, or null when the method asks for nothing today
+     * or today's log already says it was done. [lastLogged] is the latest earlier day logged as done.
+     */
+    fun contraceptionReminder(
+        settings: ContraceptionSettings,
+        today: LocalDate,
+        lastLogged: LocalDate?,
+        doneToday: Boolean,
+    ): ContraceptionReminder? {
+        if (doneToday) return null
+        val event = Contraception.eventOn(settings, today, lastLogged) ?: return null
+        val days = when {
+            event != ContraceptiveEvent.InjectionSoon -> 0
+            settings.method == ContraceptiveMethod.QuarterlyInjection -> Contraception.QUARTERLY_INJECTION_NOTICE_DAYS.toInt()
+            else -> Contraception.MONTHLY_INJECTION_NOTICE_DAYS.toInt()
+        }
+        return ContraceptionReminder(event, days)
+    }
+
     fun due(
         enabled: Set<Reminder>,
         records: List<MenstruationRecord>,
@@ -52,8 +75,13 @@ object ReminderRules {
         loggedToday: Boolean,
         today: LocalDate,
         adjustments: PredictionAdjustments = PredictionAdjustments(),
+        contraception: ContraceptionSettings = ContraceptionSettings(),
+        contraceptionDoneToday: Boolean = false,
+        lastContraceptionLogged: LocalDate? = null,
     ): Set<Reminder> {
+        // contraception S4: no fertile window with a method that suppresses ovulation.
         val estimate = PeriodEstimation.estimate(records, manualCycleLengthDays, today, adjustments)
+            ?.copy(ovulationEstimated = !contraception.method.suppressesOvulation)
         val ongoing = records.filter { !today.isBefore(it.startDate) && !today.isAfter(it.shownEnd(today)) }
         fun fertile(date: LocalDate) = CyclePhases.dayInfo(date, records, estimate, today)?.inFertileWindow == true
 
@@ -66,7 +94,7 @@ object ReminderRules {
             if (!loggedToday) add(Reminder.DailyLog)
             // Only a marked end is a "last marked day"; without one there is nothing to announce.
             if (ongoing.any { it.endDate == today }) add(Reminder.PeriodEnd)
-            add(Reminder.Pill)
+            if (contraceptionReminder(contraception, today, lastContraceptionLogged, contraceptionDoneToday) != null) add(Reminder.Pill)
         }.intersect(enabled)
     }
 

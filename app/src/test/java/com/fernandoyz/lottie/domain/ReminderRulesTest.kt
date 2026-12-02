@@ -15,12 +15,99 @@ class ReminderRulesTest {
     private val all = Reminder.entries.toSet()
     private val periodSoon = setOf(Reminder.PeriodSoon)
 
+    // A method with an event every day that keeps the ovulation estimates, so the other reminders are unaffected.
+    private val everyDay = ContraceptionSettings(ContraceptiveMethod.Custom, LocalDate.of(2026, 1, 1), customIntervalDays = 1)
+
     private fun due(
         today: LocalDate,
         records: List<MenstruationRecord> = listOf(record),
         loggedToday: Boolean = true,
         enabled: Set<Reminder> = all,
-    ) = ReminderRules.due(enabled, records, manualCycleLengthDays = null, loggedToday = loggedToday, today = today)
+        contraception: ContraceptionSettings = everyDay,
+        contraceptionDoneToday: Boolean = false,
+        lastContraceptionLogged: LocalDate? = null,
+    ) = ReminderRules.due(
+        enabled, records, manualCycleLengthDays = null, loggedToday = loggedToday, today = today,
+        contraception = contraception,
+        contraceptionDoneToday = contraceptionDoneToday,
+        lastContraceptionLogged = lastContraceptionLogged,
+    )
+
+    private val pill = setOf(Reminder.Pill)
+
+    @Test
+    fun `contraception reminder is due only on the method's scheduled days`() {
+        // Patch from 01/06: new on 01/06, changes on 08/06 and 15/06, removed on 22/06, nothing in between.
+        val patch = ContraceptionSettings(ContraceptiveMethod.Patch, LocalDate.of(2026, 6, 1))
+        listOf(1, 8, 15, 22, 29).forEach { day ->
+            assertEquals("day $day", pill, due(LocalDate.of(2026, 6, day), enabled = pill, contraception = patch))
+        }
+        listOf(2, 7, 9, 23, 28).forEach { day ->
+            assertEquals("day $day", emptySet<Reminder>(), due(LocalDate.of(2026, 6, day), enabled = pill, contraception = patch))
+        }
+    }
+
+    @Test
+    fun `contraception reminder is not due when today's log already says it was done`() {
+        val minipill = ContraceptionSettings(ContraceptiveMethod.ProgestinPill, LocalDate.of(2026, 6, 1))
+        val day = LocalDate.of(2026, 6, 10)
+
+        assertEquals(pill, due(day, enabled = pill, contraception = minipill))
+        assertEquals(emptySet<Reminder>(), due(day, enabled = pill, contraception = minipill, contraceptionDoneToday = true))
+    }
+
+    @Test
+    fun `contraception reminder counts an injection from the last logged one`() {
+        // Monthly injection set on 01/06 but given on 05/06: due 05/07 (with notice on 03/07), not 01/07.
+        val monthly = ContraceptionSettings(ContraceptiveMethod.MonthlyInjection, LocalDate.of(2026, 6, 1))
+        val logged = LocalDate.of(2026, 6, 5)
+
+        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 7, 1), enabled = pill, contraception = monthly, lastContraceptionLogged = logged))
+        assertEquals(pill, due(LocalDate.of(2026, 7, 3), enabled = pill, contraception = monthly, lastContraceptionLogged = logged))
+        assertEquals(pill, due(LocalDate.of(2026, 7, 5), enabled = pill, contraception = monthly, lastContraceptionLogged = logged))
+    }
+
+    @Test
+    fun `contraception reminder is never due without a method`() {
+        listOf(LocalDate.of(2026, 6, 2), LocalDate.of(2026, 6, 20), LocalDate.of(2026, 7, 15)).forEach { day ->
+            assertEquals(emptySet<Reminder>(), due(day, enabled = pill, contraception = ContraceptionSettings()))
+        }
+    }
+
+    @Test
+    fun `contraception reminder says what the day's event is`() {
+        val quarterly = ContraceptionSettings(ContraceptiveMethod.QuarterlyInjection, LocalDate.of(2026, 6, 1))
+        val monthly = ContraceptionSettings(ContraceptiveMethod.MonthlyInjection, LocalDate.of(2026, 6, 1))
+
+        // 84 days after 01/06 is 24/08; a week of notice on 17/08. Monthly: 31/08 - 2 = 29/06.
+        assertEquals(
+            ContraceptionReminder(ContraceptiveEvent.InjectionSoon, days = 7),
+            ReminderRules.contraceptionReminder(quarterly, LocalDate.of(2026, 8, 17), lastLogged = null, doneToday = false),
+        )
+        assertEquals(
+            ContraceptionReminder(ContraceptiveEvent.InjectionSoon, days = 2),
+            ReminderRules.contraceptionReminder(monthly, LocalDate.of(2026, 6, 29), lastLogged = null, doneToday = false),
+        )
+        assertEquals(
+            ContraceptionReminder(ContraceptiveEvent.Injection),
+            ReminderRules.contraceptionReminder(monthly, LocalDate.of(2026, 7, 1), lastLogged = null, doneToday = false),
+        )
+        assertEquals(null, ReminderRules.contraceptionReminder(monthly, LocalDate.of(2026, 7, 1), lastLogged = null, doneToday = true))
+        assertEquals(null, ReminderRules.contraceptionReminder(ContraceptionSettings(), LocalDate.of(2026, 7, 1), lastLogged = null, doneToday = false))
+    }
+
+    @Test
+    fun `fertile window reminder is not due with a method that suppresses ovulation`() {
+        val fertile = setOf(Reminder.FertileWindow)
+        val ring = ContraceptionSettings(ContraceptiveMethod.Ring, LocalDate.of(2026, 6, 1))
+        val iud = ContraceptionSettings(ContraceptiveMethod.Iud, LocalDate.of(2026, 6, 1), durationYears = 5)
+
+        assertEquals(emptySet<Reminder>(), due(LocalDate.of(2026, 6, 10), enabled = fertile, contraception = ring))
+        // The IUD keeps the estimates (contraception S4).
+        assertEquals(fertile, due(LocalDate.of(2026, 6, 10), enabled = fertile, contraception = iud))
+        // Menstruation reminders stay.
+        assertEquals(periodSoon, due(LocalDate.of(2026, 6, 27), enabled = periodSoon, contraception = ring))
+    }
 
     @Test
     fun `period reminder is due two days before the estimated start`() {
