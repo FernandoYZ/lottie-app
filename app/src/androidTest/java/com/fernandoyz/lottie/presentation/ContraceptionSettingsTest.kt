@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -90,7 +91,7 @@ class ContraceptionSettingsTest {
         openPicker()
 
         inDialog(R.string.contraception_placement).performScrollTo().assertIsDisplayed()
-        inDialog("3").performTextInput("0") // "30"
+        inDialog("3").performTextReplacement("30")
         inDialog(R.string.contraception_years_error).performScrollTo().assertIsDisplayed()
         inDialog(R.string.settings_save).assertIsNotEnabled()
     }
