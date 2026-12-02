@@ -503,6 +503,7 @@
     <!-- Contraceptive method in Settings (contraception S1) -->
     <string name="contraception_title">Método anticonceptivo</string>
     <string name="contraception_open">cambiar método</string>
+    <string name="contraception_choose_method_hint">Elige tu método para recibir este recordatorio.</string>
     <string name="contraception_info">Los intervalos son referencias habituales y cambian según la marca: revisa el prospecto o consulta a tu profesional de salud. Lottie solo te recuerda las fechas; no es un método anticonceptivo ni da consejo médico.</string>
     <string name="contraception_none">Ninguno</string>
     <string name="contraception_combined_pill">Pastilla combinada</string>

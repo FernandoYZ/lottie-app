@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fernandoyz.lottie.data.backup.BackupPasswordError
+import com.fernandoyz.lottie.domain.ContraceptiveMethod
 import com.fernandoyz.lottie.domain.LengthValidation
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
@@ -550,6 +551,10 @@ private fun RemindersSection(
         }
         // contraception S1: the method the "Anticonceptivo" reminder follows, right below it.
         ContraceptionRow(uiState.contraception) { pickingMethod = true }
+        // The reminder is on but nothing tells it when to ring: say how to fix it.
+        if (Reminder.Pill in uiState.reminders.enabled && uiState.contraception.method == ContraceptiveMethod.None) {
+            ErrorText(stringResource(R.string.contraception_choose_method_hint))
+        }
         if (uiState.contraceptionSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
 
         // exact-reminders: without the alarms permission Android may hold a reminder back for hours.

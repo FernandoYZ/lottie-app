@@ -1,5 +1,7 @@
 package com.fernandoyz.lottie.presentation
 
+import com.fernandoyz.lottie.domain.Reminder
+import com.fernandoyz.lottie.domain.ReminderSettings
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -44,11 +46,14 @@ class ContraceptionSettingsTest {
     private val start = LocalDate.of(2026, 11, 3)
     private val saved = mutableListOf<ContraceptionForm>()
 
-    private fun setSettings(contraception: ContraceptionSettings = ContraceptionSettings()) {
+    private fun setSettings(contraception: ContraceptionSettings = ContraceptionSettings(), pillOn: Boolean = false) {
         composeRule.setContent {
             LottieTheme {
                 SettingsScreen(
-                    uiState = SettingsUiState(isLoading = false, contraception = contraception),
+                    uiState = SettingsUiState(
+                        isLoading = false, contraception = contraception,
+                        reminders = ReminderSettings(enabled = if (pillOn) setOf(Reminder.Pill) else emptySet()),
+                    ),
                     onCycleLengthChanged = {},
                     onSave = {},
                     onContraceptionSaved = { saved += it },
@@ -115,5 +120,20 @@ class ContraceptionSettingsTest {
 
         composeRule.onNodeWithContentDescription(text(R.string.settings_info_action, text(R.string.contraception_title))).performClick()
         inDialog(R.string.contraception_info).assertIsDisplayed()
+    }
+
+    /** contraception: the reminder is on but no method is chosen, so it would never ring; say how to fix it. */
+    @Test
+    fun anEnabledReminderWithoutAMethodAsksToChooseOne() {
+        setSettings(pillOn = true)
+
+        composeRule.onNodeWithText(context.getString(R.string.contraception_choose_method_hint)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun withAMethodThereIsNoHint() {
+        setSettings(ContraceptionSettings(ContraceptiveMethod.ProgestinPill), pillOn = true)
+
+        composeRule.onNodeWithText(context.getString(R.string.contraception_choose_method_hint)).assertDoesNotExist()
     }
 }

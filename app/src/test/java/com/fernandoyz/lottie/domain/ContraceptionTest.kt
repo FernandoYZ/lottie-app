@@ -43,6 +43,11 @@ class ContraceptionTest {
     }
 
     @Test
+    fun `the minipill without a start day is taken every day`() {
+        assertEquals(ContraceptiveEvent.TakePill, event(ContraceptionSettings(ContraceptiveMethod.ProgestinPill), day(7, 15)))
+    }
+
+    @Test
     fun `nothing is asked before the start day`() {
         assertNull(event(ContraceptionSettings(ContraceptiveMethod.ProgestinPill, start), day(5, 31)))
     }

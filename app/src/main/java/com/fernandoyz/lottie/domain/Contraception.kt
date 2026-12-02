@@ -59,6 +59,8 @@ object Contraception {
      * daily log says it was done: injections and custom intervals count from it when it is later than the start.
      */
     fun eventOn(settings: ContraceptionSettings, date: LocalDate, lastLogged: LocalDate? = null): ContraceptiveEvent? {
+        // The minipill is every day and needs no start day (S1); a stored one still gates the days before it.
+        if (settings.method == ContraceptiveMethod.ProgestinPill && settings.startDate == null) return ContraceptiveEvent.TakePill
         val start = settings.startDate ?: return null
         if (date.isBefore(start)) return null
         val days = ChronoUnit.DAYS.between(start, date)

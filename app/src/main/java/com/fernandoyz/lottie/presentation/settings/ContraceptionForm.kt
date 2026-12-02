@@ -25,7 +25,7 @@ data class ContraceptionForm(
     val yearsInput: String = "",
     val intervalInput: String = "",
 ) {
-    val needsStartDate: Boolean get() = method != ContraceptiveMethod.None
+    val needsStartDate: Boolean get() = method != ContraceptiveMethod.None && method != ContraceptiveMethod.ProgestinPill
     val needsYears: Boolean get() = method == ContraceptiveMethod.Implant || method == ContraceptiveMethod.Iud
     val needsInterval: Boolean get() = method == ContraceptiveMethod.Custom
 
@@ -39,6 +39,8 @@ data class ContraceptionForm(
     /** The settings to save, or null while something the method needs is missing or invalid. */
     fun toSettings(): ContraceptionSettings? {
         if (method == ContraceptiveMethod.None) return ContraceptionSettings()
+        // The minipill is taken every day, so it needs no data (contraception S1).
+        if (method == ContraceptiveMethod.ProgestinPill) return ContraceptionSettings(ContraceptiveMethod.ProgestinPill)
         val start = startDate ?: return null
         val pill = if (method == ContraceptiveMethod.CombinedPill) pillType else PillType.Days21Plus7
         return ContraceptionSettings(

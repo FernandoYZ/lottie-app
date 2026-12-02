@@ -101,10 +101,17 @@ class SettingsContraceptionTest {
     }
 
     @Test
-    fun `every method except none needs its start day`() = runTest {
-        ContraceptiveMethod.entries.filter { it != ContraceptiveMethod.None }.forEach { method ->
+    fun `every method except none and the minipill needs its start day`() = runTest {
+        ContraceptiveMethod.entries.filter { it != ContraceptiveMethod.None && it != ContraceptiveMethod.ProgestinPill }.forEach { method ->
             assertNull(method.name, ContraceptionForm(method, startDate = null, yearsInput = "5", intervalInput = "30").toSettings())
         }
+    }
+
+    /** contraception S1: the minipill needs no data. */
+    @Test
+    fun `the minipill saves without a start day`() = runTest {
+        assertEquals(ContraceptionSettings(ContraceptiveMethod.ProgestinPill), ContraceptionForm(ContraceptiveMethod.ProgestinPill).toSettings())
+        assertEquals(false, ContraceptionForm(ContraceptiveMethod.ProgestinPill).needsStartDate)
     }
 
     @Test
