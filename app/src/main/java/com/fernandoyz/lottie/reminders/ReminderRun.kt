@@ -12,7 +12,7 @@ internal object ReminderRun {
     suspend fun run(app: LottieApplication, reminders: Set<Reminder>, next: Reminder?) {
         try {
             val due = app.reminderCheck.run(reminders)
-            ReminderNotifier.show(app, due, app.reminderRepository.settings.first())
+            ReminderNotifier.show(app, due.reminders, app.reminderRepository.settings.first(), due.contraception)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

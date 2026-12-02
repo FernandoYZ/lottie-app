@@ -14,6 +14,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.fernandoyz.lottie.MainActivity
 import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.domain.ContraceptionReminder
+import com.fernandoyz.lottie.domain.ContraceptiveEvent
 import com.fernandoyz.lottie.domain.Reminder
 import com.fernandoyz.lottie.domain.ReminderSettings
 
@@ -23,7 +25,8 @@ object ReminderNotifier {
     const val EXTRA_OPEN_DAILY_LOG = "com.fernandoyz.lottie.OPEN_DAILY_LOG"
     private const val CHANNEL_ID = "reminders"
 
-    fun show(context: Context, reminders: Set<Reminder>, settings: ReminderSettings) {
+    /** [contraception] is the event the Pill reminder announces (contraception S2). */
+    fun show(context: Context, reminders: Set<Reminder>, settings: ReminderSettings, contraception: ContraceptionReminder? = null) {
         if (reminders.isEmpty() || !canNotify(context)) return
         val manager = NotificationManagerCompat.from(context)
         manager.createNotificationChannel(
@@ -33,7 +36,9 @@ object ReminderNotifier {
         )
         reminders.forEach { reminder ->
             try {
-                manager.notify(reminder.ordinal + 1, build(context, reminder, settings.textOf(reminder)))
+                val original = contraception?.takeIf { reminder == Reminder.Pill }?.let { text(context, it) }
+                    ?: context.getString(reminder.textRes())
+                manager.notify(reminder.ordinal + 1, build(context, reminder, settings.textOf(reminder) ?: original))
             } catch (e: SecurityException) {
                 // The permission was revoked between the check and the call.
             }
@@ -46,9 +51,11 @@ object ReminderNotifier {
         return granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    /** [customText] replaces the original text only in the private version (REMINDERS §6.3). */
-    private fun build(context: Context, reminder: Reminder, customText: String?): Notification {
-        val text = customText ?: context.getString(reminder.textRes())
+    /**
+     * [text] is the custom text or the original one, only in the private version (REMINDERS §6.3); the public
+     * version stays neutral.
+     */
+    private fun build(context: Context, reminder: Reminder, text: String): Notification {
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_lottie)
             // app-icon: the brand mauve tints the small icon where the system allows it.
@@ -90,6 +97,30 @@ object ReminderNotifier {
         Reminder.PeriodStart -> R.string.reminder_period_start
         Reminder.PeriodEnd -> R.string.reminder_period_end
         Reminder.Pill -> R.string.reminder_pill
+    }
+
+    /** contraception S2: the original text of the Pill reminder for the day's event. */
+    fun text(context: Context, reminder: ContraceptionReminder): String = when (reminder.event) {
+        ContraceptiveEvent.InjectionSoon ->
+            context.resources.getQuantityString(R.plurals.reminder_contraception_injection_soon, reminder.days, reminder.days)
+        else -> context.getString(reminder.event.textRes())
+    }
+
+    @StringRes
+    private fun ContraceptiveEvent.textRes(): Int = when (this) {
+        ContraceptiveEvent.TakePill -> R.string.reminder_pill
+        ContraceptiveEvent.StartNewPack -> R.string.reminder_contraception_start_new_pack
+        ContraceptiveEvent.NewPatch -> R.string.reminder_contraception_new_patch
+        ContraceptiveEvent.ChangePatch -> R.string.reminder_contraception_change_patch
+        ContraceptiveEvent.RemovePatch -> R.string.reminder_contraception_remove_patch
+        ContraceptiveEvent.InsertRing -> R.string.reminder_contraception_insert_ring
+        ContraceptiveEvent.RemoveRing -> R.string.reminder_contraception_remove_ring
+        // Plural, see text(); this is only its fallback.
+        ContraceptiveEvent.InjectionSoon -> R.string.reminder_contraception_injection
+        ContraceptiveEvent.Injection -> R.string.reminder_contraception_injection
+        ContraceptiveEvent.ReplacementSoon -> R.string.reminder_contraception_replacement_soon
+        ContraceptiveEvent.Replacement -> R.string.reminder_contraception_replacement
+        ContraceptiveEvent.Custom -> R.string.reminder_contraception_custom
     }
 
     /** The original text, shown as the hint of the editable text in Settings. */

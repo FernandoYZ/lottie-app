@@ -98,7 +98,7 @@ class LottieApplication : Application() {
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(this, clock) }
 
     val reminderCheck: ReminderCheck by lazy {
-        ReminderCheck(reminderRepository, historyRepository, setupRepository, dailyLogRepository, clock)
+        ReminderCheck(reminderRepository, historyRepository, setupRepository, dailyLogRepository, contraceptionRepository, clock)
     }
 
     override fun onCreate() {
