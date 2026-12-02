@@ -1,5 +1,8 @@
 package com.fernandoyz.lottie.presentation
 
+import com.fernandoyz.lottie.presentation.home.HOME_RING_TAG
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +79,20 @@ class HomeDayFocusTest {
 
         composeRule.onNodeWithContentDescription(plural(R.plurals.home_headline_ovulation_in, 5, 5)).assertExists()
         composeRule.onNodeWithText(text(R.string.home_action_start)).assertIsDisplayed()
+    }
+
+    /** home-stable-header: the date line is always there, so focusing a day does not push the ring down. */
+    @Test
+    fun focusingADayDoesNotMoveTheRing() {
+        setHome()
+        composeRule.onNodeWithText(text(R.string.home_today_date, "Miércoles 10 jun")).assertIsDisplayed()
+        val before = composeRule.onNodeWithTag(HOME_RING_TAG).getUnclippedBoundsInRoot().top
+
+        composeRule.onNode(day(13)).performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(before, composeRule.onNodeWithTag(HOME_RING_TAG).getUnclippedBoundsInRoot().top)
+        composeRule.onNodeWithText("Sábado 13 jun").assertIsDisplayed()
     }
 
     @Test

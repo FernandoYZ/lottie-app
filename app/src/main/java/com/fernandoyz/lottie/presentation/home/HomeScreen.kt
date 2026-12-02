@@ -1,5 +1,11 @@
 package com.fernandoyz.lottie.presentation.home
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -37,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -202,15 +209,34 @@ private fun HomeContent(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        // home-day-focus: which day Home shows when it is not today, and the way back.
-        if (focusedDay != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = formatWeekdayDate(focusedDay), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = onFocusToday) { Text(stringResource(R.string.home_focus_back_to_today)) }
+        // home-stable-header: the date line is always there with the same height ("Hoy · martes 1 dic", or the
+        // focused day with "Volver a hoy"), so choosing a day never pushes the ring down.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().heightIn(min = DATE_LINE_HEIGHT),
+        ) {
+            Crossfade(targetState = focusedDay, animationSpec = tween(FOCUS_FADE_MS), label = "date line", modifier = Modifier.weight(1f)) { day ->
+                // One line always, shrinking a little only when it does not fit, so the line never grows.
+                val style = MaterialTheme.typography.titleMedium
+                BasicText(
+                    text = day?.let(::formatWeekdayDate) ?: stringResource(R.string.home_today_date, formatWeekdayDate(uiState.today)),
+                    style = style.copy(color = MaterialTheme.colorScheme.onSurface),
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = DATE_LINE_MIN_FONT, maxFontSize = style.fontSize),
+                )
             }
+            // Always laid out, only faded: with a large font the button is taller than the bare text line.
+            val backAlpha by animateFloatAsState(if (focusedDay != null) 1f else 0f, tween(FOCUS_FADE_MS), label = "back to today")
+            TextButton(
+                onClick = onFocusToday,
+                enabled = focusedDay != null,
+                modifier = Modifier
+                    .alpha(backAlpha)
+                    .then(if (focusedDay == null) Modifier.clearAndSetSemantics {} else Modifier),
+            ) { Text(stringResource(R.string.home_focus_back_to_today)) }
         }
 
-        Box(modifier = Modifier.size(240.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(240.dp).testTag(HOME_RING_TAG), contentAlignment = Alignment.Center) {
             focus.ring?.let { CycleRingCanvas(it, Modifier.fillMaxSize()) }
             // The center must fit inside the ring's inner circle, also with a large system font.
             Crossfade(targetState = focus.headline, animationSpec = tween(FOCUS_FADE_MS), label = "ring centre") { headline ->
@@ -495,3 +521,10 @@ private fun formatWeekdayDate(date: LocalDate): String =
     date.format(DateTimeFormatter.ofPattern("EEEE d MMM", Locale.forLanguageTag("es"))).replaceFirstChar { it.uppercase() }.removeSuffix(".")
 
 private const val FOCUS_FADE_MS = 200
+
+/** Tag of the cycle ring, for tests. */
+const val HOME_RING_TAG = "home_ring"
+
+/** Tall enough for "Volver a hoy", so the line keeps its height with or without it. */
+private val DATE_LINE_HEIGHT = 48.dp
+private val DATE_LINE_MIN_FONT = 12.sp

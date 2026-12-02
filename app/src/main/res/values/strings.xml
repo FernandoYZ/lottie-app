@@ -239,6 +239,7 @@
     <string name="home_headline_ovulation_day">Ovulación estimada</string>
     <string name="home_headline_no_data">Sin datos de este día</string>
     <string name="home_focus_back_to_today">Volver a hoy</string>
+    <string name="home_today_date">Hoy · %1$s</string>
     <string name="home_log_this_day">Registrar este día</string>
     <plurals name="home_headline_ovulation_in">
         <item quantity="one">Ovulación en %d día</item>
