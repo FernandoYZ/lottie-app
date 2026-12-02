@@ -119,4 +119,33 @@ class CyclePhasesTest {
         assertEquals(CyclePhase.Luteal, phases[day(6, 20)])
         assertEquals(emptyMap<LocalDate, CyclePhase>(), CyclePhases.phasesFor(YearMonth.of(2026, 5), records, estimate, today))
     }
+
+    // contraception S4: a method that suppresses ovulation hides every ovulation-based estimate.
+    private val noOvulation = estimate!!.copy(ovulationEstimated = false)
+
+    @Test
+    fun `without an estimated ovulation no phase, fertile window or chance is given outside menstruation`() {
+        listOf(day(6, 10), day(6, 15), day(6, 20), day(7, 10), day(7, 20), day(8, 10)).forEach { date ->
+            val info = CyclePhases.dayInfo(date, records, noOvulation, today)!!
+            assertNull("$date", info.phase)
+            assertEquals("$date", false, info.inFertileWindow)
+            assertNull("$date", info.pregnancyChance)
+            assertEquals("$date", true, info.ovulationHidden)
+        }
+        assertEquals(emptySet<LocalDate>(), CyclePhases.ovulationDays(YearMonth.of(2026, 6), records, noOvulation, today))
+        assertEquals(emptySet<LocalDate>(), CyclePhases.fertileDays(YearMonth.of(2026, 8), records, noOvulation, today))
+        assertNull(CyclePhases.cycleSpan(day(7, 10), records, noOvulation, today)?.ovulation)
+    }
+
+    @Test
+    fun `without an estimated ovulation menstruation, cycle day and estimate stay`() {
+        val marked = CyclePhases.dayInfo(day(6, 3), records, noOvulation, today)!!
+        assertEquals(CyclePhase.Menstrual, marked.phase)
+        assertEquals(3, marked.cycleDay)
+        assertNull(marked.pregnancyChance)
+        // The estimated menstruation 27/07 - 31/07 is still menstrual.
+        assertEquals(CyclePhase.Menstrual, CyclePhases.dayInfo(day(7, 28), records, noOvulation, today)?.phase)
+        assertEquals(CyclePhase.Menstrual, CyclePhases.phasesFor(YearMonth.of(2026, 7), records, noOvulation, today)[day(7, 27)])
+        assertEquals(false, CyclePhases.dayInfo(day(6, 10), records, estimate, today)!!.ovulationHidden)
+    }
 }

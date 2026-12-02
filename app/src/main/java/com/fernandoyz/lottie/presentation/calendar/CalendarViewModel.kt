@@ -12,6 +12,7 @@ import com.fernandoyz.lottie.domain.CalendarEditing
 import com.fernandoyz.lottie.domain.CalendarMarks
 import com.fernandoyz.lottie.domain.CalendarMonthData
 import com.fernandoyz.lottie.domain.CalendarNavigation
+import com.fernandoyz.lottie.domain.ContraceptionSettings
 import com.fernandoyz.lottie.domain.CycleDayInfo
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.CyclePhases
@@ -28,10 +29,12 @@ import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -106,6 +109,8 @@ class CalendarViewModel(
     /** The current date; a new one recomputes the calendar (v01-readiness S4). */
     today: StateFlow<LocalDate>,
     computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** contraception S4: a method that suppresses ovulation hides the ovulation dots and fertile days. */
+    contraception: Flow<ContraceptionSettings> = flowOf(ContraceptionSettings()),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CalendarUiState(today = today.value))
@@ -121,10 +126,11 @@ class CalendarViewModel(
                     historyRepository.records,
                     setupRepository.manualCycleLengthDays,
                     dailyLogRepository.logs,
-                    setupRepository.predictionAdjustments,
+                    combine(setupRepository.predictionAdjustments, contraception, ::Pair),
                     combine(loadedFrom, today, ::Pair),
-                ) { records, manual, logs, adjustments, (from, today) ->
+                ) { records, manual, logs, (adjustments, contraception), (from, today) ->
                     val estimate = PeriodEstimation.estimate(records, manual, today, adjustments)
+                        ?.copy(ovulationEstimated = !contraception.method.suppressesOvulation)
                     val monthData = CalendarMonthData.build(calendarMonths(records, today, from), records, estimate, today)
                     val apply: (CalendarUiState) -> CalendarUiState = { state ->
                         state.copy(
@@ -248,8 +254,9 @@ class CalendarViewModel(
             setupRepository: SetupRepository,
             dailyLogRepository: DailyLogRepository,
             today: StateFlow<LocalDate>,
+            contraception: Flow<ContraceptionSettings>,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { CalendarViewModel(historyRepository, setupRepository, dailyLogRepository, today) }
+            initializer { CalendarViewModel(historyRepository, setupRepository, dailyLogRepository, today, contraception = contraception) }
         }
     }
 }

@@ -436,7 +436,12 @@ private fun NextDatesCard(estimate: PeriodEstimate, status: HomeStatus) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (estimate.isApproximate) Text(stringResource(R.string.estimate_approximate))
-                    Text(stringResource(R.string.pregnancy_chance_info))
+                    // contraception S4: no chance is shown, so its explanation gives way to why.
+                    if (estimate.ovulationEstimated) {
+                        Text(stringResource(R.string.pregnancy_chance_info))
+                    } else {
+                        Text(stringResource(R.string.contraception_ovulation_hidden))
+                    }
                     Text(stringResource(R.string.estimate_disclaimer))
                 }
             },

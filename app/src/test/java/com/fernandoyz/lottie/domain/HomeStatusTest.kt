@@ -210,4 +210,34 @@ class HomeStatusTest {
         assertNull(status.ring)
         assertNull(status.pregnancyChance)
     }
+
+    // contraception S4: with a method that suppresses ovulation, Home keeps only the menstruation.
+    private fun suppressed(today: LocalDate, date: LocalDate = today): HomeStatus {
+        val estimate = PeriodEstimation.estimate(listOf(record), manualCycleLengthDays = null, today = today)!!.copy(ovulationEstimated = false)
+        return HomeStatus.forDay(listOf(record), estimate, date, today)
+    }
+
+    @Test
+    fun `without an estimated ovulation Home counts down to the period with no fertile window or chance`() {
+        val status = suppressed(LocalDate.of(2026, 6, 11))
+
+        assertEquals(HomeHeadline.PeriodIn(18), status.headline)
+        assertNull(status.phase)
+        assertNull(status.pregnancyChance)
+        assertNull(status.nextFertileWindow)
+        assertEquals(setOf(RingKind.Menstrual, RingKind.Other), status.ring!!.segments.map { it.kind }.toSet())
+        // On the would-be ovulation day there is no ovulation headline either, from today or focused.
+        assertEquals(HomeHeadline.PeriodIn(14), suppressed(LocalDate.of(2026, 6, 15)).headline)
+        assertEquals(HomeHeadline.PeriodIn(14), suppressed(LocalDate.of(2026, 6, 11), LocalDate.of(2026, 6, 15)).headline)
+    }
+
+    @Test
+    fun `without an estimated ovulation the menstruation and next period stay`() {
+        val during = suppressed(LocalDate.of(2026, 6, 3))
+        assertEquals(HomeHeadline.MenstruationDay(3), during.headline)
+        assertEquals(CyclePhase.Menstrual, during.phase)
+        assertEquals(HomeAction.Finish(record), during.action)
+        assertEquals(26, during.daysToNextPeriod)
+        assertEquals(HomeHeadline.PeriodToday, suppressed(LocalDate.of(2026, 6, 29)).headline)
+    }
 }
