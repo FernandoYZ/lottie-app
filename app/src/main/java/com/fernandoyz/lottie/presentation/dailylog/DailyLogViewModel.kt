@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
@@ -99,7 +100,7 @@ class DailyLogViewModel(
     initialDate: LocalDate,
     privacyRepository: PrivacyRepository? = null,
     // Quick suggestions read every stored log, so they are computed off the main thread (smooth-ui S4).
-    computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     /** contraception S3: the chosen method; none when not passed. */
     contraceptionSettings: Flow<ContraceptionSettings> = flowOf(ContraceptionSettings()),
 ) : ViewModel() {
@@ -259,8 +260,9 @@ class DailyLogViewModel(
         _uiState.update { it.copy(date = date, log = DailyLog(date), isLoading = true, loadFailed = false, writeFailed = false) }
         loadJob = viewModelScope.launch {
             try {
-                // Wait for pending saves so a day re-opened right away shows them.
-                val log = writeLock.withLock { repository.logs.first()[date] } ?: DailyLog(date)
+                // Wait for pending saves so a day re-opened right away shows them. Mapping every stored day
+                // is heavy with years of logs, so it runs off the main thread while the screen slides in.
+                val log = writeLock.withLock { withContext(computeDispatcher) { repository.logs.first()[date] } } ?: DailyLog(date)
                 stored = log
                 _uiState.update { it.copy(log = log, isLoading = false) }
             } catch (e: CancellationException) {

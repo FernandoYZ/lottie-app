@@ -8,6 +8,9 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -50,6 +53,7 @@ class LogCategoriesScreenTest {
         }
 
         composeRule.onNodeWithText(text(R.string.daily_log_water)).assertDoesNotExist()
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text(R.string.log_categories_title)))
         composeRule.onNodeWithText(text(R.string.log_categories_title)).performScrollTo().performClick()
         assertEquals(true, opened)
     }

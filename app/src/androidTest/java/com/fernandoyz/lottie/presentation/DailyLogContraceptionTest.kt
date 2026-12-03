@@ -11,6 +11,9 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -67,6 +70,7 @@ class DailyLogContraceptionTest {
         val question = context.getString(R.string.daily_log_contraception_change_patch)
         val switch = composeRule.onNodeWithText(question)
 
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(question))
         switch.performScrollTo().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).assertIsOff()
         switch.performClick()
 
@@ -78,6 +82,7 @@ class DailyLogContraceptionTest {
     fun aDayWithoutAnEventAsksTheGenericQuestion() {
         show(ContraceptiveMethod.MonthlyInjection, null)
 
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(context.getString(R.string.daily_log_contraception_any)))
         composeRule.onNodeWithText(context.getString(R.string.daily_log_contraception_any)).performScrollTo()
     }
 }

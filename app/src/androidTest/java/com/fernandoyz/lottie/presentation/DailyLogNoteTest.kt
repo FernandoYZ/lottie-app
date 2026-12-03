@@ -3,6 +3,9 @@ package com.fernandoyz.lottie.presentation
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -44,6 +47,7 @@ class DailyLogNoteTest {
     fun shortNotesShowNoCounter() {
         setLog(DailyLog(today, note = "Bien", noteTitle = "Hoy"))
 
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(context.getString(R.string.daily_log_note_title)))
         composeRule.onNodeWithText(context.getString(R.string.daily_log_note_title)).performScrollTo()
         composeRule.onNodeWithText(counter(3, DailyLogEditing.NOTE_TITLE_MAX_LENGTH)).assertDoesNotExist()
         composeRule.onNodeWithText(counter(4, DailyLogEditing.NOTE_MAX_LENGTH)).assertDoesNotExist()
@@ -54,6 +58,7 @@ class DailyLogNoteTest {
         val title = "a".repeat(50)
         setLog(DailyLog(today, noteTitle = title))
 
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(context.getString(R.string.daily_log_note_title)))
         composeRule.onNodeWithText(counter(50, DailyLogEditing.NOTE_TITLE_MAX_LENGTH)).performScrollTo().assertIsDisplayed()
     }
 }

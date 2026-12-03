@@ -19,8 +19,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -212,31 +213,41 @@ private fun Categories(
     onEditCategories: () -> Unit,
 ) {
     val log = uiState.log
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+    // smooth-ui: a lazy list composes only the cards on screen, so the first frame of the slide-in does not
+    // build every chip and text field below the fold. Same padding and spacing as the former scrolling Column.
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (uiState.writeFailed) {
-            Text(stringResource(R.string.daily_log_write_error), color = MaterialTheme.colorScheme.error)
+            item(key = "writeError") {
+                Text(stringResource(R.string.daily_log_write_error), color = MaterialTheme.colorScheme.error)
+            }
         }
-        if (searchOpen) SearchField(query, onQueryChange, onCloseSearch)
+        if (searchOpen) item(key = "search") { SearchField(query, onQueryChange, onCloseSearch) }
 
         if (query.isNotBlank()) {
             // The results replace the cards while there is text (DAILY_LOG §10.1).
-            SearchResults(query, uiState.shownCategories, log, uiState.contraceptionEvent, onEdit)
-            return@Column
+            item(key = "results") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SearchResults(query, uiState.shownCategories, log, uiState.contraceptionEvent, onEdit)
+                }
+            }
+            return@LazyColumn
         }
 
-        if (uiState.quickOptions.isNotEmpty()) QuickRow(uiState.quickOptions, uiState.quickByPhase, log, onEdit)
+        if (uiState.quickOptions.isNotEmpty()) {
+            item(key = "quick") { QuickRow(uiState.quickOptions, uiState.quickByPhase, log, onEdit) }
+        }
 
         // Only the visible cards, in the chosen order (DAILY_LOG §9.5).
-        uiState.shownCategories.forEach { category -> key(category) { CategoryContent(category, log, uiState.contraceptionEvent, onEdit) } }
+        items(uiState.shownCategories, key = { it }) { category -> CategoryContent(category, log, uiState.contraceptionEvent, onEdit) }
 
-        OutlinedButton(onClick = onEditCategories, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.log_categories_title))
+        item(key = "editCategories") {
+            OutlinedButton(onClick = onEditCategories, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.log_categories_title))
+            }
         }
     }
 }
@@ -453,7 +464,8 @@ private fun WaterCard(waterMl: Int, onRemove: () -> Unit, onAdd: () -> Unit) {
 
 /**
  * A typed number (DAILY_LOG §8): valid values are saved as typed, invalid ones only show [error].
- * Local text so typing is not interrupted while each change is saved.
+ * Local text so typing is not interrupted while each change is saved. Saveable so an invalid value survives
+ * the card scrolling out of the lazy list.
  */
 @Composable
 private fun NumberCard(
@@ -464,7 +476,7 @@ private fun NumberCard(
     parse: (String) -> ParsedValue,
     onValid: (Int?) -> Unit,
 ) {
-    var text by remember { mutableStateOf(stored) }
+    var text by rememberSaveable { mutableStateOf(stored) }
     val invalid = parse(text) == ParsedValue.Invalid
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -25,6 +25,8 @@ import com.fernandoyz.lottie.data.privacy.PrivacyRepository
 import com.fernandoyz.lottie.domain.model.Symptom
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,6 +62,21 @@ class DailyLogViewModelTest {
 
         assertFalse(state.isLoading)
         assertEquals(DailyLog(today), state.log)
+    }
+
+    @Test
+    fun `a day is read from the stored logs on the compute dispatcher`() = runTest {
+        // smooth-ui: mapping every stored day to a log is heavy, so it must not run on the main thread.
+        repository.save(DailyLog(today, flow = MenstrualFlow.Heavy))
+        val compute = StandardTestDispatcher(testScheduler)
+        val vm = DailyLogViewModel(repository, historyRepository, setupRepository, layoutRepository, todayFlow, today, computeDispatcher = compute)
+
+        assertTrue(vm.uiState.value.isLoading)
+
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isLoading)
+        assertEquals(MenstrualFlow.Heavy, vm.uiState.value.log.flow)
     }
 
     @Test
