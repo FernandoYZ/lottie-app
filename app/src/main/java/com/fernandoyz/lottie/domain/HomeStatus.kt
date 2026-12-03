@@ -128,6 +128,16 @@ data class HomeStatus(
          */
         fun forDay(records: List<MenstruationRecord>, estimate: PeriodEstimate?, date: LocalDate, today: LocalDate): HomeStatus {
             if (date == today) return of(records, estimate, today)
+            // During a delay every day after the estimated start is still the delay, not a new estimated cycle.
+            val todayStatus = of(records, estimate, today)
+            val latest = records.maxByOrNull { it.startDate }
+            if (todayStatus.headline is HomeHeadline.Delay && estimate != null && latest != null && date.isAfter(estimate.start)) {
+                return todayStatus.copy(
+                    headline = HomeHeadline.Delay(days(estimate.start, date)),
+                    cycleDay = days(latest.startDate, date) + 1,
+                    daysToNextPeriod = null,
+                )
+            }
             val noData = HomeStatus(HomeHeadline.NoData, null, null, null, null, HomeAction.Start)
             val span = CyclePhases.cycleSpan(date, records, estimate, today) ?: return noData
             val info = CyclePhases.dayInfo(date, records, estimate, today) ?: return noData

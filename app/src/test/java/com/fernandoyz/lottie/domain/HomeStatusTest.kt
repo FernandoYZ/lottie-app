@@ -211,6 +211,43 @@ class HomeStatusTest {
         assertNull(status.pregnancyChance)
     }
 
+    // Delay: the estimated start was 29/06 and today is 02/07 with no new menstruation (delay 3).
+    private val delayedToday = LocalDate.of(2026, 7, 2)
+
+    private fun focusDuringDelay(date: LocalDate): HomeStatus =
+        HomeStatus.forDay(
+            listOf(record),
+            PeriodEstimation.estimate(listOf(record), manualCycleLengthDays = null, today = delayedToday),
+            date,
+            delayedToday,
+        )
+
+    @Test
+    fun `during a delay a focused later day keeps counting the delay`() {
+        val status = focusDuringDelay(LocalDate.of(2026, 7, 3))
+
+        assertEquals(HomeHeadline.Delay(4), status.headline)
+        assertTrue(status.ring!!.delayed)
+        assertEquals(33, status.cycleDay)
+        assertNull(status.phase)
+        assertNull(status.pregnancyChance)
+        assertNull(status.cycleLengthDays)
+        assertEquals(HomeHeadline.Delay(5), focusDuringDelay(LocalDate.of(2026, 7, 4)).headline)
+    }
+
+    @Test
+    fun `during a delay a focused day after the estimated start is a delay too`() {
+        assertEquals(HomeHeadline.Delay(1), focusDuringDelay(LocalDate.of(2026, 6, 30)).headline)
+    }
+
+    @Test
+    fun `during a delay a focused day of the current cycle keeps its phase`() {
+        val status = focusDuringDelay(LocalDate.of(2026, 6, 20))
+
+        assertEquals(HomeHeadline.PeriodIn(9), status.headline)
+        assertEquals(CyclePhase.Luteal, status.phase)
+    }
+
     // contraception S4: with a method that suppresses ovulation, Home keeps only the menstruation.
     private fun suppressed(today: LocalDate, date: LocalDate = today): HomeStatus {
         val estimate = PeriodEstimation.estimate(listOf(record), manualCycleLengthDays = null, today = today)!!.copy(ovulationEstimated = false)
