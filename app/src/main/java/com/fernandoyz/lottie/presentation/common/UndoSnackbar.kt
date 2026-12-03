@@ -1,8 +1,5 @@
 package com.fernandoyz.lottie.presentation.common
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,8 +31,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.viewinterop.AndroidView
+import android.view.View
+import android.view.animation.LinearInterpolator
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -88,8 +87,6 @@ private fun UndoCard(data: SnackbarData) {
         accessibility?.calculateRecommendedTimeoutMillis(LONG_DURATION_MS, containsIcons = true, containsText = true, containsControls = true)
             ?: LONG_DURATION_MS
     }
-    val remaining = remember(data) { Animatable(1f) }
-    LaunchedEffect(data) { remaining.animateTo(0f, tween(timeoutMs.toInt(), easing = LinearEasing)) }
 
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -144,15 +141,26 @@ private fun UndoCard(data: SnackbarData) {
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .graphicsLayer {
-                            scaleX = remaining.value
-                            transformOrigin = TransformOrigin(0f, 0.5f)
+                // A platform View animator, not a Compose animation: a 10 s Compose animation would keep
+                // the screen "busy", so UI tests would fast-forward the clock past the snackbar's timeout.
+                val lineColor = MaterialTheme.colorScheme.primary.toArgb()
+                AndroidView(
+                    factory = { context ->
+                        View(context).apply {
+                            setBackgroundColor(lineColor)
+                            pivotX = 0f
                         }
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    },
+                    update = { view ->
+                        if (view.tag != data) {
+                            view.tag = data
+                            view.animate().cancel()
+                            view.scaleX = 1f
+                            view.animate().scaleX(0f).setDuration(timeoutMs).setInterpolator(LinearInterpolator()).start()
+                        }
+                    },
+                    onRelease = { view -> view.animate().cancel() },
+                    modifier = Modifier.fillMaxWidth().height(3.dp),
                 )
             }
         }
