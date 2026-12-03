@@ -10,6 +10,7 @@ import android.os.Build
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -51,7 +52,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import com.fernandoyz.lottie.presentation.common.LottieSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -80,6 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.presentation.common.InfoButton
 import com.fernandoyz.lottie.presentation.about.AboutDialog
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.text.KeyboardActions
@@ -271,18 +273,70 @@ fun SettingsScreen(
             .imePadding()
             .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         // tab-titles: no "Ajustes" title, the bottom bar already says it.
         // settings-order: reminders are what people change most, so they come first.
         RemindersSection(uiState, remindersMayBeLate, onAllowExactAlarms, onReminderToggled, onReminderTimeChanged, onReminderTextChanged, onOpenContraception)
-        HorizontalDivider()
-        Text(
-            text = stringResource(R.string.settings_cycle_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
+        SettingsSection(stringResource(R.string.settings_cycle_title), R.drawable.ic_solar_calendar_linear) {
+            CycleCard(uiState, focusManager, onCycleLengthChanged, onPeriodLengthChanged, onLutealLengthChanged, onCancelCycleEdits, onSave)
+        }
+        PrivacySection(uiState, onAppLockToggled, onEraseRequested, onExportRequested, onImportRequested, onHideSexualContentChanged)
+        // v01-readiness S9: version, privacy note and licences, last because it is rarely opened.
+        var showAbout by rememberSaveable { mutableStateOf(false) }
+        SettingsSection(title = null, icon = null) {
+            SettingsRow(
+                title = stringResource(R.string.about_title),
+                icon = R.drawable.ic_solar_info_circle_linear,
+                iconTint = MaterialTheme.colorScheme.secondary,
+                iconBackground = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.clickable(role = Role.Button) { showAbout = true },
+                trailing = { Chevron() },
+            )
+        }
+        if (showAbout) AboutDialog(onClose = { showAbout = false })
+    }
+
+    if (uiState.exportDialogOpen) ExportPasswordDialog(uiState.exportPasswordError, onExportPasswordsEntered, onExportDismissed)
+    if (uiState.importDialogOpen) ImportDialog(uiState.importWrongPassword, uiState.backupBusy, onImportConfirmed, onImportDismissed)
+
+    if (uiState.confirmErase) {
+        AlertDialog(
+            onDismissRequest = onEraseDismissed,
+            text = { Text(stringResource(R.string.privacy_erase_body)) },
+            confirmButton = {
+                TextButton(onClick = onEraseConfirmed) {
+                    Text(stringResource(R.string.privacy_erase_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = onEraseDismissed) { Text(stringResource(R.string.action_cancel)) } },
         )
+    }
+}
+
+@Composable
+private fun Chevron() {
+    Icon(
+        painterResource(R.drawable.ic_solar_alt_arrow_right_linear),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(20.dp),
+    )
+}
+
+/** "Ciclo": the three lengths and their save buttons, inside the section card. */
+@Composable
+private fun CycleCard(
+    uiState: SettingsUiState,
+    focusManager: FocusManager,
+    onCycleLengthChanged: (String) -> Unit,
+    onPeriodLengthChanged: (String) -> Unit,
+    onLutealLengthChanged: (String) -> Unit,
+    onCancelCycleEdits: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // settings-day-detail S1: the value Lottie uses is always visible; the explanations open from ⓘ.
         var info by rememberSaveable { mutableStateOf<Int?>(null) }
         CycleLengthField(
@@ -366,30 +420,6 @@ fun SettingsScreen(
                 }
             }
         }
-
-        HorizontalDivider()
-        PrivacySection(uiState, onAppLockToggled, onEraseRequested, onExportRequested, onImportRequested, onHideSexualContentChanged)
-        HorizontalDivider()
-        // v01-readiness S9: version, privacy note and licences, last because it is rarely opened.
-        var showAbout by rememberSaveable { mutableStateOf(false) }
-        ActionRow(stringResource(R.string.about_title), enabled = true, onClick = { showAbout = true })
-        if (showAbout) AboutDialog(onClose = { showAbout = false })
-    }
-
-    if (uiState.exportDialogOpen) ExportPasswordDialog(uiState.exportPasswordError, onExportPasswordsEntered, onExportDismissed)
-    if (uiState.importDialogOpen) ImportDialog(uiState.importWrongPassword, uiState.backupBusy, onImportConfirmed, onImportDismissed)
-
-    if (uiState.confirmErase) {
-        AlertDialog(
-            onDismissRequest = onEraseDismissed,
-            text = { Text(stringResource(R.string.privacy_erase_body)) },
-            confirmButton = {
-                TextButton(onClick = onEraseConfirmed) {
-                    Text(stringResource(R.string.privacy_erase_confirm), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = { TextButton(onClick = onEraseDismissed) { Text(stringResource(R.string.action_cancel)) } },
-        )
     }
 }
 
@@ -404,85 +434,84 @@ private fun PrivacySection(
     onHideSexualContentChanged: (Boolean) -> Unit,
 ) {
     var showHideSexualInfo by rememberSaveable { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.privacy_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
+    SettingsSection(stringResource(R.string.privacy_title), R.drawable.ic_solar_shield_check_linear) {
+        SettingsRow(
+            title = stringResource(R.string.privacy_app_lock),
+            icon = R.drawable.ic_solar_lock_keyhole_linear,
+            modifier = Modifier.toggleable(value = uiState.appLockEnabled, role = Role.Switch, onValueChange = onAppLockToggled),
+            trailing = { LottieSwitch(checked = uiState.appLockEnabled, onCheckedChange = null) },
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(value = uiState.appLockEnabled, role = Role.Switch, onValueChange = onAppLockToggled)
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.privacy_app_lock), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Switch(checked = uiState.appLockEnabled, onCheckedChange = null)
-        }
-        if (uiState.appLockUnavailable) ErrorText(stringResource(R.string.privacy_app_lock_unavailable))
-        if (uiState.appLockSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
+        if (uiState.appLockUnavailable) ErrorText(stringResource(R.string.privacy_app_lock_unavailable), CardTextPadding)
+        if (uiState.appLockSaveFailed) ErrorText(stringResource(R.string.settings_save_error), CardTextPadding)
+        CardDivider()
         // SECURITY §5.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(value = uiState.hideSexualContent, role = Role.Switch, onValueChange = onHideSexualContentChanged)
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val hideSexual = stringResource(R.string.privacy_hide_sexual)
-            Text(hideSexual, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            // settings-order: the reassurance sits behind ⓘ.
-            InfoButton(hideSexual) { showHideSexualInfo = true }
-            Switch(checked = uiState.hideSexualContent, onCheckedChange = null)
-        }
-        if (showHideSexualInfo) {
-            AlertDialog(
-                onDismissRequest = { showHideSexualInfo = false },
-                text = { Text(stringResource(R.string.privacy_hide_sexual_hint)) },
-                confirmButton = { TextButton(onClick = { showHideSexualInfo = false }) { Text(stringResource(R.string.action_close)) } },
-            )
-        }
-        if (uiState.hideSexualContentSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
+        val hideSexual = stringResource(R.string.privacy_hide_sexual)
+        SettingsRow(
+            title = hideSexual,
+            icon = R.drawable.ic_solar_eye_closed_linear,
+            modifier = Modifier.toggleable(value = uiState.hideSexualContent, role = Role.Switch, onValueChange = onHideSexualContentChanged),
+            trailing = {
+                // settings-order: the reassurance sits behind ⓘ.
+                InfoButton(hideSexual) { showHideSexualInfo = true }
+                LottieSwitch(checked = uiState.hideSexualContent, onCheckedChange = null)
+            },
+        )
+        if (uiState.hideSexualContentSaveFailed) ErrorText(stringResource(R.string.settings_save_error), CardTextPadding)
+    }
+    if (showHideSexualInfo) {
+        AlertDialog(
+            onDismissRequest = { showHideSexualInfo = false },
+            text = { Text(stringResource(R.string.privacy_hide_sexual_hint)) },
+            confirmButton = { TextButton(onClick = { showHideSexualInfo = false }) { Text(stringResource(R.string.action_close)) } },
+        )
+    }
+
+    // SECURITY §3. settings-order: list rows instead of a stack of outlined buttons.
+    SettingsSection(stringResource(R.string.backup_title), R.drawable.ic_solar_upload_minimalistic_linear) {
         // v01-readiness S7: there is no cloud backup, so the export is the only way to keep the data.
         Text(
             text = stringResource(R.string.privacy_local_only),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
         )
-        // SECURITY §3. settings-order: plain list rows instead of a stack of outlined buttons.
-        ActionRow(stringResource(R.string.backup_export), enabled = !uiState.backupBusy, onClick = onExportRequested)
-        ActionRow(stringResource(R.string.backup_import), enabled = !uiState.backupBusy, onClick = onImportRequested)
-        if (uiState.backupBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        ActionRow(stringResource(R.string.backup_export), R.drawable.ic_solar_upload_minimalistic_linear, enabled = !uiState.backupBusy, onClick = onExportRequested)
+        CardDivider()
+        ActionRow(stringResource(R.string.backup_import), R.drawable.ic_solar_download_minimalistic_linear, enabled = !uiState.backupBusy, onClick = onImportRequested)
+        if (uiState.backupBusy) LinearProgressIndicator(modifier = CardTextPadding.fillMaxWidth())
         when (uiState.backupMessage) {
-            BackupMessage.Exported -> InfoText(stringResource(R.string.backup_exported))
-            BackupMessage.Imported -> InfoText(stringResource(R.string.backup_imported))
-            BackupMessage.FileError -> ErrorText(stringResource(R.string.backup_file_error))
+            BackupMessage.Exported -> InfoText(stringResource(R.string.backup_exported), CardTextPadding)
+            BackupMessage.Imported -> InfoText(stringResource(R.string.backup_imported), CardTextPadding)
+            BackupMessage.FileError -> ErrorText(stringResource(R.string.backup_file_error), CardTextPadding)
             null -> Unit
         }
-        // SECURITY §2.
+    }
+
+    // SECURITY §2: the erase action in its own card, apart from everything else.
+    SettingsSection(title = null, icon = null) {
         ActionRow(
             stringResource(R.string.privacy_erase),
+            R.drawable.ic_solar_trash_bin_trash_linear,
             enabled = !uiState.isErasing,
-            color = MaterialTheme.colorScheme.error,
+            danger = true,
             onClick = onEraseRequested,
         )
-        if (uiState.eraseFailed) ErrorText(stringResource(R.string.privacy_erase_error))
+        if (uiState.eraseFailed) ErrorText(stringResource(R.string.privacy_erase_error), CardTextPadding)
     }
 }
 
-/** A full width tappable row of text, like a list item. */
+/** A full width tappable row with its icon badge, like a list item. [danger] paints it in the error colour. */
 @Composable
-private fun ActionRow(text: String, enabled: Boolean, color: Color = Color.Unspecified, onClick: () -> Unit) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyLarge,
-        color = color,
+private fun ActionRow(text: String, @DrawableRes icon: Int, enabled: Boolean, danger: Boolean = false, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    SettingsRow(
+        title = text,
+        icon = icon,
+        titleColor = if (danger) colors.error else Color.Unspecified,
+        iconTint = if (danger) colors.error else colors.primary,
+        iconBackground = if (danger) colors.errorContainer else colors.primaryContainer,
         modifier = Modifier
-            .fillMaxWidth()
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(vertical = 12.dp)
             .alpha(if (enabled) 1f else DISABLED_ALPHA),
     )
 }
@@ -513,51 +542,38 @@ private fun RemindersSection(
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val timeFormat = DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a")
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.reminders_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
+    SettingsSection(stringResource(R.string.reminders_title), R.drawable.ic_solar_bell_linear) {
         reminderRows.forEach { reminder ->
             val checked = reminder in uiState.reminders.enabled
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClickLabel = stringResource(R.string.reminders_open_detail)) { detail = reminder.name }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(reminder.labelRes()), style = MaterialTheme.typography.bodyLarge)
-                    // settings-order: an off reminder keeps its time, dimmed, so it is clear it will not ring.
-                    Text(
-                        text = uiState.reminders.timeOf(reminder).format(timeFormat),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.alpha(if (checked) 1f else DISABLED_ALPHA),
+            val label = stringResource(reminder.labelRes())
+            SettingsRow(
+                title = label,
+                // settings-order: an off reminder keeps its time, dimmed, so it is clear it will not ring.
+                subtitle = uiState.reminders.timeOf(reminder).format(timeFormat),
+                subtitleModifier = Modifier.alpha(if (checked) 1f else DISABLED_ALPHA),
+                modifier = Modifier.clickable(onClickLabel = stringResource(R.string.reminders_open_detail)) { detail = reminder.name },
+                trailing = {
+                    // v01-readiness S13: TalkBack says which reminder the switch turns on, not only "interruptor".
+                    LottieSwitch(
+                        checked = checked,
+                        onCheckedChange = { onReminderToggled(reminder, it) },
+                        modifier = Modifier.semantics { contentDescription = label },
                     )
-                }
-                // v01-readiness S13: TalkBack says which reminder the switch turns on, not only "interruptor".
-                val switchLabel = stringResource(reminder.labelRes())
-                Switch(
-                    checked = checked,
-                    onCheckedChange = { onReminderToggled(reminder, it) },
-                    modifier = Modifier.semantics { contentDescription = switchLabel },
-                )
-            }
+                },
+            )
+            CardDivider(inset = false)
         }
         // home-actions S3: the method, its data and the "Anticonceptivo" reminder in one row; its screen edits all three.
         val pillTime = uiState.reminders.timeOf(Reminder.Pill).format(timeFormat).takeIf { Reminder.Pill in uiState.reminders.enabled }
         ContraceptionRow(uiState.contraception, pillTime, onOpenContraception)
         // The reminder is on but nothing tells it when to ring: say how to fix it.
         if (Reminder.Pill in uiState.reminders.enabled && uiState.contraception.method == ContraceptiveMethod.None) {
-            ErrorText(stringResource(R.string.contraception_choose_method_hint))
+            ErrorText(stringResource(R.string.contraception_choose_method_hint), CardTextPadding)
         }
 
         // exact-reminders: without the alarms permission Android may hold a reminder back for hours.
         if (remindersMayBeLate && uiState.reminders.enabled.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = CardTextPadding) {
                 Text(
                     stringResource(R.string.reminders_may_be_late),
                     style = MaterialTheme.typography.bodyMedium,
@@ -567,8 +583,8 @@ private fun RemindersSection(
                 TextButton(onClick = onAllowExactAlarms) { Text(stringResource(R.string.reminders_allow_alarms)) }
             }
         }
-        if (uiState.notificationPermissionDenied) ErrorText(stringResource(R.string.reminders_permission_denied))
-        if (uiState.reminderSaveFailed) ErrorText(stringResource(R.string.settings_save_error))
+        if (uiState.notificationPermissionDenied) ErrorText(stringResource(R.string.reminders_permission_denied), CardTextPadding)
+        if (uiState.reminderSaveFailed) ErrorText(stringResource(R.string.settings_save_error), CardTextPadding)
     }
 
     Reminder.entries.firstOrNull { it.name == detail }?.let { reminder ->
@@ -616,7 +632,7 @@ private fun ReminderDetailDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(stringResource(R.string.reminders_enabled), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Switch(checked = checked, onCheckedChange = null)
+                    LottieSwitch(checked = checked, onCheckedChange = null)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.reminders_time), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
@@ -666,11 +682,11 @@ internal fun ReminderTimeDialog(initial: LocalTime, is24Hour: Boolean, onConfirm
 }
 
 @Composable
-private fun ErrorText(text: String) {
+private fun ErrorText(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         color = MaterialTheme.colorScheme.error,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 
@@ -697,11 +713,11 @@ private fun SettingsScreenPreview() {
 }
 
 @Composable
-private fun InfoText(text: String) {
+private fun InfoText(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 

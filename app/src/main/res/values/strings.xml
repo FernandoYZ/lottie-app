@@ -91,6 +91,7 @@
     <string name="privacy_hide_sexual_hint">Para que no se vea si alguien mira tu teléfono. Lo registrado no se borra.</string>
     <string name="log_categories_hidden_by_privacy">Oculta por privacidad</string>
     <!-- SECURITY §3 -->
+    <string name="backup_title">Copia de seguridad</string>
     <string name="backup_export">Exportar copia</string>
     <string name="backup_import">Importar copia</string>
     <string name="backup_password">Contraseña</string>

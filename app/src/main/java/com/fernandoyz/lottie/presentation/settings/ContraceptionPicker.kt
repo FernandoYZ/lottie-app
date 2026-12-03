@@ -46,7 +46,7 @@ internal fun ContraceptionRow(settings: ContraceptionSettings, reminderTime: Str
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = stringResource(R.string.contraception_open), role = Role.Button, onClick = onClick)
-            .padding(vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

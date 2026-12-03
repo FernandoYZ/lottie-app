@@ -63,7 +63,7 @@ import com.fernandoyz.lottie.domain.DailyLogEditing
 import com.fernandoyz.lottie.domain.LogCategory
 import com.fernandoyz.lottie.domain.LogOptions
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Switch
+import com.fernandoyz.lottie.presentation.common.LottieSwitch
 import com.fernandoyz.lottie.domain.LogSearch
 import com.fernandoyz.lottie.domain.ParsedValue
 import com.fernandoyz.lottie.domain.model.DailyLog
@@ -515,7 +515,7 @@ private fun ContraceptionCard(@StringRes question: Int, done: Boolean, onToggle:
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(question), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(checked = done, onCheckedChange = null)
+                LottieSwitch(checked = done, onCheckedChange = null)
             }
         }
     }

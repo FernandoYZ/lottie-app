@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Switch
+import com.fernandoyz.lottie.presentation.common.LottieSwitch
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -326,7 +326,7 @@ private fun ExcludeRow(excluded: Boolean, onExcludedChanged: (Boolean) -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.summary_exclude), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(checked = excluded, onCheckedChange = null)
+        LottieSwitch(checked = excluded, onCheckedChange = null)
     }
 }
 
