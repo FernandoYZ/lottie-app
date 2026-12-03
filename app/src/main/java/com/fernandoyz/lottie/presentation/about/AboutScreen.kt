@@ -39,10 +39,13 @@ data class OpenSourceLibrary(val name: String, @StringRes val licence: Int)
 
 /**
  * Direct dependencies from gradle/libs.versions.toml (plus the Kotlin libraries they bring), all Apache 2.0,
- * and the Solar icons (design S1), whose CC BY 4.0 licence requires this attribution.
+ * the Solar icons (design S1), whose CC BY 4.0 licence requires this attribution,
+ * and the bundled Fraunces and Nunito fonts (SIL Open Font License 1.1).
  */
 val openSourceLibraries = listOf(
     OpenSourceLibrary("Solar Icons, 480 Design", R.string.about_licence_solar_icons),
+    OpenSourceLibrary("Fraunces, The Fraunces Project Authors", R.string.about_licence_ofl_fonts),
+    OpenSourceLibrary("Nunito, The Nunito Project Authors", R.string.about_licence_ofl_fonts),
     OpenSourceLibrary("AndroidX Core, Activity, Fragment, Lifecycle, Navigation", R.string.about_licence_apache),
     OpenSourceLibrary("AndroidX Biometric", R.string.about_licence_apache),
     OpenSourceLibrary("Jetpack Compose", R.string.about_licence_apache),
