@@ -72,7 +72,7 @@ class HomeDayFocusTest {
 
         composeRule.onNode(day(13)).assertIsSelected()
         composeRule.onNodeWithContentDescription(plural(R.plurals.home_headline_ovulation_in, 2, 2)).assertExists()
-        composeRule.onNodeWithText(text(R.string.pregnancy_chance_short_high), substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.pregnancy_chance_short_high).replace(' ', ' '), substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.home_button_started_today)).assertDoesNotExist()
 
         composeRule.onNodeWithText(text(R.string.home_focus_back_to_today)).performClick()

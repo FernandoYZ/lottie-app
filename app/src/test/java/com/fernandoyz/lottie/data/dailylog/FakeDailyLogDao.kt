@@ -8,11 +8,15 @@ import java.io.IOException
 /** In-memory DAO for JVM tests. SQL behaviour is covered by instrumented tests. */
 class FakeDailyLogDao(var failWrites: Boolean = false) : DailyLogDao {
 
+    /** Runs before each upsert; a test can suspend here to interleave two writes. */
+    var beforeWrite: suspend () -> Unit = {}
+
     val rows = MutableStateFlow<Map<Long, DailyLogEntity>>(emptyMap())
 
     override fun observeAll(): Flow<List<DailyLogEntity>> = rows.map { it.values.sortedBy { row -> row.epochDay } }
 
     override suspend fun upsert(log: DailyLogEntity) {
+        beforeWrite()
         if (failWrites) throw IOException("Simulated write failure")
         rows.value = rows.value + (log.epochDay to log)
     }

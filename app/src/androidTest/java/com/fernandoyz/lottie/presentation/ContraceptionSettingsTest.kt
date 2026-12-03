@@ -139,6 +139,8 @@ class ContraceptionSettingsTest {
         setScreen(ContraceptionStep.Reminder, ContraceptionForm(ContraceptiveMethod.ProgestinPill))
 
         composeRule.onNodeWithText(text(R.string.reminders_text)).performScrollTo().assertIsDisplayed()
+        // The default text is the placeholder, shown once the field has focus.
+        composeRule.onNodeWithText(text(R.string.reminders_text)).performClick()
         composeRule.onNodeWithText(text(R.string.reminder_pill)).assertIsDisplayed()
     }
 

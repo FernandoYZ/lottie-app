@@ -39,6 +39,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -215,14 +217,19 @@ class HistoryViewModel(
      * Changes the action day's log keeping the rest of it. A failed write is not shown here: the daily log
      * screen reports its own errors. A future day is never written.
      */
+    private val logWriteLock = Mutex()
+
     private fun updateActionDayLog(change: (DailyLog) -> DailyLog) {
         val state = _uiState.value
         val day = state.actionDay
         if (day.isAfter(state.today)) return
         viewModelScope.launch {
             try {
-                val current = dailyLogRepository.logs.first()[day] ?: DailyLog(day)
-                dailyLogRepository.save(change(current))
+                // Quick taps in a sheet must not read the same log and overwrite each other.
+                logWriteLock.withLock {
+                    val current = dailyLogRepository.logs.first()[day] ?: DailyLog(day)
+                    dailyLogRepository.save(change(current))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

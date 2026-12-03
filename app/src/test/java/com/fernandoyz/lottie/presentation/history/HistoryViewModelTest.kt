@@ -1,5 +1,9 @@
 package com.fernandoyz.lottie.presentation.history
 
+import kotlinx.coroutines.test.advanceUntilIdle
+
+import kotlinx.coroutines.CompletableDeferred
+
 import com.fernandoyz.lottie.domain.model.Symptom
 import com.fernandoyz.lottie.domain.model.SexActivity
 import com.fernandoyz.lottie.domain.ContraceptionSettings
@@ -273,6 +277,23 @@ class HistoryViewModelTest {
         vm.onSexToggled(SexActivity.Protected)
         assertEquals(emptySet<SexActivity>(), dailyLogRepository.logs.first()[yesterday]?.sex)
         assertNull(dailyLogRepository.logs.first()[today])
+    }
+
+    @Test
+    fun `two quick toggles on the same day both stay saved`() = runTest {
+        val dao = FakeDailyLogDao()
+        val gate = CompletableDeferred<Unit>()
+        dao.beforeWrite = { gate.await() }
+        val logs = DailyLogRepository(dao)
+        val vm = HistoryViewModel(repository, setupRepository, logs, todayFlow, Dispatchers.Main)
+
+        vm.onSexToggled(SexActivity.Protected)
+        vm.onSymptomToggled(Symptom.Cramps)
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(setOf(SexActivity.Protected), logs.logs.first()[today]?.sex)
+        assertEquals(setOf(Symptom.Cramps), logs.logs.first()[today]?.symptoms)
     }
 
     @Test
