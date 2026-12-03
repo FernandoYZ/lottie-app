@@ -22,7 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import com.fernandoyz.lottie.presentation.common.LottieCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
@@ -164,7 +164,7 @@ private fun Summary(averageCycle: Int?, averagePeriod: Int?, allExcluded: Boolea
 @Composable
 private fun StatTile(value: Int?, label: String, sentence: String, infoLabel: String, modifier: Modifier) {
     var showInfo by rememberSaveable { mutableStateOf(false) }
-    Card(modifier = modifier) {
+    LottieCard(modifier = modifier) {
         Row(modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
             // Screen readers hear the whole sentence ("Duración media del ciclo: 28 días").
             Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = sentence }) {

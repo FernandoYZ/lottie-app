@@ -34,7 +34,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import com.fernandoyz.lottie.presentation.common.LottieCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -513,7 +513,7 @@ private fun NextDatesCard(estimate: PeriodEstimate, status: HomeStatus, today: L
     // home-ux: short dates ("12 dic"; the year only when it is not this one) and "en N días".
     val start = formatCompactDate(estimate.start, today)
     val days = status.daysToNextPeriod
-    Card(modifier = Modifier.fillMaxWidth()) {
+    LottieCard(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp)) {
             Column(
                 modifier = Modifier.weight(1f).padding(vertical = 8.dp),

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.FilterChip
+import com.fernandoyz.lottie.presentation.common.LottieChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -234,7 +234,7 @@ private fun QuickSheet(
             Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEachIndexed { index, (label, selected) ->
-                    FilterChip(selected = selected, onClick = { onToggle(index) }, label = { Text(stringResource(label)) })
+                    LottieChip(stringResource(label), selected, onClick = { onToggle(index) })
                 }
             }
             TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.home_quick_close)) }

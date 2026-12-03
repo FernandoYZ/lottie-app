@@ -24,10 +24,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import com.fernandoyz.lottie.presentation.common.LottieCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
+import com.fernandoyz.lottie.presentation.common.LottieChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -416,7 +416,7 @@ private fun CategoryContent(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LevelsCard(moodLevel: Int?, energyLevel: Int?, onMood: (Int) -> Unit, onEnergy: (Int) -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    LottieCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = stringResource(R.string.daily_log_levels),
@@ -432,7 +432,7 @@ private fun LevelsCard(moodLevel: Int?, energyLevel: Int?, onMood: (Int) -> Unit
 
 @Composable
 private fun WaterCard(waterMl: Int, onRemove: () -> Unit, onAdd: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    LottieCard(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -474,7 +474,7 @@ private fun NumberCard(
 ) {
     var text by rememberSaveable { mutableStateOf(stored) }
     val invalid = parse(text) == ParsedValue.Invalid
-    Card(modifier = Modifier.fillMaxWidth()) {
+    LottieCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = stringResource(title),
@@ -501,7 +501,7 @@ private fun NumberCard(
 /** contraception S3: one switch whose spoken label is the day's question. */
 @Composable
 private fun ContraceptionCard(@StringRes question: Int, done: Boolean, onToggle: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    LottieCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = stringResource(R.string.daily_log_contraception),
@@ -525,7 +525,7 @@ private fun ContraceptionCard(@StringRes question: Int, done: Boolean, onToggle:
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CategoryCard(@StringRes title: Int, content: @Composable () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    LottieCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = stringResource(title),
@@ -539,7 +539,7 @@ private fun CategoryCard(@StringRes title: Int, content: @Composable () -> Unit)
 
 @Composable
 private fun OptionChip(@StringRes label: Int, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(selected = selected, onClick = onClick, label = { Text(stringResource(label)) })
+    LottieChip(stringResource(label), selected, onClick)
 }
 
 @Composable
@@ -547,7 +547,7 @@ private fun JournalCard(storedTitle: String, storedNote: String, onTitleChange: 
     // Local text so typing is not interrupted while each change is saved.
     var title by remember { mutableStateOf(storedTitle) }
     var text by remember { mutableStateOf(storedNote) }
-    Card(modifier = Modifier.fillMaxWidth()) {
+    LottieCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = stringResource(R.string.daily_log_note),
