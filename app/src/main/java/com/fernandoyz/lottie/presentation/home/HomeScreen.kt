@@ -54,6 +54,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.text
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
@@ -320,19 +326,78 @@ private fun RingCenter(headline: HomeHeadline) {
 @Composable
 private fun CycleTags(status: HomeStatus) {
     val day = status.cycleDay ?: return
-    val parts = listOfNotNull(
-        status.cycleLengthDays?.let { stringResource(R.string.home_cycle_day_of_short, day, it) } ?: stringResource(R.string.day_detail_cycle_day_short, day),
-        // "3 · día de menstruación" in the ring already says it.
-        status.phase?.takeIf { !(it == CyclePhase.Menstrual && status.headline is HomeHeadline.MenstruationDay) }?.let { stringResource(it.nameRes()) },
-        // pregnancy-chance: what "fértil" means for the user; the explanation is behind ⓘ.
-        status.pregnancyChance?.let { stringResource(it.shortLabelRes()) },
-    )
-    Text(
-        // Each part stays whole: with a large font the line only breaks at " · ".
-        text = parts.joinToString(" · ") { it.replace(' ', NO_BREAK_SPACE) },
-        style = MaterialTheme.typography.titleMedium,
-        textAlign = TextAlign.Center,
-    )
+    val dayText = status.cycleLengthDays?.let { stringResource(R.string.home_cycle_day_of_short, day, it) } ?: stringResource(R.string.day_detail_cycle_day_short, day)
+    // "3 · día de menstruación" in the ring already says it.
+    val phase = status.phase?.takeIf { !(it == CyclePhase.Menstrual && status.headline is HomeHeadline.MenstruationDay) }
+    val phaseText = phase?.let { stringResource(it.nameRes()) }
+    // pregnancy-chance: what "fértil" means for the user; the explanation is behind ⓘ.
+    val chance = status.pregnancyChance
+    val chanceText = chance?.let { stringResource(it.shortLabelRes()) }
+    // Screen readers (and tests) still get the cycle as one line, read in order.
+    val spoken = listOfNotNull(dayText, phaseText, chanceText).joinToString(" · ") { it.replace(' ', NO_BREAK_SPACE) }
+    val colors = MaterialTheme.colorScheme
+
+    // ring-tags: one pill per fact, tinted like the ring, so the line reads at a glance.
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { text = AnnotatedString(spoken) },
+    ) {
+        CyclePill(dayText, colors.surfaceContainerLowest, colors.onSurface, border = colors.outlineVariant) {
+            Icon(painterResource(R.drawable.ic_solar_calendar_linear), contentDescription = null, tint = colors.primary, modifier = Modifier.size(16.dp))
+        }
+        if (phase != null && phaseText != null) {
+            val (container, accent) = phase.pillColors()
+            CyclePill(phaseText, container, colors.onSurface) {
+                Box(modifier = Modifier.size(10.dp).background(accent, CircleShape))
+            }
+        }
+        if (chance != null && chanceText != null) {
+            CyclePill(chanceText, colors.tertiaryContainer, colors.onTertiaryContainer) { ChanceDots(chance, colors.tertiary) }
+        }
+    }
+}
+
+/** A rounded pill with a small leading mark and its text. */
+@Composable
+private fun CyclePill(text: String, container: Color, content: Color, border: Color? = null, leading: @Composable () -> Unit) {
+    Surface(
+        shape = CircleShape,
+        color = container,
+        border = border?.let { BorderStroke(1.dp, it) },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+        ) {
+            leading()
+            Text(text, style = MaterialTheme.typography.labelLarge, color = content)
+        }
+    }
+}
+
+/** pregnancy-chance in three steps: 1, 2 or 3 filled dots, so the level does not rely on colour alone. */
+@Composable
+private fun ChanceDots(chance: PregnancyChance, color: Color) {
+    val filled = chance.ordinal + 1
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        repeat(3) { index ->
+            Box(modifier = Modifier.size(6.dp).background(if (index < filled) color else color.copy(alpha = 0.25f), CircleShape))
+        }
+    }
+}
+
+/** The pill's background and its dot, matching the phase colours of the ring and the calendar. */
+@Composable
+private fun CyclePhase.pillColors(): Pair<Color, Color> {
+    val colors = MaterialTheme.colorScheme
+    return when (this) {
+        CyclePhase.Menstrual -> colors.primaryContainer to colors.primary
+        CyclePhase.Follicular -> colors.secondaryContainer to colors.secondary
+        CyclePhase.Ovulation -> colors.tertiaryContainer to colors.tertiary
+        CyclePhase.Luteal -> colors.primaryContainer to colors.primary.copy(alpha = 0.6f)
+    }
 }
 
 @Composable
