@@ -54,6 +54,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -350,48 +361,86 @@ private fun CycleRingCanvas(ring: CycleRing, modifier: Modifier) {
         }
     }
     val delayColor = colors.outline
-    val markerColor = colors.onSurface
-    val markerBorder = colors.surface
-    // micro-interactions: the dot travels round the ring to the focused day (and back to today) instead of jumping.
-    // Compose skips it when the system turns animations off.
-    val markerFraction by animateFloatAsState(
-        targetValue = (ring.todayIndex + 0.5f) / ring.lengthDays,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
-        label = "ring dot",
-    )
+    val markerFill = colors.surfaceContainerLowest
+    val markerRing = colors.primary
+    val textMeasurer = rememberTextMeasurer()
+    val markerTextStyle = MaterialTheme.typography.labelSmall.copy(color = colors.primary, fontWeight = FontWeight.Bold)
+
+    // ring-design: on first show the ring draws itself clockwise from the top, and the marker travels
+    // with it to its day. Later, the marker travels to the focused day (and back to today) instead of
+    // jumping. Compose finishes both at once when the system turns animations off.
+    val drawn = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { drawn.animateTo(1f, tween(RING_DRAW_MS, easing = FastOutSlowInEasing)) }
+    val markerTarget = (ring.todayIndex + 0.5f) / ring.lengthDays
+    val markerFraction = remember { Animatable(0f) }
+    LaunchedEffect(markerTarget) {
+        markerFraction.animateTo(markerTarget, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow))
+    }
 
     Canvas(modifier = modifier) {
         val strokeWidth = 18.dp.toPx()
+        // Same geometry as before: the track keeps its place and the marker reaches 2 dp past its inner edge.
+        val markerRadius = strokeWidth / 2 + 2.dp.toPx()
         val inset = strokeWidth / 2 + 4.dp.toPx()
         val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
         val topLeft = Offset(inset, inset)
-        val degreesPerDay = 360f / ring.lengthDays
-
-        if (ring.delayed) {
-            drawArc(delayColor, -90f, 360f, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(strokeWidth))
-            return@Canvas
-        }
-
-        ring.segments.forEach { segment ->
-            val gap = if (ring.segments.size > 1) 1.5f else 0f
-            drawArc(
-                color = kindColor(segment.kind),
-                startAngle = -90f + segment.firstDay * degreesPerDay + gap / 2,
-                sweepAngle = segment.days * degreesPerDay - gap,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(strokeWidth),
-            )
-        }
-
-        val angle = Math.toRadians((-90f + markerFraction * 360f).toDouble())
         val radius = arcSize.width / 2
+        val degreesPerDay = 360f / ring.lengthDays
+        val visibleEnd = drawn.value * 360f
+
+        // The sweep gradient starts at 3 o'clock: turn the canvas so 0° is the top of the ring.
+        rotate(-90f) {
+            if (ring.delayed) {
+                drawArc(delayColor, 0f, visibleEnd, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(strokeWidth))
+                return@rotate
+            }
+            // Round ends reach half the stroke past the arc, so each arc is shortened by that angle on both sides.
+            val capDegrees = Math.toDegrees((strokeWidth / 2 / radius).toDouble()).toFloat()
+            val gap = if (ring.segments.size > 1) RING_GAP_DEGREES + capDegrees * 2 else 0f
+            ring.segments.forEach { segment ->
+                val start = segment.firstDay * degreesPerDay + gap / 2
+                val fullSweep = (segment.days * degreesPerDay - gap).coerceAtLeast(MIN_SWEEP_DEGREES)
+                val sweep = minOf(fullSweep, visibleEnd - start)
+                if (sweep <= 0f) return@forEach
+                val base = kindColor(segment.kind)
+                // Each phase fades from its colour to a lighter shade, clockwise.
+                val brush = Brush.sweepGradient(
+                    0f to base,
+                    (start / 360f) to base,
+                    ((start + fullSweep) / 360f).coerceAtMost(1f) to lerp(base, Color.White, PHASE_FADE),
+                    1f to lerp(base, Color.White, PHASE_FADE),
+                    center = center,
+                )
+                drawArc(brush, start, sweep, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(strokeWidth, cap = StrokeCap.Round))
+            }
+        }
+        if (ring.delayed) return@Canvas
+
+        // The marker: a white disc with a rose rim, a soft shadow and the cycle day inside.
+        val angle = Math.toRadians((-90f + markerFraction.value * 360f).toDouble())
         val marker = Offset(center.x + radius * cos(angle).toFloat(), center.y + radius * sin(angle).toFloat())
-        drawCircle(markerBorder, radius = strokeWidth / 2 + 2.dp.toPx(), center = marker)
-        drawCircle(markerColor, radius = strokeWidth / 2 - 2.dp.toPx(), center = marker)
+        val markerAlpha = drawn.value
+        drawCircle(Color.Black.copy(alpha = 0.12f * markerAlpha), radius = markerRadius + 0.5.dp.toPx(), center = marker + Offset(0f, 1.dp.toPx()))
+        drawCircle(markerFill.copy(alpha = markerAlpha), radius = markerRadius, center = marker)
+        drawCircle(markerRing.copy(alpha = markerAlpha), radius = markerRadius - 1.dp.toPx(), center = marker, style = Stroke(2.dp.toPx()))
+        // A fixed size, whatever the system font: the number must fit the disc. The centre already says the day.
+        val label = textMeasurer.measure(
+            (ring.todayIndex + 1).toString(),
+            markerTextStyle.copy(fontSize = (MARKER_TEXT_SP / fontScale).sp),
+        )
+        drawText(
+            label,
+            topLeft = marker - Offset(label.size.width / 2f, label.size.height / 2f),
+            alpha = markerAlpha,
+        )
     }
 }
+
+private const val RING_DRAW_MS = 700
+private const val RING_GAP_DEGREES = 2f
+private const val MIN_SWEEP_DEGREES = 0.5f
+private const val PHASE_FADE = 0.35f
+private const val MARKER_TEXT_SP = 10f
 
 @Composable
 private fun NextDatesCard(estimate: PeriodEstimate, status: HomeStatus, today: LocalDate) {
