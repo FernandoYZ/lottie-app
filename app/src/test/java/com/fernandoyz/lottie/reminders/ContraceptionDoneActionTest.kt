@@ -9,7 +9,8 @@ import com.fernandoyz.lottie.domain.model.Mood
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -43,11 +44,38 @@ class ContraceptionDoneActionTest {
         }
     }
 
-    /** A notice has nothing to log yet; logging it would move the next injection (it counts from the logged day). */
+    /** Follow-up 2: a notice says "Listo" but only dismisses; logging it would move the next injection. */
     @Test
-    fun `a notice before the day has no button`() {
-        assertNull(ContraceptionDoneAction.labelRes(ContraceptiveEvent.InjectionSoon))
-        assertNull(ContraceptionDoneAction.labelRes(ContraceptiveEvent.ReplacementSoon))
+    fun `a notice before the day says listo and does not log`() {
+        listOf(ContraceptiveEvent.InjectionSoon, ContraceptiveEvent.ReplacementSoon).forEach {
+            assertEquals(it.name, R.string.reminder_action_done, ContraceptionDoneAction.labelRes(it))
+            assertFalse(it.name, ContraceptionDoneAction.logsDay(it))
+        }
+    }
+
+    @Test
+    fun `the other events log the day`() {
+        (ContraceptiveEvent.entries - ContraceptiveEvent.InjectionSoon - ContraceptiveEvent.ReplacementSoon).forEach {
+            assertTrue(it.name, ContraceptionDoneAction.logsDay(it))
+        }
+    }
+
+    @Test
+    fun `the dismiss-only button does not write the log`() = runTest {
+        val repository = DailyLogRepository(FakeDailyLogDao())
+
+        ContraceptionDoneAction.run(repository, today, logDay = false)
+
+        assertTrue(repository.logs.first().isEmpty())
+    }
+
+    @Test
+    fun `the done button writes the log`() = runTest {
+        val repository = DailyLogRepository(FakeDailyLogDao())
+
+        ContraceptionDoneAction.run(repository, today, logDay = true)
+
+        assertEquals(mapOf(today to DailyLog(today, contraception = true)), repository.logs.first())
     }
 
     @Test

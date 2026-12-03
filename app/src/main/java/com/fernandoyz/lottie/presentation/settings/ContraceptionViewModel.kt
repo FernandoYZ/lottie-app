@@ -28,17 +28,25 @@ data class ContraceptionUiState(
     val loadFailed: Boolean = false,
     val step: ContraceptionStep = ContraceptionStep.Method,
     val form: ContraceptionForm = ContraceptionForm(),
+    /** Opened with no method and none chosen yet: no card is selected and "Siguiente" waits (home-actions S3). */
+    val awaitingMethod: Boolean = false,
     /** The "Anticonceptivo" reminder (Reminder.Pill). */
     val reminderOn: Boolean = false,
     val reminderTime: LocalTime = ReminderSettings.DEFAULT_TIME,
+    /** The custom text as typed; empty means the original text (REMINDERS §6.1). */
+    val reminderText: String = "",
     val notificationPermissionDenied: Boolean = false,
     val isSaving: Boolean = false,
     val saveFailed: Boolean = false,
     /** Everything was written: the screen closes. */
     val saved: Boolean = false,
 ) {
-    /** "Ninguno" only needs step 1; a method without data (the minipill) skips "Datos". */
+    /** The selected card, or null while [awaitingMethod]. */
+    val selectedMethod: ContraceptiveMethod? = form.method.takeUnless { awaitingMethod }
+
+    /** "Ninguno" only needs step 1; a method without data (the minipill) skips "Datos"; before a choice, 3 steps. */
     val steps: List<ContraceptionStep> = when {
+        awaitingMethod -> ContraceptionStep.entries.toList()
         form.method == ContraceptiveMethod.None -> listOf(ContraceptionStep.Method)
         form.needsData -> ContraceptionStep.entries.toList()
         else -> listOf(ContraceptionStep.Method, ContraceptionStep.Reminder)
@@ -49,8 +57,9 @@ data class ContraceptionUiState(
 
     val isLastStep: Boolean = step == steps.last()
 
-    /** "Siguiente" (or "Guardar" on the last step) waits for the data the method needs. */
-    val canGoNext: Boolean = !isLoading && !isSaving && (step != ContraceptionStep.Data || form.toSettings() != null)
+    /** "Siguiente" (or "Guardar" on the last step) waits for a method and the data it needs. */
+    val canGoNext: Boolean = !isLoading && !isSaving && !awaitingMethod &&
+        (step != ContraceptionStep.Data || form.toSettings() != null)
 }
 
 private val ContraceptionForm.needsData: Boolean
@@ -70,17 +79,26 @@ class ContraceptionViewModel(
     private val _uiState = MutableStateFlow(ContraceptionUiState())
     val uiState: StateFlow<ContraceptionUiState> = _uiState.asStateFlow()
 
+    /** True when the screen opened without a method: choosing one adds it rather than modifying it. */
+    private var adding = false
+
+    /** The user changed the reminder switch, so choosing a method no longer turns it on. */
+    private var reminderTouched = false
+
     init {
         viewModelScope.launch {
             try {
                 val settings = contraceptionRepository.settings.first()
                 val reminders = reminderRepository.settings.first()
+                adding = settings.method == ContraceptiveMethod.None
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         form = ContraceptionForm.from(settings),
+                        awaitingMethod = adding,
                         reminderOn = Reminder.Pill in reminders.enabled,
                         reminderTime = reminders.timeOf(Reminder.Pill),
+                        reminderText = reminders.textOf(Reminder.Pill).orEmpty(),
                     )
                 }
             } catch (e: CancellationException) {
@@ -92,7 +110,16 @@ class ContraceptionViewModel(
         }
     }
 
-    fun onMethodChosen(method: ContraceptiveMethod) = updateForm { it.copy(method = method) }
+    /** Adding a method turns its reminder on at the stored time, until the user changes the switch. */
+    fun onMethodChosen(method: ContraceptiveMethod) = _uiState.update {
+        val turnReminderOn = adding && !reminderTouched && method != ContraceptiveMethod.None
+        it.copy(
+            form = it.form.copy(method = method),
+            awaitingMethod = false,
+            reminderOn = it.reminderOn || turnReminderOn,
+            saveFailed = false,
+        )
+    }
 
     fun onStartDateChosen(date: LocalDate) = updateForm { it.copy(startDate = date) }
 
@@ -114,14 +141,22 @@ class ContraceptionViewModel(
         return true
     }
 
-    fun onReminderToggled(enabled: Boolean) =
+    fun onReminderToggled(enabled: Boolean) {
+        reminderTouched = true
         _uiState.update { it.copy(reminderOn = enabled, notificationPermissionDenied = false) }
+    }
 
     fun onReminderTimeChanged(time: LocalTime) = _uiState.update { it.copy(reminderTime = time) }
 
+    /** Keeps at most [ReminderSettings.MAX_TEXT_LENGTH] characters, as the reminder text in Settings. */
+    fun onReminderTextChanged(text: String) =
+        _uiState.update { it.copy(reminderText = text.take(ReminderSettings.MAX_TEXT_LENGTH)) }
+
     /** The switch stays off and the reason is shown (REMINDERS §2). */
-    fun onNotificationPermissionDenied() =
+    fun onNotificationPermissionDenied() {
+        reminderTouched = true
         _uiState.update { it.copy(reminderOn = false, notificationPermissionDenied = true) }
+    }
 
     /** Writes the method and the Pill reminder; "Ninguno" removes the method and turns the reminder off. */
     fun onSave() {
@@ -134,7 +169,10 @@ class ContraceptionViewModel(
             try {
                 contraceptionRepository.save(settings)
                 reminderRepository.setEnabled(Reminder.Pill, hasMethod && state.reminderOn)
-                if (hasMethod) reminderRepository.setTime(Reminder.Pill, state.reminderTime)
+                if (hasMethod) {
+                    reminderRepository.setTime(Reminder.Pill, state.reminderTime)
+                    reminderRepository.setText(Reminder.Pill, state.reminderText)
+                }
                 onRemindersChanged(reminderRepository.settings.first())
                 _uiState.update { it.copy(isSaving = false, saved = true) }
             } catch (e: CancellationException) {

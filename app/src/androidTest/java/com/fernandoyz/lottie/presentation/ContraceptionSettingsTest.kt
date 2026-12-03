@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -68,11 +69,13 @@ class ContraceptionSettingsTest {
     private val toggles = mutableListOf<Boolean>()
     private var saves = 0
 
-    private fun setScreen(step: ContraceptionStep, form: ContraceptionForm, reminderOn: Boolean = false) {
+    private fun setScreen(step: ContraceptionStep, form: ContraceptionForm, reminderOn: Boolean = false, awaitingMethod: Boolean = false) {
         composeRule.setContent {
             LottieTheme {
                 ContraceptionScreen(
-                    uiState = ContraceptionUiState(isLoading = false, step = step, form = form, reminderOn = reminderOn),
+                    uiState = ContraceptionUiState(
+                        isLoading = false, step = step, form = form, awaitingMethod = awaitingMethod, reminderOn = reminderOn,
+                    ),
                     onBack = {},
                     onMethodChosen = { chosenMethods += it },
                     onPillTypeChosen = { chosenPills += it },
@@ -120,6 +123,23 @@ class ContraceptionSettingsTest {
         composeRule.onNodeWithText(text(R.string.contraception_patch)).performScrollTo().performClick()
         composeRule.onNodeWithText(text(R.string.contraception_next)).assertIsEnabled()
         assertEquals(listOf(ContraceptiveMethod.Patch), chosenMethods)
+    }
+
+    @Test
+    fun addingAMethodStartsWithNoCardSelectedAndNextDisabled() {
+        setScreen(ContraceptionStep.Method, ContraceptionForm(), awaitingMethod = true)
+
+        composeRule.onNodeWithText(text(R.string.contraception_step, 1, 3)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.contraception_none)).performScrollTo().assertIsNotSelected()
+        composeRule.onNodeWithText(text(R.string.contraception_next)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theReminderStepEditsTheReminderText() {
+        setScreen(ContraceptionStep.Reminder, ContraceptionForm(ContraceptiveMethod.ProgestinPill))
+
+        composeRule.onNodeWithText(text(R.string.reminders_text)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.reminder_pill)).assertIsDisplayed()
     }
 
     @Test

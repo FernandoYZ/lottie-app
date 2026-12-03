@@ -38,8 +38,8 @@ object ReminderNotifier {
             try {
                 val original = contraception?.takeIf { reminder == Reminder.Pill }?.let { text(context, it) }
                     ?: context.getString(reminder.textRes())
-                val done = contraception?.takeIf { reminder == Reminder.Pill }?.let { ContraceptionDoneAction.labelRes(it.event) }
-                manager.notify(reminder.ordinal + 1, build(context, reminder, settings.textOf(reminder) ?: original, done))
+                val event = contraception?.takeIf { reminder == Reminder.Pill }?.event
+                manager.notify(reminder.ordinal + 1, build(context, reminder, settings.textOf(reminder) ?: original, event))
             } catch (e: SecurityException) {
                 // The permission was revoked between the check and the call.
             }
@@ -54,9 +54,9 @@ object ReminderNotifier {
 
     /**
      * [text] is the custom text or the original one, only in the private version (REMINDERS §6.3); the public
-     * version stays neutral. [doneLabel] adds the button that logs the day (home-actions S3).
+     * version stays neutral. [event] adds the button that logs the day, or only dismisses a notice (home-actions S3).
      */
-    private fun build(context: Context, reminder: Reminder, text: String, @StringRes doneLabel: Int? = null): Notification {
+    private fun build(context: Context, reminder: Reminder, text: String, event: ContraceptiveEvent? = null): Notification {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_lottie)
             // app-icon: the brand mauve tints the small icon where the system allows it.
@@ -74,8 +74,9 @@ object ReminderNotifier {
                     .setContentText(context.getString(R.string.reminder_public_text))
                     .build(),
             )
-        if (doneLabel != null) {
-            builder.addAction(0, context.getString(doneLabel), ContraceptionDoneAction.pendingIntent(context))
+        if (event != null) {
+            val label = context.getString(ContraceptionDoneAction.labelRes(event))
+            builder.addAction(0, label, ContraceptionDoneAction.pendingIntent(context, event))
         }
         return builder.build()
     }

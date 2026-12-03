@@ -33,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -57,7 +58,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.ContraceptiveMethod
+import com.fernandoyz.lottie.domain.Reminder
+import com.fernandoyz.lottie.domain.ReminderSettings
 import com.fernandoyz.lottie.presentation.common.InfoButton
+import com.fernandoyz.lottie.reminders.ReminderNotifier
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -72,6 +76,17 @@ fun ContraceptionRoute(viewModel: ContraceptionViewModel, onClose: () -> Unit, m
     // The reminder needs the notification permission before it can be turned on (REMINDERS §2).
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) viewModel.onReminderToggled(true) else viewModel.onNotificationPermissionDenied()
+    }
+    // Adding a method turns the reminder on by itself; without the permission it would never ring, so ask for it
+    // once when the reminder step shows the switch on. A denial turns it off and says why.
+    var askedOnReminderStep by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(uiState.step, uiState.reminderOn) {
+        val missingPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (uiState.step == ContraceptionStep.Reminder && uiState.reminderOn && missingPermission && !askedOnReminderStep) {
+            askedOnReminderStep = true
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     val back = { if (!viewModel.onBack()) onClose() }
     // The system back goes to the previous step first; on the first step it leaves the screen.
@@ -92,6 +107,7 @@ fun ContraceptionRoute(viewModel: ContraceptionViewModel, onClose: () -> Unit, m
             if (needsPermission) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) else viewModel.onReminderToggled(enabled)
         },
         onReminderTimeChanged = viewModel::onReminderTimeChanged,
+        onReminderTextChanged = viewModel::onReminderTextChanged,
         onSave = viewModel::onSave,
         modifier = modifier,
     )
@@ -111,6 +127,7 @@ fun ContraceptionScreen(
     onNext: () -> Unit = {},
     onReminderToggled: (Boolean) -> Unit = {},
     onReminderTimeChanged: (LocalTime) -> Unit = {},
+    onReminderTextChanged: (String) -> Unit = {},
     onSave: () -> Unit = {},
 ) {
     var showInfo by rememberSaveable { mutableStateOf(false) }
@@ -134,7 +151,7 @@ fun ContraceptionScreen(
             }
             else -> StepContent(
                 uiState, onBack, onMethodChosen, onStartDateChosen, onPillTypeChosen, onYearsChanged, onIntervalChanged,
-                onNext, onReminderToggled, onReminderTimeChanged, onSave,
+                onNext, onReminderToggled, onReminderTimeChanged, onReminderTextChanged, onSave,
             )
         }
     }
@@ -161,6 +178,7 @@ private fun StepContent(
     onNext: () -> Unit,
     onReminderToggled: (Boolean) -> Unit,
     onReminderTimeChanged: (LocalTime) -> Unit,
+    onReminderTextChanged: (String) -> Unit,
     onSave: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
@@ -179,9 +197,9 @@ private fun StepContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (uiState.step) {
-                ContraceptionStep.Method -> MethodStep(uiState.form.method, onMethodChosen)
+                ContraceptionStep.Method -> MethodStep(uiState.selectedMethod, onMethodChosen)
                 ContraceptionStep.Data -> DataStep(uiState.form, onStartDateChosen, onPillTypeChosen, onYearsChanged, onIntervalChanged)
-                ContraceptionStep.Reminder -> ReminderStep(uiState, onReminderToggled, onReminderTimeChanged)
+                ContraceptionStep.Reminder -> ReminderStep(uiState, onReminderToggled, onReminderTimeChanged, onReminderTextChanged)
             }
             if (uiState.saveFailed) ErrorLine(stringResource(R.string.settings_save_error))
         }
@@ -205,9 +223,9 @@ private fun StepContent(
     }
 }
 
-/** One card per method, "Ninguno" last. */
+/** One card per method, "Ninguno" last; none is selected until one is chosen when adding. */
 @Composable
-private fun MethodStep(selected: ContraceptiveMethod, onMethodChosen: (ContraceptiveMethod) -> Unit) {
+private fun MethodStep(selected: ContraceptiveMethod?, onMethodChosen: (ContraceptiveMethod) -> Unit) {
     val methods = ContraceptiveMethod.entries.filter { it != ContraceptiveMethod.None } + ContraceptiveMethod.None
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         methods.forEach { method ->
@@ -284,9 +302,14 @@ private fun DataStep(
     }
 }
 
-/** The "Anticonceptivo" reminder: on/off and its time. */
+/** The "Anticonceptivo" reminder: on/off, its time and its text, as the reminder dialog in Settings. */
 @Composable
-private fun ReminderStep(uiState: ContraceptionUiState, onReminderToggled: (Boolean) -> Unit, onReminderTimeChanged: (LocalTime) -> Unit) {
+private fun ReminderStep(
+    uiState: ContraceptionUiState,
+    onReminderToggled: (Boolean) -> Unit,
+    onReminderTimeChanged: (LocalTime) -> Unit,
+    onReminderTextChanged: (String) -> Unit,
+) {
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val timeFormat = DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a")
@@ -304,6 +327,16 @@ private fun ReminderStep(uiState: ContraceptionUiState, onReminderToggled: (Bool
         Text(stringResource(R.string.reminders_time), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         TextButton(onClick = { showTimePicker = true }) { Text(uiState.reminderTime.format(timeFormat)) }
     }
+    OutlinedTextField(
+        value = uiState.reminderText,
+        onValueChange = onReminderTextChanged,
+        label = { Text(stringResource(R.string.reminders_text)) },
+        placeholder = { Text(stringResource(ReminderNotifier.originalTextRes(Reminder.Pill))) },
+        supportingText = {
+            Text(stringResource(R.string.reminders_text_counter, uiState.reminderText.length, ReminderSettings.MAX_TEXT_LENGTH))
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
     if (uiState.notificationPermissionDenied) ErrorLine(stringResource(R.string.reminders_permission_denied))
     if (showTimePicker) {
         ReminderTimeDialog(

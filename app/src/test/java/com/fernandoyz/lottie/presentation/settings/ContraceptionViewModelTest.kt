@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -166,5 +167,103 @@ class ContraceptionViewModelTest {
         assertTrue(vm.uiState.value.saveFailed)
         assertFalse(vm.uiState.value.saved)
         assertTrue(scheduled.isEmpty())
+    }
+
+    /** Follow-up 1: "Añadir" opens with no card chosen, 3 steps and "Siguiente" disabled. */
+    @Test
+    fun `without a method nothing is preselected and next waits for a choice`() = runTest {
+        val vm = viewModel()
+
+        val state = vm.uiState.value
+        assertNull(state.selectedMethod)
+        assertEquals(3, state.steps.size)
+        assertEquals(1, state.stepNumber)
+        assertFalse(state.isLastStep)
+        assertFalse(state.canGoNext)
+        vm.onNext()
+        assertEquals(ContraceptionStep.Method, vm.uiState.value.step)
+        vm.onSave()
+        assertFalse(vm.uiState.value.saved)
+
+        vm.onMethodChosen(ContraceptiveMethod.None)
+        assertEquals(ContraceptiveMethod.None, vm.uiState.value.selectedMethod)
+        assertEquals(listOf(ContraceptionStep.Method), vm.uiState.value.steps)
+        assertTrue(vm.uiState.value.canGoNext)
+    }
+
+    @Test
+    fun `a saved method is still preselected`() = runTest {
+        contraception.save(ContraceptionSettings(ContraceptiveMethod.ProgestinPill))
+
+        val state = viewModel().uiState.value
+
+        assertEquals(ContraceptiveMethod.ProgestinPill, state.selectedMethod)
+        assertTrue(state.canGoNext)
+    }
+
+    /** Follow-up 3: the custom text of the Pill reminder, saved with the rest. */
+    @Test
+    fun `the reminder step loads, limits and saves the custom text`() = runTest {
+        contraception.save(ContraceptionSettings(ContraceptiveMethod.ProgestinPill))
+        reminders.setText(Reminder.Pill, "Mi texto")
+        val vm = viewModel()
+        assertEquals("Mi texto", vm.uiState.value.reminderText)
+
+        vm.onNext()
+        vm.onReminderTextChanged("a".repeat(ReminderSettings.MAX_TEXT_LENGTH + 5))
+        assertEquals(ReminderSettings.MAX_TEXT_LENGTH, vm.uiState.value.reminderText.length)
+        vm.onReminderTextChanged("  Otro  ")
+        assertEquals("Mi texto", reminders.settings.first().textOf(Reminder.Pill))
+        vm.onSave()
+
+        assertEquals("Otro", reminders.settings.first().textOf(Reminder.Pill))
+    }
+
+    @Test
+    fun `an empty text goes back to the default one`() = runTest {
+        contraception.save(ContraceptionSettings(ContraceptiveMethod.ProgestinPill))
+        reminders.setText(Reminder.Pill, "Mi texto")
+        val vm = viewModel()
+        vm.onNext()
+        vm.onReminderTextChanged("")
+        vm.onSave()
+
+        assertNull(reminders.settings.first().textOf(Reminder.Pill))
+    }
+
+    /** Follow-up 4: adding a method turns its reminder on at the stored time. */
+    @Test
+    fun `adding a method turns the reminder on at the stored time`() = runTest {
+        reminders.setTime(Reminder.Pill, LocalTime.of(20, 0))
+        val vm = viewModel()
+        vm.onMethodChosen(ContraceptiveMethod.ProgestinPill)
+
+        assertTrue(vm.uiState.value.reminderOn)
+        assertEquals(LocalTime.of(20, 0), vm.uiState.value.reminderTime)
+        vm.onNext()
+        vm.onSave()
+        assertTrue(Reminder.Pill in reminders.settings.first().enabled)
+        assertEquals(LocalTime.of(20, 0), reminders.settings.first().timeOf(Reminder.Pill))
+    }
+
+    @Test
+    fun `adding keeps the reminder off once the user turned it off`() = runTest {
+        val vm = viewModel()
+        vm.onMethodChosen(ContraceptiveMethod.ProgestinPill)
+        vm.onNext()
+        vm.onReminderToggled(false)
+        vm.onBack()
+        vm.onMethodChosen(ContraceptiveMethod.CombinedPill)
+
+        assertFalse(vm.uiState.value.reminderOn)
+    }
+
+    @Test
+    fun `modifying a method keeps the reminder off`() = runTest {
+        contraception.save(ContraceptionSettings(ContraceptiveMethod.ProgestinPill))
+        val vm = viewModel()
+        vm.onMethodChosen(ContraceptiveMethod.CombinedPill)
+
+        assertFalse(vm.uiState.value.reminderOn)
     }
 }
