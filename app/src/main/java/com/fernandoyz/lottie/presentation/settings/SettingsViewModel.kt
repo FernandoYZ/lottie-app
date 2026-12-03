@@ -81,9 +81,8 @@ data class SettingsUiState(
     val importWrongPassword: Boolean = false,
     val backupBusy: Boolean = false,
     val backupMessage: BackupMessage? = null,
-    /** contraception S1: the method and its data, shown in one line under the reminders. */
+    /** contraception S1: the method and its data, shown in one line under the reminders; edited in its own screen. */
     val contraception: ContraceptionSettings = ContraceptionSettings(),
-    val contraceptionSaveFailed: Boolean = false,
 ) {
     /** Null when the field is empty: the cycle length is learned automatically. */
     private val validation: CycleLengthValidation? =
@@ -270,27 +269,6 @@ class SettingsViewModel(
 
     /** At most 100 characters; empty goes back to the original text (REMINDERS §6.1). */
     fun onReminderTextChanged(reminder: Reminder, text: String) = saveReminders { reminderRepository.setText(reminder, text) }
-
-    /**
-     * contraception S1: saves the method picked in Settings. An incomplete or invalid form is ignored (the dialog
-     * keeps "Guardar" disabled); the reminder check is rescheduled because it follows the method.
-     */
-    fun onContraceptionSaved(form: ContraceptionForm) {
-        val settings = form.toSettings() ?: return
-        val contraception = contraceptionRepository ?: return
-        _uiState.update { it.copy(contraceptionSaveFailed = false) }
-        viewModelScope.launch {
-            try {
-                contraception.save(settings)
-                onRemindersChanged(reminderRepository.settings.first())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Do not log the exception: it may reference personal data.
-                _uiState.update { it.copy(contraceptionSaveFailed = true) }
-            }
-        }
-    }
 
     /** The switch stays off and the reason is shown (REMINDERS §2). */
     fun onNotificationPermissionDenied() {

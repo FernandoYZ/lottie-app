@@ -38,7 +38,8 @@ object ReminderNotifier {
             try {
                 val original = contraception?.takeIf { reminder == Reminder.Pill }?.let { text(context, it) }
                     ?: context.getString(reminder.textRes())
-                manager.notify(reminder.ordinal + 1, build(context, reminder, settings.textOf(reminder) ?: original))
+                val done = contraception?.takeIf { reminder == Reminder.Pill }?.let { ContraceptionDoneAction.labelRes(it.event) }
+                manager.notify(reminder.ordinal + 1, build(context, reminder, settings.textOf(reminder) ?: original, done))
             } catch (e: SecurityException) {
                 // The permission was revoked between the check and the call.
             }
@@ -53,10 +54,10 @@ object ReminderNotifier {
 
     /**
      * [text] is the custom text or the original one, only in the private version (REMINDERS §6.3); the public
-     * version stays neutral.
+     * version stays neutral. [doneLabel] adds the button that logs the day (home-actions S3).
      */
-    private fun build(context: Context, reminder: Reminder, text: String): Notification {
-        return NotificationCompat.Builder(context, CHANNEL_ID)
+    private fun build(context: Context, reminder: Reminder, text: String, @StringRes doneLabel: Int? = null): Notification {
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_lottie)
             // app-icon: the brand mauve tints the small icon where the system allows it.
             .setColor(ContextCompat.getColor(context, R.color.lottie_malva))
@@ -73,7 +74,10 @@ object ReminderNotifier {
                     .setContentText(context.getString(R.string.reminder_public_text))
                     .build(),
             )
-            .build()
+        if (doneLabel != null) {
+            builder.addAction(0, context.getString(doneLabel), ContraceptionDoneAction.pendingIntent(context))
+        }
+        return builder.build()
     }
 
     /** The daily log reminder opens today's log; the others open Home (REMINDERS §1). */

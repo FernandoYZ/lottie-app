@@ -2,17 +2,13 @@ package com.fernandoyz.lottie.presentation.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,43 +19,57 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.ContraceptionSettings
 import com.fernandoyz.lottie.domain.ContraceptiveMethod
-import com.fernandoyz.lottie.presentation.common.InfoButton
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** contraception S1: "Método anticonceptivo" and the current choice in one short line; tapping opens the picker. */
+/**
+ * home-actions S3: "Anticonceptivo" with "Añadir" when there is no method, or the method, its data and the
+ * reminder time ("Pastilla combinada · 21+7 · 9:00") and "Modificar". Tapping opens the contraception screen.
+ * [reminderTime] is null when the reminder is off.
+ */
 @Composable
-internal fun ContraceptionRow(settings: ContraceptionSettings, onClick: () -> Unit) {
-    Column(
+internal fun ContraceptionRow(settings: ContraceptionSettings, reminderTime: String?, onClick: () -> Unit) {
+    val hasMethod = settings.method != ContraceptiveMethod.None
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = stringResource(R.string.contraception_open), role = Role.Button, onClick = onClick)
             .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.contraception_title), style = MaterialTheme.typography.bodyLarge)
-        Text(
-            text = contraceptionSummary(settings),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.reminders_pill), style = MaterialTheme.typography.bodyLarge)
+            val summary = contraceptionSummary(settings)
+            Text(
+                text = when {
+                    !hasMethod -> stringResource(R.string.contraception_add)
+                    reminderTime != null -> stringResource(R.string.contraception_summary, summary, reminderTime)
+                    else -> summary
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (hasMethod) {
+            Text(
+                stringResource(R.string.contraception_modify),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 12.dp),
+            )
+        }
     }
 }
 
@@ -78,88 +88,8 @@ internal fun contraceptionSummary(settings: ContraceptionSettings): String {
     }
 }
 
-/** The method as radio buttons and, below, only the data that method needs. "Guardar" waits for valid data. */
 @Composable
-internal fun ContraceptionDialog(initial: ContraceptionSettings, onSave: (ContraceptionForm) -> Unit, onDismiss: () -> Unit) {
-    val start = ContraceptionForm.from(initial)
-    var method by rememberSaveable { mutableStateOf(start.method) }
-    var startEpochDay by rememberSaveable { mutableStateOf(start.startDate?.toEpochDay()) }
-    var pillType by rememberSaveable { mutableStateOf(start.pillType) }
-    var years by rememberSaveable { mutableStateOf(start.yearsInput) }
-    var interval by rememberSaveable { mutableStateOf(start.intervalInput) }
-    var showInfo by rememberSaveable { mutableStateOf(false) }
-    var showDatePicker by rememberSaveable { mutableStateOf(false) }
-    val form = ContraceptionForm(method, startEpochDay?.let(LocalDate::ofEpochDay), pillType, years, interval)
-
-    val title = stringResource(R.string.contraception_title)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, modifier = Modifier.weight(1f).semantics { heading() })
-                InfoButton(title) { showInfo = true }
-            }
-        },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                RadioGroup(ContraceptiveMethod.entries, selected = method, label = { it.labelRes() }) { method = it }
-                if (form.needsStartDate) {
-                    DateRow(method.dateLabelRes(), form.startDate) { showDatePicker = true }
-                }
-                if (method == ContraceptiveMethod.CombinedPill) {
-                    Text(
-                        stringResource(R.string.contraception_pack_type),
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    RadioGroup(PillType.entries, selected = pillType, label = { it.labelRes() }) { pillType = it }
-                }
-                if (form.needsYears) {
-                    NumberField(
-                        value = years,
-                        label = R.string.contraception_years,
-                        suffix = R.string.contraception_years_suffix,
-                        error = R.string.contraception_years_error.takeIf { form.yearsError },
-                    ) { years = it }
-                }
-                if (form.needsInterval) {
-                    NumberField(
-                        value = interval,
-                        label = R.string.contraception_interval,
-                        suffix = R.string.setup_cycle_suffix,
-                        error = R.string.contraception_interval_error.takeIf { form.intervalError },
-                    ) { interval = it }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(form) }, enabled = form.toSettings() != null) { Text(stringResource(R.string.settings_save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
-
-    if (showInfo) {
-        AlertDialog(
-            onDismissRequest = { showInfo = false },
-            title = { Text(title) },
-            text = { Text(stringResource(R.string.contraception_info)) },
-            confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.action_close)) } },
-        )
-    }
-    if (showDatePicker) {
-        StartDateDialog(
-            initial = form.startDate ?: LocalDate.now(),
-            onConfirm = {
-                startEpochDay = it.toEpochDay()
-                showDatePicker = false
-            },
-            onDismiss = { showDatePicker = false },
-        )
-    }
-}
-
-@Composable
-private fun <T> RadioGroup(options: List<T>, selected: T, label: (T) -> Int, onSelect: (T) -> Unit) {
+internal fun <T> RadioGroup(options: List<T>, selected: T, label: (T) -> Int, onSelect: (T) -> Unit) {
     Column(Modifier.selectableGroup()) {
         options.forEach { option ->
             Row(
@@ -178,7 +108,7 @@ private fun <T> RadioGroup(options: List<T>, selected: T, label: (T) -> Int, onS
 
 /** The label and the chosen date (or "Elegir fecha") read as one button by TalkBack. */
 @Composable
-private fun DateRow(@StringRes label: Int, date: LocalDate?, onClick: () -> Unit) {
+internal fun DateRow(@StringRes label: Int, date: LocalDate?, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -195,7 +125,7 @@ private fun DateRow(@StringRes label: Int, date: LocalDate?, onClick: () -> Unit
 }
 
 @Composable
-private fun NumberField(value: String, @StringRes label: Int, @StringRes suffix: Int, @StringRes error: Int?, onValueChange: (String) -> Unit) {
+internal fun NumberField(value: String, @StringRes label: Int, @StringRes suffix: Int, @StringRes error: Int?, onValueChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = { onValueChange(it.take(MAX_NUMBER_LENGTH)) },
@@ -216,7 +146,7 @@ private const val MILLIS_PER_DAY = 86_400_000L
 /** The Material date picker works in UTC milliseconds; the day is kept as a [LocalDate]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StartDateDialog(initial: LocalDate, onConfirm: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+internal fun StartDateDialog(initial: LocalDate, onConfirm: (LocalDate) -> Unit, onDismiss: () -> Unit) {
     val state = rememberDatePickerState(initialSelectedDateMillis = initial.toEpochDay() * MILLIS_PER_DAY)
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -247,7 +177,7 @@ internal fun ContraceptiveMethod.labelRes(): Int = when (this) {
 }
 
 @StringRes
-private fun ContraceptiveMethod.dateLabelRes(): Int = when (this) {
+internal fun ContraceptiveMethod.dateLabelRes(): Int = when (this) {
     ContraceptiveMethod.CombinedPill -> R.string.contraception_pack_start
     ContraceptiveMethod.Patch -> R.string.contraception_first_patch
     ContraceptiveMethod.Ring -> R.string.contraception_ring_inserted
@@ -257,7 +187,7 @@ private fun ContraceptiveMethod.dateLabelRes(): Int = when (this) {
 }
 
 @StringRes
-private fun PillType.labelRes(): Int = when (this) {
+internal fun PillType.labelRes(): Int = when (this) {
     PillType.Days21Plus7 -> R.string.contraception_pill_21_7
     PillType.Days24Plus4 -> R.string.contraception_pill_24_4
     PillType.Continuous28 -> R.string.contraception_pill_28

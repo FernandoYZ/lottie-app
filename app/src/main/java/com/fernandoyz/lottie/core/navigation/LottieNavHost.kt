@@ -69,6 +69,8 @@ import com.fernandoyz.lottie.presentation.home.HomeRoute
 import com.fernandoyz.lottie.presentation.onboarding.setup.SetupRoute
 import com.fernandoyz.lottie.presentation.onboarding.setup.SetupViewModel
 import com.fernandoyz.lottie.presentation.onboarding.welcome.WelcomeScreen
+import com.fernandoyz.lottie.presentation.settings.ContraceptionRoute
+import com.fernandoyz.lottie.presentation.settings.ContraceptionViewModel
 import com.fernandoyz.lottie.presentation.settings.SettingsRoute
 import com.fernandoyz.lottie.presentation.settings.SettingsViewModel
 import java.time.Clock
@@ -86,6 +88,8 @@ object LottieDestinations {
     const val CALENDAR_EDITING = "calendar?$CALENDAR_EDIT=true"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
+    /** home-actions S3: the contraceptive method, its data and its reminder, opened from Settings. */
+    const val CONTRACEPTION = "contraception"
     const val DAILY_LOG_EPOCH_DAY = "epochDay"
     const val DAILY_LOG = "daily_log/{$DAILY_LOG_EPOCH_DAY}"
 
@@ -279,6 +283,7 @@ fun LottieNavHost(
                 SettingsRoute(
                     authenticator = authenticator,
                     onDataErased = onDataErased,
+                    onOpenContraception = { navController.navigate(LottieDestinations.CONTRACEPTION) },
                     viewModel = viewModel(
                         factory = SettingsViewModel.factory(
                             setupRepository,
@@ -292,6 +297,18 @@ fun LottieNavHost(
                         ),
                     ),
                 )
+            }
+            composable(LottieDestinations.CONTRACEPTION) {
+                val repository = contraceptionRepository
+                if (repository == null) {
+                    // Only a graph shown outside the app has no repository; there is nothing to edit.
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                } else {
+                    ContraceptionRoute(
+                        viewModel = viewModel(factory = ContraceptionViewModel.factory(repository, reminderRepository, onRemindersChanged)),
+                        onClose = { navController.popBackStack() },
+                    )
+                }
             }
         }
     }

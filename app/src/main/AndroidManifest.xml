@@ -37,6 +37,9 @@
             android:name=".reminders.ReminderAlarmReceiver"
             android:exported="false" />
         <receiver
+            android:name=".reminders.ContraceptionDoneReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".reminders.ReminderRescheduleReceiver"
             android:exported="false">
             <intent-filter>

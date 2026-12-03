@@ -1,39 +1,41 @@
 package com.fernandoyz.lottie.presentation
 
-import com.fernandoyz.lottie.domain.Reminder
-import com.fernandoyz.lottie.domain.ReminderSettings
+import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.ContraceptionSettings
 import com.fernandoyz.lottie.domain.ContraceptiveMethod
+import com.fernandoyz.lottie.domain.Reminder
+import com.fernandoyz.lottie.domain.ReminderSettings
 import com.fernandoyz.lottie.presentation.settings.ContraceptionForm
+import com.fernandoyz.lottie.presentation.settings.ContraceptionScreen
+import com.fernandoyz.lottie.presentation.settings.ContraceptionStep
+import com.fernandoyz.lottie.presentation.settings.ContraceptionUiState
 import com.fernandoyz.lottie.presentation.settings.PillType
 import com.fernandoyz.lottie.presentation.settings.SettingsScreen
 import com.fernandoyz.lottie.presentation.settings.SettingsUiState
 import com.fernandoyz.lottie.ui.theme.LottieTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
-/** contraception S1: the method picker in Settings. Synthetic data only. */
+/** contraception S1, home-actions S3: the Settings row and the 3-step contraception screen. Synthetic data only. */
 @RunWith(AndroidJUnit4::class)
 class ContraceptionSettingsTest {
 
@@ -44,9 +46,8 @@ class ContraceptionSettingsTest {
     private fun text(@StringRes id: Int, vararg args: Any) = context.getString(id, *args)
 
     private val start = LocalDate.of(2026, 11, 3)
-    private val saved = mutableListOf<ContraceptionForm>()
 
-    private fun setSettings(contraception: ContraceptionSettings = ContraceptionSettings(), pillOn: Boolean = false) {
+    private fun setSettings(contraception: ContraceptionSettings = ContraceptionSettings(), pillOn: Boolean = false, onOpen: () -> Unit = {}) {
         composeRule.setContent {
             LottieTheme {
                 SettingsScreen(
@@ -56,70 +57,125 @@ class ContraceptionSettingsTest {
                     ),
                     onCycleLengthChanged = {},
                     onSave = {},
-                    onContraceptionSaved = { saved += it },
+                    onOpenContraception = onOpen,
                 )
             }
         }
     }
 
-    // The screen behind the dialog also shows "Guardar" and the summary, so look only inside the dialog.
-    private fun inDialog(value: String) = composeRule.onNode(hasText(value) and hasAnyAncestor(isDialog()))
-    private fun inDialog(@StringRes id: Int) = inDialog(text(id))
+    private val chosenMethods = mutableListOf<ContraceptiveMethod>()
+    private val chosenPills = mutableListOf<PillType>()
+    private val toggles = mutableListOf<Boolean>()
+    private var saves = 0
 
-    private fun openPicker() = composeRule.onNodeWithText(text(R.string.contraception_title)).performScrollTo().performClick()
+    private fun setScreen(step: ContraceptionStep, form: ContraceptionForm, reminderOn: Boolean = false) {
+        composeRule.setContent {
+            LottieTheme {
+                ContraceptionScreen(
+                    uiState = ContraceptionUiState(isLoading = false, step = step, form = form, reminderOn = reminderOn),
+                    onBack = {},
+                    onMethodChosen = { chosenMethods += it },
+                    onPillTypeChosen = { chosenPills += it },
+                    onReminderToggled = { toggles += it },
+                    onSave = { saves++ },
+                )
+            }
+        }
+    }
 
     @Test
-    fun theReminderIsCalledAnticonceptivoAndTheRowShowsTheChoice() {
+    fun theRowIsCalledAnticonceptivoAndShowsTheChoice() {
         setSettings(ContraceptionSettings(ContraceptiveMethod.CombinedPill, start, pillActiveDays = 24, pillBreakDays = 4))
 
         composeRule.onNodeWithText(text(R.string.reminders_pill)).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.contraception_summary, text(R.string.contraception_combined_pill), "24+4"))
             .performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.contraception_modify)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun withTheReminderOnTheRowAddsItsTime() {
+        setSettings(ContraceptionSettings(ContraceptiveMethod.CombinedPill, start), pillOn = true)
+
+        val nineAm = LocalTime.of(9, 0).format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"))
+        val summary = text(R.string.contraception_summary, text(R.string.contraception_combined_pill), "21+7")
+        composeRule.onNodeWithText(text(R.string.contraception_summary, summary, nineAm)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutAMethodTheRowSaysAddAndOpensTheScreen() {
+        var opened = false
+        setSettings(onOpen = { opened = true })
+
+        composeRule.onNodeWithText(text(R.string.contraception_add)).performScrollTo().performClick()
+        assertTrue(opened)
+    }
+
+    @Test
+    fun theFirstStepShowsTheMethodsAsCards() {
+        setScreen(ContraceptionStep.Method, ContraceptionForm(ContraceptiveMethod.CombinedPill))
+
+        composeRule.onNodeWithText(text(R.string.contraception_step, 1, 3)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.contraception_combined_pill)).assertIsSelected()
+        composeRule.onNodeWithText(text(R.string.contraception_patch)).performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.contraception_next)).assertIsEnabled()
+        assertEquals(listOf(ContraceptiveMethod.Patch), chosenMethods)
+    }
+
+    @Test
+    fun noneIsSavedFromTheFirstStep() {
+        setScreen(ContraceptionStep.Method, ContraceptionForm(ContraceptiveMethod.None))
+
+        composeRule.onNodeWithText(text(R.string.contraception_step, 1, 1)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.contraception_none)).performScrollTo().assertIsSelected()
+        composeRule.onNodeWithText(text(R.string.settings_save)).performClick()
+        assertEquals(1, saves)
     }
 
     @Test
     fun theCombinedPillAsksForThePackStartAndItsType() {
-        setSettings(ContraceptionSettings(ContraceptiveMethod.CombinedPill, start))
-        openPicker()
+        setScreen(ContraceptionStep.Data, ContraceptionForm(ContraceptiveMethod.CombinedPill, start))
 
-        inDialog(R.string.contraception_combined_pill).assertIsSelected()
-        inDialog(R.string.contraception_pack_start).performScrollTo().assertIsDisplayed()
-        inDialog(R.string.contraception_pill_28).performScrollTo().performClick()
-        inDialog(R.string.settings_save).performClick()
-
-        assertEquals(listOf(ContraceptionForm(ContraceptiveMethod.CombinedPill, start, PillType.Continuous28)), saved)
+        composeRule.onNodeWithText(text(R.string.contraception_step, 2, 3)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.contraception_pack_start)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.contraception_pill_28)).performScrollTo().performClick()
+        assertEquals(listOf(PillType.Continuous28), chosenPills)
     }
 
     @Test
-    fun implantYearsOutOfRangeShowAnErrorAndCannotBeSaved() {
-        setSettings(ContraceptionSettings(ContraceptiveMethod.Implant, start, durationYears = 3))
-        openPicker()
+    fun implantYearsOutOfRangeShowAnErrorAndCannotGoOn() {
+        setScreen(ContraceptionStep.Data, ContraceptionForm(ContraceptiveMethod.Implant, start, yearsInput = "30"))
 
-        inDialog(R.string.contraception_placement).performScrollTo().assertIsDisplayed()
-        inDialog("3").performTextReplacement("30")
-        inDialog(R.string.contraception_years_error).performScrollTo().assertIsDisplayed()
-        inDialog(R.string.settings_save).assertIsNotEnabled()
+        composeRule.onNodeWithText(text(R.string.contraception_placement)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.contraception_years_error)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.contraception_next)).assertIsNotEnabled()
     }
 
     @Test
-    fun aMethodWithoutAStartDayCannotBeSavedUntilOneIsChosen() {
-        setSettings()
-        openPicker()
+    fun aMethodWithoutAStartDayCannotGoOnUntilOneIsChosen() {
+        setScreen(ContraceptionStep.Data, ContraceptionForm(ContraceptiveMethod.Patch))
 
-        inDialog(R.string.contraception_none).assertIsSelected()
-        inDialog(R.string.settings_save).assertIsEnabled()
-        inDialog(R.string.contraception_patch).performScrollTo().performClick()
-        inDialog(R.string.contraception_choose_date).performScrollTo().assertIsDisplayed()
-        inDialog(R.string.settings_save).assertIsNotEnabled()
+        composeRule.onNodeWithText(text(R.string.contraception_choose_date)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.contraception_next)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theLastStepTurnsTheReminderOnAndSaves() {
+        setScreen(ContraceptionStep.Reminder, ContraceptionForm(ContraceptiveMethod.ProgestinPill))
+
+        composeRule.onNodeWithText(text(R.string.contraception_step, 2, 2)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.reminders_enabled)).performClick()
+        composeRule.onNodeWithText(text(R.string.settings_save)).performClick()
+        assertEquals(listOf(true), toggles)
+        assertEquals(1, saves)
     }
 
     @Test
     fun theInfoSaysItIsNotAContraceptiveNorMedicalAdvice() {
-        setSettings()
-        openPicker()
+        setScreen(ContraceptionStep.Method, ContraceptionForm())
 
         composeRule.onNodeWithContentDescription(text(R.string.settings_info_action, text(R.string.contraception_title))).performClick()
-        inDialog(R.string.contraception_info).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.contraception_info)).assertIsDisplayed()
     }
 
     /** contraception: the reminder is on but no method is chosen, so it would never ring; say how to fix it. */

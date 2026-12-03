@@ -361,7 +361,8 @@ class Stage3ScreensTest {
         }
 
         composeRule.onNodeWithText(text(R.string.reminders_title)).assertExists()
-        composeRule.onAllNodesWithText(nineAm, substring = true).assertCountEquals(Reminder.entries.size)
+        // home-actions S3: the "Anticonceptivo" reminder lives in the contraception row, which shows no time while it is off.
+        composeRule.onAllNodesWithText(nineAm, substring = true).assertCountEquals(Reminder.entries.size - 1)
         composeRule.onNodeWithText(text(R.string.reminders_permission_denied)).assertExists()
         composeRule.onNodeWithText(text(R.string.reminders_pill)).assertExists()
         // Tapping the row opens its detail (REMINDERS §6.1); its switch sends the toggle.
@@ -384,11 +385,11 @@ class Stage3ScreensTest {
             }
         }
 
-        composeRule.onNodeWithText(text(R.string.reminders_pill)).performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.reminders_daily_log)).performScrollTo().performClick()
         composeRule.onNodeWithText(text(R.string.reminders_text)).performTextInput("a".repeat(120))
         composeRule.onNodeWithText("100/100").assertExists()
         composeRule.onNodeWithText(text(R.string.action_close)).performClick()
-        assertEquals(Reminder.Pill to "a".repeat(100), edited)
+        assertEquals(Reminder.DailyLog to "a".repeat(100), edited)
     }
 
     @Test

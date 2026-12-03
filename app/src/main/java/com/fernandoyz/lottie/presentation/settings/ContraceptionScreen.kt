@@ -1,0 +1,330 @@
+package com.fernandoyz.lottie.presentation.settings
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.domain.ContraceptiveMethod
+import com.fernandoyz.lottie.presentation.common.InfoButton
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+/** Stateful container: connects [ContraceptionViewModel] with the stateless [ContraceptionScreen]. */
+@Composable
+fun ContraceptionRoute(viewModel: ContraceptionViewModel, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(uiState.saved) { if (uiState.saved) onClose() }
+    val context = LocalContext.current
+
+    // The reminder needs the notification permission before it can be turned on (REMINDERS §2).
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) viewModel.onReminderToggled(true) else viewModel.onNotificationPermissionDenied()
+    }
+    val back = { if (!viewModel.onBack()) onClose() }
+    // The system back goes to the previous step first; on the first step it leaves the screen.
+    BackHandler(enabled = uiState.stepNumber > 1) { viewModel.onBack() }
+
+    ContraceptionScreen(
+        uiState = uiState,
+        onBack = back,
+        onMethodChosen = viewModel::onMethodChosen,
+        onStartDateChosen = viewModel::onStartDateChosen,
+        onPillTypeChosen = viewModel::onPillTypeChosen,
+        onYearsChanged = viewModel::onYearsChanged,
+        onIntervalChanged = viewModel::onIntervalChanged,
+        onNext = viewModel::onNext,
+        onReminderToggled = { enabled ->
+            val needsPermission = enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            if (needsPermission) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) else viewModel.onReminderToggled(enabled)
+        },
+        onReminderTimeChanged = viewModel::onReminderTimeChanged,
+        onSave = viewModel::onSave,
+        modifier = modifier,
+    )
+}
+
+/** home-actions S3: the method, its data and its reminder in up to 3 steps, with "Paso 1 de 3" on top. */
+@Composable
+fun ContraceptionScreen(
+    uiState: ContraceptionUiState,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    onMethodChosen: (ContraceptiveMethod) -> Unit = {},
+    onStartDateChosen: (LocalDate) -> Unit = {},
+    onPillTypeChosen: (PillType) -> Unit = {},
+    onYearsChanged: (String) -> Unit = {},
+    onIntervalChanged: (String) -> Unit = {},
+    onNext: () -> Unit = {},
+    onReminderToggled: (Boolean) -> Unit = {},
+    onReminderTimeChanged: (LocalTime) -> Unit = {},
+    onSave: () -> Unit = {},
+) {
+    var showInfo by rememberSaveable { mutableStateOf(false) }
+    val title = stringResource(R.string.contraception_title)
+    Column(modifier = modifier.fillMaxSize().imePadding()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.daily_log_back))
+            }
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            InfoButton(title) { showInfo = true }
+        }
+        when {
+            uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            uiState.loadFailed -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.settings_load_error))
+            }
+            else -> StepContent(
+                uiState, onBack, onMethodChosen, onStartDateChosen, onPillTypeChosen, onYearsChanged, onIntervalChanged,
+                onNext, onReminderToggled, onReminderTimeChanged, onSave,
+            )
+        }
+    }
+
+    if (showInfo) {
+        AlertDialog(
+            onDismissRequest = { showInfo = false },
+            title = { Text(title) },
+            text = { Text(stringResource(R.string.contraception_info)) },
+            confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.action_close)) } },
+        )
+    }
+}
+
+@Composable
+private fun StepContent(
+    uiState: ContraceptionUiState,
+    onBack: () -> Unit,
+    onMethodChosen: (ContraceptiveMethod) -> Unit,
+    onStartDateChosen: (LocalDate) -> Unit,
+    onPillTypeChosen: (PillType) -> Unit,
+    onYearsChanged: (String) -> Unit,
+    onIntervalChanged: (String) -> Unit,
+    onNext: () -> Unit,
+    onReminderToggled: (Boolean) -> Unit,
+    onReminderTimeChanged: (LocalTime) -> Unit,
+    onSave: () -> Unit,
+) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        Text(
+            stringResource(R.string.contraception_step, uiState.stepNumber, uiState.steps.size),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            stringResource(uiState.step.titleRes()),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp).semantics { heading() },
+        )
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when (uiState.step) {
+                ContraceptionStep.Method -> MethodStep(uiState.form.method, onMethodChosen)
+                ContraceptionStep.Data -> DataStep(uiState.form, onStartDateChosen, onPillTypeChosen, onYearsChanged, onIntervalChanged)
+                ContraceptionStep.Reminder -> ReminderStep(uiState, onReminderToggled, onReminderTimeChanged)
+            }
+            if (uiState.saveFailed) ErrorLine(stringResource(R.string.settings_save_error))
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (uiState.stepNumber > 1) {
+                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.contraception_previous)) }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            Button(
+                onClick = if (uiState.isLastStep) onSave else onNext,
+                enabled = uiState.canGoNext,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(stringResource(if (uiState.isLastStep) R.string.settings_save else R.string.contraception_next))
+            }
+        }
+    }
+}
+
+/** One card per method, "Ninguno" last. */
+@Composable
+private fun MethodStep(selected: ContraceptiveMethod, onMethodChosen: (ContraceptiveMethod) -> Unit) {
+    val methods = ContraceptiveMethod.entries.filter { it != ContraceptiveMethod.None } + ContraceptiveMethod.None
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        methods.forEach { method ->
+            val isSelected = method == selected
+            OutlinedCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onMethodChosen(method) }),
+                colors = CardDefaults.outlinedCardColors(
+                    containerColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                ),
+                border = BorderStroke(
+                    if (isSelected) 2.dp else 1.dp,
+                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                ),
+            ) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = isSelected, onClick = null)
+                    Text(stringResource(method.labelRes()), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Only the data the chosen method needs. */
+@Composable
+private fun DataStep(
+    form: ContraceptionForm,
+    onStartDateChosen: (LocalDate) -> Unit,
+    onPillTypeChosen: (PillType) -> Unit,
+    onYearsChanged: (String) -> Unit,
+    onIntervalChanged: (String) -> Unit,
+) {
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    if (form.needsStartDate) {
+        DateRow(form.method.dateLabelRes(), form.startDate) { showDatePicker = true }
+    }
+    if (form.method == ContraceptiveMethod.CombinedPill) {
+        Text(
+            stringResource(R.string.contraception_pack_type),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        RadioGroup(PillType.entries, selected = form.pillType, label = { it.labelRes() }, onSelect = onPillTypeChosen)
+    }
+    if (form.needsYears) {
+        NumberField(
+            value = form.yearsInput,
+            label = R.string.contraception_years,
+            suffix = R.string.contraception_years_suffix,
+            error = R.string.contraception_years_error.takeIf { form.yearsError },
+            onValueChange = onYearsChanged,
+        )
+    }
+    if (form.needsInterval) {
+        NumberField(
+            value = form.intervalInput,
+            label = R.string.contraception_interval,
+            suffix = R.string.setup_cycle_suffix,
+            error = R.string.contraception_interval_error.takeIf { form.intervalError },
+            onValueChange = onIntervalChanged,
+        )
+    }
+    if (showDatePicker) {
+        StartDateDialog(
+            initial = form.startDate ?: LocalDate.now(),
+            onConfirm = {
+                showDatePicker = false
+                onStartDateChosen(it)
+            },
+            onDismiss = { showDatePicker = false },
+        )
+    }
+}
+
+/** The "Anticonceptivo" reminder: on/off and its time. */
+@Composable
+private fun ReminderStep(uiState: ContraceptionUiState, onReminderToggled: (Boolean) -> Unit, onReminderTimeChanged: (LocalTime) -> Unit) {
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val timeFormat = DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = uiState.reminderOn, role = Role.Switch, onValueChange = onReminderToggled)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.reminders_enabled), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Switch(checked = uiState.reminderOn, onCheckedChange = null)
+    }
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.reminders_time), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        TextButton(onClick = { showTimePicker = true }) { Text(uiState.reminderTime.format(timeFormat)) }
+    }
+    if (uiState.notificationPermissionDenied) ErrorLine(stringResource(R.string.reminders_permission_denied))
+    if (showTimePicker) {
+        ReminderTimeDialog(
+            initial = uiState.reminderTime,
+            is24Hour = is24Hour,
+            onConfirm = {
+                showTimePicker = false
+                onReminderTimeChanged(it)
+            },
+            onDismiss = { showTimePicker = false },
+        )
+    }
+}
+
+@Composable
+private fun ErrorLine(text: String) {
+    Text(text = text, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+private fun ContraceptionStep.titleRes(): Int = when (this) {
+    ContraceptionStep.Method -> R.string.contraception_step_method
+    ContraceptionStep.Data -> R.string.contraception_step_data
+    ContraceptionStep.Reminder -> R.string.contraception_step_reminder
+}

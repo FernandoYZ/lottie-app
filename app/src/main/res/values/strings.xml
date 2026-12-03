@@ -553,6 +553,18 @@
         <item quantity="one">%1$s · cada %2$d día</item>
         <item quantity="other">%1$s · cada %2$d días</item>
     </plurals>
+    <!-- Contraception screen and notification button (home-actions S3) -->
+    <string name="contraception_add">Añadir</string>
+    <string name="contraception_modify">Modificar</string>
+    <string name="contraception_step">Paso %1$d de %2$d</string>
+    <string name="contraception_step_method">Método</string>
+    <string name="contraception_step_data">Datos</string>
+    <string name="contraception_step_reminder">Recordatorio</string>
+    <string name="contraception_next">Siguiente</string>
+    <string name="contraception_previous">Atrás</string>
+    <string name="reminder_action_taken">Ya la tomé</string>
+    <string name="reminder_action_put_on">Ya me la puse</string>
+    <string name="reminder_action_done">Listo</string>
     <!-- Privacy (SECURITY §1) -->
     <string name="privacy_title">Privacidad</string>
     <string name="privacy_app_lock">Bloquear Lottie</string>

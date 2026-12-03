@@ -33,7 +33,7 @@ class SettingsContraceptionTest {
     private val contraception = ContraceptionRepository(InMemoryDataStore())
     private val scheduled = mutableListOf<ReminderSettings>()
 
-    private fun viewModel() = SettingsViewModel(
+    private fun settingsViewModel() = SettingsViewModel(
         setup,
         HistoryRepository(FakeMenstruationRecordDao(), setup),
         reminders,
@@ -43,8 +43,24 @@ class SettingsContraceptionTest {
         contraceptionRepository = contraception,
     )
 
+    /** home-actions S3: the method is now saved from its own screen. */
+    private fun viewModel() = ContraceptionViewModel(contraception, reminders, scheduled::add)
+
+    /** Fills the steps with [form] from the first one and presses "Guardar", as the screen does. */
+    private fun ContraceptionViewModel.onContraceptionSaved(form: ContraceptionForm) {
+        while (onBack()) Unit
+        onMethodChosen(form.method)
+        form.startDate?.let(::onStartDateChosen)
+        onPillTypeChosen(form.pillType)
+        onYearsChanged(form.yearsInput)
+        onIntervalChanged(form.intervalInput)
+        repeat(ContraceptionStep.entries.size) { onNext() }
+        onSave()
+    }
+
     @Test
     fun `a combined pill is saved with the pack start and its type, and reminders are rescheduled`() = runTest {
+        val settingsVm = settingsViewModel()
         val vm = viewModel()
 
         vm.onContraceptionSaved(ContraceptionForm(ContraceptiveMethod.CombinedPill, start, PillType.Days24Plus4))
@@ -54,7 +70,7 @@ class SettingsContraceptionTest {
             contraception.settings.first(),
         )
         assertEquals(1, scheduled.size)
-        assertEquals(ContraceptiveMethod.CombinedPill, vm.uiState.value.contraception.method)
+        assertEquals(ContraceptiveMethod.CombinedPill, settingsVm.uiState.value.contraception.method)
     }
 
     @Test

@@ -32,7 +32,7 @@ class ReminderLateHintTest {
     val composeRule = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val withReminder = SettingsUiState(isLoading = false, reminders = ReminderSettings(enabled = setOf(Reminder.Pill)))
+    private val withReminder = SettingsUiState(isLoading = false, reminders = ReminderSettings(enabled = setOf(Reminder.DailyLog)))
 
     @Test
     fun withoutThePermissionTheHintLeadsToIt() {
@@ -55,9 +55,9 @@ class ReminderLateHintTest {
             LottieTheme { SettingsScreen(uiState = withReminder, onCycleLengthChanged = {}, onSave = {}) }
         }
 
-        composeRule.onNode(hasContentDescription(context.getString(R.string.reminders_pill)) and isToggleable())
-            .assertIsOn()
         composeRule.onNode(hasContentDescription(context.getString(R.string.reminders_daily_log)) and isToggleable())
+            .assertIsOn()
+        composeRule.onNode(hasContentDescription(context.getString(R.string.reminders_period_soon)) and isToggleable())
             .assertIsOff()
     }
 
