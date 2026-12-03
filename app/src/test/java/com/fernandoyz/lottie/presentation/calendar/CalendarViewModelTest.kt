@@ -57,7 +57,7 @@ class CalendarViewModelTest {
 
         vm.onDayLongPressed(day)
 
-        assertEquals(setOf(day), vm.uiState.value.loggedDays)
+        assertEquals(setOf(day), vm.uiState.value.logs.keys)
         assertEquals(setOf(Mood.Calm), vm.uiState.value.selectedDayLog?.moods)
     }
     private suspend fun stored(): List<MenstruationRecord> = historyRepository.records.first()
