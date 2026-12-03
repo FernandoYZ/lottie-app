@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -15,9 +16,11 @@ import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Face
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,7 +60,7 @@ data class HomeQuickActions(
 )
 
 const val HOME_MENSTRUATION_BUTTON_TAG = "home_menstruation_button"
-const val HOME_FEEL_BUTTON_TAG = "home_feel_button"
+const val HOME_LOG_DAY_BUTTON_TAG = "home_log_day_button"
 const val HOME_QUICK_BUTTON_TAG = "home_quick_button"
 
 /**
@@ -90,13 +93,15 @@ internal fun DayActions(
                 onClick = if (button == MenstruationButton.Edit) onEditMenstruations else onMainAction,
                 tag = HOME_MENSTRUATION_BUTTON_TAG,
                 modifier = Modifier.weight(1f),
+                primary = true,
             )
+            // The full log of the day; the mood scale below already answers how the day feels.
             ActionButton(
-                icon = Icons.Outlined.Face,
-                title = R.string.home_button_feel,
+                icon = Icons.Outlined.Edit,
+                title = R.string.home_button_log_day,
                 detail = null,
                 onClick = onOpenDailyLog,
-                tag = HOME_FEEL_BUTTON_TAG,
+                tag = HOME_LOG_DAY_BUTTON_TAG,
                 modifier = Modifier.weight(1f),
             )
             when (uiState.quickLog) {
@@ -185,28 +190,29 @@ private fun ActionButton(
     tag: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    /** The main action of Home (HOME §5): filled, so it stands out from the other two. */
+    primary: Boolean = false,
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        shape = MaterialTheme.shapes.large,
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
-        modifier = modifier
-            .heightIn(min = 96.dp)
-            .testTag(tag),
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+    val content: @Composable RowScope.() -> Unit = {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
             Text(stringResource(title), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
             detail?.let {
                 Text(
                     stringResource(it),
                     style = MaterialTheme.typography.labelSmall,
                     textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = LocalContentColor.current.copy(alpha = 0.8f),
                 )
             }
         }
+    }
+    val padding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+    val buttonModifier = modifier.heightIn(min = 72.dp).testTag(tag)
+    if (primary) {
+        Button(onClick, buttonModifier, enabled, shape = MaterialTheme.shapes.large, contentPadding = padding, content = content)
+    } else {
+        OutlinedButton(onClick, buttonModifier, enabled, shape = MaterialTheme.shapes.large, contentPadding = padding, content = content)
     }
 }
 

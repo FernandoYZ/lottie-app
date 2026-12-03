@@ -100,7 +100,7 @@ class HomeDayFocusTest {
         setHome()
 
         composeRule.onNode(day(8)).performClick()
-        composeRule.onNodeWithText(text(R.string.home_button_feel)).performClick()
+        composeRule.onNodeWithText(text(R.string.home_button_log_day)).performClick()
 
         assertEquals(LocalDate.of(2026, 6, 8), opened)
     }
@@ -111,7 +111,7 @@ class HomeDayFocusTest {
 
         composeRule.onNode(day(12)).performClick()
 
-        composeRule.onNodeWithText(text(R.string.home_button_feel)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.home_button_log_day)).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.home_button_menstruation)).assertDoesNotExist()
     }
 
