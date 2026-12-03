@@ -43,6 +43,7 @@ import com.fernandoyz.lottie.domain.MenstruationButton
 import com.fernandoyz.lottie.domain.model.SexActivity
 import com.fernandoyz.lottie.domain.model.Symptom
 import com.fernandoyz.lottie.presentation.common.LevelScale
+import com.fernandoyz.lottie.presentation.common.MoodFaces
 import com.fernandoyz.lottie.presentation.dailylog.labelRes
 import com.fernandoyz.lottie.presentation.history.HistoryUiState
 import com.fernandoyz.lottie.presentation.history.QuickLog
@@ -144,6 +145,7 @@ internal fun DayActions(
             labels = stringArrayResource(R.array.mood_levels),
             selected = log?.moodLevel,
             onSelect = onMood,
+            icons = MoodFaces,
         )
         if (isToday && uiState.canDelay) DelayButton(enabled = !uiState.isWriting, onDelayToTomorrow, onEditMenstruations)
         uiState.rejection?.let { Text(stringResource(it.messageRes()), color = MaterialTheme.colorScheme.error) }

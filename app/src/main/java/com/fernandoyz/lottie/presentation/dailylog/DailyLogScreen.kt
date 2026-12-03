@@ -77,6 +77,7 @@ import com.fernandoyz.lottie.domain.model.SexActivity
 import com.fernandoyz.lottie.domain.model.SexDrive
 import com.fernandoyz.lottie.domain.model.Symptom
 import com.fernandoyz.lottie.presentation.common.LevelScale
+import com.fernandoyz.lottie.presentation.common.MoodFaces
 import com.fernandoyz.lottie.presentation.common.formatLongDate
 
 /** Stateful container: connects [DailyLogViewModel] with the stateless [DailyLogScreen]. */
@@ -422,7 +423,7 @@ private fun LevelsCard(moodLevel: Int?, energyLevel: Int?, onMood: (Int) -> Unit
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )
-            LevelScale(R.string.daily_log_mood_level, stringArrayResource(R.array.mood_levels), moodLevel, onMood)
+            LevelScale(R.string.daily_log_mood_level, stringArrayResource(R.array.mood_levels), moodLevel, onMood, icons = MoodFaces)
             LevelScale(R.string.daily_log_energy_level, stringArrayResource(R.array.energy_levels), energyLevel, onEnergy)
         }
     }
