@@ -1,5 +1,7 @@
 package com.fernandoyz.lottie.core.navigation
 
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 import androidx.navigation.NavBackStackEntry
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.scaleOut
@@ -11,11 +13,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -28,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -101,13 +97,21 @@ object LottieDestinations {
     fun cycleSummary(start: LocalDate) = "cycle_summary/${start.toEpochDay()}"
 }
 
-/** Top-level tabs of the bottom bar (bottom-bar S1). Welcome and setup stay outside it. */
-private enum class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector) {
-    Home(LottieDestinations.HOME, R.string.home_title, Icons.Filled.Home),
-    Calendar(LottieDestinations.CALENDAR, R.string.calendar_title, Icons.Filled.DateRange),
+/**
+ * Top-level tabs of the bottom bar (bottom-bar S1). Welcome and setup stay outside it.
+ * Solar icons (design S1): Linear when the tab is not selected, Bold when it is.
+ */
+private enum class Tab(
+    val route: String,
+    @StringRes val label: Int,
+    @DrawableRes val icon: Int,
+    @DrawableRes val selectedIcon: Int,
+) {
+    Home(LottieDestinations.HOME, R.string.home_title, R.drawable.ic_solar_home_smile_linear, R.drawable.ic_solar_home_smile_bold),
+    Calendar(LottieDestinations.CALENDAR, R.string.calendar_title, R.drawable.ic_solar_calendar_linear, R.drawable.ic_solar_calendar_bold),
 
-    History(LottieDestinations.HISTORY, R.string.history_section, Icons.AutoMirrored.Filled.List),
-    Settings(LottieDestinations.SETTINGS, R.string.settings_title, Icons.Filled.Settings),
+    History(LottieDestinations.HISTORY, R.string.history_section, R.drawable.ic_solar_history_linear, R.drawable.ic_solar_history_bold),
+    Settings(LottieDestinations.SETTINGS, R.string.settings_title, R.drawable.ic_solar_settings_linear, R.drawable.ic_solar_settings_bold),
 }
 
 private fun NavBackStackEntry.isTab() = Tab.entries.any { it.route == destination.route?.substringBefore('?') }
@@ -318,8 +322,9 @@ fun LottieNavHost(
 private fun BottomBar(navController: NavController, currentRoute: String?) {
     NavigationBar(windowInsets = WindowInsets(0)) {
         Tab.entries.forEach { tab ->
+            val selected = tab.route == currentRoute
             NavigationBarItem(
-                selected = tab.route == currentRoute,
+                selected = selected,
                 onClick = {
                     navController.navigate(tab.route) {
                         // Home is always the root after the onboarding: keep one copy of each tab.
@@ -328,7 +333,7 @@ private fun BottomBar(navController: NavController, currentRoute: String?) {
                         restoreState = true
                     }
                 },
-                icon = { Icon(tab.icon, contentDescription = null) },
+                icon = { Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null) },
                 label = { NavBarLabel(stringResource(tab.label)) },
             )
         }

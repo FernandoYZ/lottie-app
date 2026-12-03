@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import androidx.compose.ui.res.painterResource
 import com.fernandoyz.lottie.reminders.ExactAlarms
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import android.content.Intent
@@ -27,8 +28,6 @@ import com.fernandoyz.lottie.data.backup.BackupPasswordError
 import com.fernandoyz.lottie.domain.ContraceptiveMethod
 import com.fernandoyz.lottie.domain.LengthValidation
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -322,7 +321,7 @@ fun SettingsScreen(
         } else {
             TextButton(onClick = { advanced = true }) {
                 Text(stringResource(R.string.settings_advanced))
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null)
+                Icon(painterResource(R.drawable.ic_solar_alt_arrow_down_linear), contentDescription = null)
             }
         }
         info?.let { label ->

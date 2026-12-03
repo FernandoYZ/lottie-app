@@ -1,6 +1,7 @@
 package com.fernandoyz.lottie.presentation.history
 
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Button
@@ -21,10 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -113,7 +110,7 @@ fun CycleSummaryScreen(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.daily_log_back))
+            Icon(painterResource(R.drawable.ic_solar_arrow_left_linear), contentDescription = stringResource(R.string.daily_log_back))
         }
         if (uiState.isLoading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -182,7 +179,7 @@ private fun Header(cycle: CycleSummary, today: LocalDate, onPrevious: (() -> Uni
     val start = formatCompactDate(cycle.start, today)
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { onPrevious?.invoke() }, enabled = onPrevious != null) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.summary_previous_cycle))
+            Icon(painterResource(R.drawable.ic_solar_alt_arrow_left_linear), contentDescription = stringResource(R.string.summary_previous_cycle))
         }
         Text(
             text = when {
@@ -197,7 +194,7 @@ private fun Header(cycle: CycleSummary, today: LocalDate, onPrevious: (() -> Uni
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         IconButton(onClick = { onNext?.invoke() }, enabled = onNext != null) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.summary_next_cycle))
+            Icon(painterResource(R.drawable.ic_solar_alt_arrow_right_linear), contentDescription = stringResource(R.string.summary_next_cycle))
         }
     }
 }

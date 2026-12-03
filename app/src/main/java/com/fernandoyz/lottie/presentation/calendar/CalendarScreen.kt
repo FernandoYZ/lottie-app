@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -36,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -54,8 +53,6 @@ import com.fernandoyz.lottie.domain.DayAction
 import com.fernandoyz.lottie.domain.TodayDirection
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -217,7 +214,7 @@ fun CalendarScreen(
                 }
             }
             IconButton(onClick = { showLegend = true }) {
-                Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.calendar_legend_action))
+                Icon(painterResource(R.drawable.ic_solar_info_circle_linear), contentDescription = stringResource(R.string.calendar_legend_action))
             }
         }
 
@@ -305,7 +302,7 @@ fun CalendarScreen(
         // Material 3 hides the text from screen readers here, so the button gets its name explicitly.
         ExtendedFloatingActionButton(
             onClick = { scope.launch { activeState.animateScrollToItem(todayIndex) } },
-            icon = { Icon(if (direction == TodayDirection.Up) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null) },
+            icon = { Icon(painterResource(if (direction == TodayDirection.Up) R.drawable.ic_solar_alt_arrow_up_linear else R.drawable.ic_solar_alt_arrow_down_linear), contentDescription = null) },
             text = { Text(todayLabel) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp).padding(bottom = 48.dp)
                 .semantics { contentDescription = todayLabel },

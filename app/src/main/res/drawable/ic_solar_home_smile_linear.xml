@@ -1,0 +1,17 @@
+<!-- Solar "home-smile-linear" by 480 Design (via https://icon-sets.iconify.design/solar/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Converted to a vector drawable. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M7.884 3.8669L5.884 5.1081C3.987 6.2855 3.0384 6.8742 2.5192 7.8227 2 8.7713 2 9.9155 2 12.2039V13.725C2 17.6258 2 19.5763 3.1716 20.7881 4.3431 22 6.2288 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.7881 22 19.5763 22 17.6258 22 13.725V12.2039C22 9.9155 22 8.7713 21.4808 7.8227 20.9616 6.8742 20.0131 6.2855 18.116 5.1081L16.116 3.8669C14.1106 2.6223 13.1079 2 12 2 10.8921 2 9.8894 2.6223 7.884 3.8669Z"/>
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M9 16C9.8504 16.6303 10.8846 17 12 17 13.1154 17 14.1496 16.6303 15 16"/>
+</vector>

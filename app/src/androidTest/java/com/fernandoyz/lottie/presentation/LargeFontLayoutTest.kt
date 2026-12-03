@@ -3,8 +3,6 @@ package com.fernandoyz.lottie.presentation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -15,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -81,7 +80,7 @@ class LargeFontLayoutTest {
                     NavigationBarItem(
                         selected = index == 0,
                         onClick = {},
-                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                        icon = { Icon(painterResource(R.drawable.ic_solar_home_smile_linear), contentDescription = null) },
                         label = { NavBarLabel(label) },
                     )
                 }

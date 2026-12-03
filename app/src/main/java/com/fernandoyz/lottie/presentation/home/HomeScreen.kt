@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.home
 
+import androidx.compose.ui.res.painterResource
 import com.fernandoyz.lottie.presentation.calendar.shortLabelRes
 import androidx.compose.ui.res.stringArrayResource
 import com.fernandoyz.lottie.presentation.common.LevelScale
@@ -30,8 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -427,7 +426,7 @@ private fun NextDatesCard(estimate: PeriodEstimate, status: HomeStatus, today: L
             }
             // The approximate note (HOME §7.4) and the disclaimer live behind ⓘ (home-less-text).
             IconButton(onClick = { showInfo = true }) {
-                Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.home_estimate_info_action))
+                Icon(painterResource(R.drawable.ic_solar_info_circle_linear), contentDescription = stringResource(R.string.home_estimate_info_action))
             }
         }
     }

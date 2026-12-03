@@ -10,11 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -27,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -74,14 +70,14 @@ fun LogCategoriesEditor(
             draft.visible.forEachIndexed { index, category ->
                 CategoryRow(category, note = rowNote(category, hiddenByPrivacy, hasContraceptiveMethod)) {
                     IconButton(onClick = { onChange { it.moveUp(category) } }, enabled = index > 0) {
-                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.log_categories_move_up, label(category)))
+                        Icon(painterResource(R.drawable.ic_solar_alt_arrow_up_linear), contentDescription = stringResource(R.string.log_categories_move_up, label(category)))
                     }
                     IconButton(onClick = { onChange { it.moveDown(category) } }, enabled = index < draft.visible.lastIndex) {
-                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.log_categories_move_down, label(category)))
+                        Icon(painterResource(R.drawable.ic_solar_alt_arrow_down_linear), contentDescription = stringResource(R.string.log_categories_move_down, label(category)))
                     }
                     // The last visible card cannot be removed (DAILY_LOG §9.2).
                     IconButton(onClick = { onChange { it.hide(category) } }, enabled = draft.visible.size > 1) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.log_categories_hide, label(category)))
+                        Icon(painterResource(R.drawable.ic_solar_close_circle_linear), contentDescription = stringResource(R.string.log_categories_hide, label(category)))
                     }
                 }
             }
@@ -97,7 +93,7 @@ fun LogCategoriesEditor(
             draft.hidden.forEach { category ->
                 CategoryRow(category) {
                     IconButton(onClick = { onChange { it.show(category) } }) {
-                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.log_categories_show, label(category)))
+                        Icon(painterResource(R.drawable.ic_solar_add_circle_linear), contentDescription = stringResource(R.string.log_categories_show, label(category)))
                     }
                 }
             }

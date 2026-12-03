@@ -1,0 +1,19 @@
+<!-- Solar "history-linear" by 480 Design (via https://icon-sets.iconify.design/solar/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Converted to a vector drawable. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12 8V12L14.5 14.5"/>
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.3378 6.8706L5.6041 5.6042C9.1012 2.1072 14.7996 2.1358 18.3319 5.6682 21.8642 9.2005 21.8929 14.8989 18.3959 18.3959 14.8988 21.8929 9.2004 21.8643 5.6681 18.332 3.5759 16.2397 2.7128 13.3876 3.0835 10.6831M4.325 4.325L4.3378 6.8706 6.8833 6.8834"/>
+</vector>

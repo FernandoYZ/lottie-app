@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -38,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
@@ -182,7 +181,7 @@ private fun StatTile(value: Int?, label: String, sentence: String, infoLabel: St
                 Text(text = label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (value == null) {
-                IconButton(onClick = { showInfo = true }) { Icon(Icons.Outlined.Info, contentDescription = infoLabel) }
+                IconButton(onClick = { showInfo = true }) { Icon(painterResource(R.drawable.ic_solar_info_circle_linear), contentDescription = infoLabel) }
             }
         }
     }

@@ -1,0 +1,17 @@
+<!-- Solar "magnifer-linear" by 480 Design (via https://icon-sets.iconify.design/solar/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Converted to a vector drawable. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M2 11.5A9.5 9.5 0 1 0 21 11.5 9.5 9.5 0 1 0 2 11.5Z"/>
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M18.2168 18.2178L21.9994 22.0004"/>
+</vector>

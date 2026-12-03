@@ -1,0 +1,11 @@
+<!-- Solar "check-circle-bold" by 480 Design (via https://icon-sets.iconify.design/solar/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Converted to a vector drawable. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M22 12C22 17.5228 17.5228 22 12 22 6.4771 22 2 17.5228 2 12 2 6.4771 6.4771 2 12 2 17.5228 2 22 6.4771 22 12ZM16.0303 8.9697C16.3232 9.2626 16.3232 9.7374 16.0303 10.0303L11.0303 15.0303C10.7374 15.3232 10.2626 15.3232 9.9697 15.0303L7.9697 13.0303C7.6768 12.7374 7.6768 12.2626 7.9697 11.9697 8.2626 11.6768 8.7374 11.6768 9.0303 11.9697L10.5 13.4393 12.7348 11.2045 14.9697 8.9697C15.2626 8.6768 15.7374 8.6768 16.0303 8.9697Z"/>
+</vector>

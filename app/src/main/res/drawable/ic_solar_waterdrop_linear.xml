@@ -1,0 +1,17 @@
+<!-- Solar "waterdrop-linear" by 480 Design (via https://icon-sets.iconify.design/solar/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Converted to a vector drawable. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M20.589 13.0532C20.589 17.9944 16.7436 22 12.0001 22 7.2565 22 3.4111 17.9944 3.4111 13.0532 3.4111 9.9616 6.7736 5.8352 9.2907 3.1792 10.7809 1.6069 13.2192 1.6069 14.7094 3.1792 17.2266 5.8352 20.589 9.9616 20.589 13.0532Z"/>
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M7.6436 10.7596C8.6858 9.2725 9.9182 7.8497 11.0098 6.6885"/>
+</vector>

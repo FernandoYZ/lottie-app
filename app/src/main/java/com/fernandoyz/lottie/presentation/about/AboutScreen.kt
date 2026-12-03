@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -38,8 +37,12 @@ import com.fernandoyz.lottie.ui.theme.LottieTheme
 /** An open-source library shipped in the app; the names are product names and are not translated. */
 data class OpenSourceLibrary(val name: String, @StringRes val licence: Int)
 
-/** Direct dependencies from gradle/libs.versions.toml (plus the Kotlin libraries they bring); all Apache 2.0. */
+/**
+ * Direct dependencies from gradle/libs.versions.toml (plus the Kotlin libraries they bring), all Apache 2.0,
+ * and the Solar icons (design S1), whose CC BY 4.0 licence requires this attribution.
+ */
 val openSourceLibraries = listOf(
+    OpenSourceLibrary("Solar Icons, 480 Design", R.string.about_licence_solar_icons),
     OpenSourceLibrary("AndroidX Core, Activity, Fragment, Lifecycle, Navigation", R.string.about_licence_apache),
     OpenSourceLibrary("AndroidX Biometric", R.string.about_licence_apache),
     OpenSourceLibrary("Jetpack Compose", R.string.about_licence_apache),
@@ -87,7 +90,7 @@ fun AboutScreen(versionName: String, onClose: () -> Unit, modifier: Modifier = M
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_close))
+                    Icon(painterResource(R.drawable.ic_solar_close_circle_linear), contentDescription = stringResource(R.string.action_close))
                 }
             }
             Text(

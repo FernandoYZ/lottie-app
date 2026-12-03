@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.dailylog
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
@@ -22,12 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -137,12 +132,12 @@ fun DailyLogScreen(
     Column(modifier = modifier.fillMaxSize()) {
         Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.daily_log_back))
+                Icon(painterResource(R.drawable.ic_solar_arrow_left_linear), contentDescription = stringResource(R.string.daily_log_back))
             }
             Spacer(Modifier.weight(1f))
             if (!searchOpen && !uiState.isLoading && !uiState.loadFailed) {
                 IconButton(onClick = { searchOpen = true }) {
-                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.log_search_open))
+                    Icon(painterResource(R.drawable.ic_solar_magnifer_linear), contentDescription = stringResource(R.string.log_search_open))
                 }
             }
         }
@@ -175,7 +170,7 @@ private fun DayHeader(uiState: DailyLogUiState, onPreviousDay: () -> Unit, onNex
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onPreviousDay) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.daily_log_previous_day))
+            Icon(painterResource(R.drawable.ic_solar_alt_arrow_left_linear), contentDescription = stringResource(R.string.daily_log_previous_day))
         }
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -197,7 +192,7 @@ private fun DayHeader(uiState: DailyLogUiState, onPreviousDay: () -> Unit, onNex
             }
         }
         IconButton(onClick = onNextDay, enabled = uiState.canGoNext) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.daily_log_next_day))
+            Icon(painterResource(R.drawable.ic_solar_alt_arrow_right_linear), contentDescription = stringResource(R.string.daily_log_next_day))
         }
     }
 }
@@ -260,11 +255,11 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, onClose:
         value = query,
         onValueChange = onQueryChange,
         placeholder = { Text(stringResource(R.string.log_search_hint)) },
-        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_solar_magnifer_linear), contentDescription = null) },
         // X clears the text and closes the field.
         trailingIcon = {
             IconButton(onClick = onClose) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.log_search_clear))
+                Icon(painterResource(R.drawable.ic_solar_close_circle_linear), contentDescription = stringResource(R.string.log_search_clear))
             }
         },
         singleLine = true,
