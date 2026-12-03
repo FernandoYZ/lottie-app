@@ -1,6 +1,9 @@
 package com.fernandoyz.lottie.presentation.history
 
 import com.fernandoyz.lottie.domain.model.Symptom
+import com.fernandoyz.lottie.domain.model.SexActivity
+import com.fernandoyz.lottie.domain.ContraceptionSettings
+import com.fernandoyz.lottie.domain.ContraceptiveMethod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import com.fernandoyz.lottie.MainDispatcherRule
@@ -224,6 +227,76 @@ class HistoryViewModelTest {
         vm.onTodayMood(4)
         assertNull(dailyLogRepository.logs.first()[today]?.moodLevel)
         assertEquals(setOf(Symptom.Cramps), dailyLogRepository.logs.first()[today]?.symptoms)
+    }
+
+    // home-actions S2: the buttons act on the focused past day, so a forgotten start can be marked from Home.
+    @Test
+    fun `the start button on a focused past day starts the menstruation on that day and offers undo`() = runTest {
+        completeSetup() // 4 day menstruation, so the fill is 4 days
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
+        val yesterday = today.minusDays(1)
+        vm.onDayFocused(yesterday)
+
+        vm.onMainActionTapped()
+
+        val latest = vm.uiState.value.records.first()
+        assertEquals(yesterday, latest.startDate)
+        assertEquals(LocalDate.of(2026, 6, 17), latest.endDate)
+        assertTrue(vm.uiState.value.undo is HistoryChange.Added)
+    }
+
+    @Test
+    fun `a focused future day has no menstruation button`() = runTest {
+        completeSetup()
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
+        vm.onDayFocused(today.plusDays(2))
+
+        assertNull(vm.uiState.value.menstruationButton)
+        vm.onMainActionTapped()
+        assertEquals(1, repository.records.first().size)
+    }
+
+    // home-actions S1: the third button logs sex, the contraception or symptoms on the action day, keeping the rest.
+    @Test
+    fun `sex and symptoms are toggled on the focused day keeping the rest of its log`() = runTest {
+        val yesterday = today.minusDays(1)
+        dailyLogRepository.save(DailyLog(yesterday, moods = setOf(Mood.Happy)))
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
+        vm.onDayFocused(yesterday)
+
+        vm.onSexToggled(SexActivity.Protected)
+        vm.onSymptomToggled(Symptom.Cramps)
+        assertEquals(setOf(SexActivity.Protected), dailyLogRepository.logs.first()[yesterday]?.sex)
+        assertEquals(setOf(Symptom.Cramps), dailyLogRepository.logs.first()[yesterday]?.symptoms)
+        assertEquals(setOf(Mood.Happy), dailyLogRepository.logs.first()[yesterday]?.moods)
+
+        vm.onSexToggled(SexActivity.Protected)
+        assertEquals(emptySet<SexActivity>(), dailyLogRepository.logs.first()[yesterday]?.sex)
+        assertNull(dailyLogRepository.logs.first()[today])
+    }
+
+    @Test
+    fun `the contraception of today is marked and unmarked from home`() = runTest {
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
+
+        vm.onContraceptionToggled()
+        assertTrue(dailyLogRepository.logs.first()[today]!!.contraception)
+        vm.onContraceptionToggled()
+        assertFalse(dailyLogRepository.logs.first()[today]?.contraception ?: false)
+    }
+
+    @Test
+    fun `the third button is sex, or contraception or symptoms when sexual content is hidden`() = runTest {
+        val hidden = MutableStateFlow(false)
+        val method = MutableStateFlow(ContraceptionSettings())
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main, method, hidden)
+        assertEquals(QuickLog.Sex, vm.uiState.value.quickLog)
+
+        hidden.value = true
+        assertEquals(QuickLog.Symptoms, vm.uiState.value.quickLog)
+
+        method.value = ContraceptionSettings(method = ContraceptiveMethod.CombinedPill)
+        assertEquals(QuickLog.Contraception, vm.uiState.value.quickLog)
     }
 
     /** home-day-focus: focusing a week day shows Home from that day; today, or "Volver a hoy", clears it. */

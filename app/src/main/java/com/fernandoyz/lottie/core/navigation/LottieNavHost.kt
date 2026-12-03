@@ -209,7 +209,12 @@ fun LottieNavHost(
             }
             composable(LottieDestinations.HOME) {
                 HomeRoute(
-                    viewModel = viewModel(factory = HistoryViewModel.factory(historyRepository, setupRepository, dailyLogRepository, today, contraception)),
+                    viewModel = viewModel(
+                        factory = HistoryViewModel.factory(
+                            historyRepository, setupRepository, dailyLogRepository, today, contraception,
+                            hideSexualContent = privacyRepository.hideSexualContent,
+                        ),
+                    ),
                     onOpenDailyLog = { date -> navController.navigate(LottieDestinations.dailyLog(date)) },
                     onEditMenstruations = {
                         navController.navigate(LottieDestinations.CALENDAR_EDITING) {

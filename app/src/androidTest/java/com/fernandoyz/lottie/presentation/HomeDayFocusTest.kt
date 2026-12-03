@@ -73,12 +73,12 @@ class HomeDayFocusTest {
         composeRule.onNode(day(13)).assertIsSelected()
         composeRule.onNodeWithContentDescription(plural(R.plurals.home_headline_ovulation_in, 2, 2)).assertExists()
         composeRule.onNodeWithText(text(R.string.pregnancy_chance_short_high), substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.home_action_start)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.home_button_started_today)).assertDoesNotExist()
 
         composeRule.onNodeWithText(text(R.string.home_focus_back_to_today)).performClick()
 
         composeRule.onNodeWithContentDescription(plural(R.plurals.home_headline_ovulation_in, 5, 5)).assertExists()
-        composeRule.onNodeWithText(text(R.string.home_action_start)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.home_button_started_today)).assertIsDisplayed()
     }
 
     /** home-stable-header: the date line is always there, so focusing a day does not push the ring down. */
@@ -100,18 +100,43 @@ class HomeDayFocusTest {
         setHome()
 
         composeRule.onNode(day(8)).performClick()
-        composeRule.onNodeWithText(text(R.string.home_log_this_day)).performClick()
+        composeRule.onNodeWithText(text(R.string.home_button_feel)).performClick()
 
         assertEquals(LocalDate.of(2026, 6, 8), opened)
     }
 
     @Test
-    fun aFocusedFutureDayHasNoLogAction() {
+    fun aFocusedFutureDayHasNoActions() {
         setHome()
 
         composeRule.onNode(day(12)).performClick()
 
-        composeRule.onNodeWithText(text(R.string.home_log_this_day)).assertDoesNotExist()
-        composeRule.onNodeWithText(text(R.string.home_log_today)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.home_button_feel)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.home_button_menstruation)).assertDoesNotExist()
+    }
+
+    // home-actions S2: a forgotten start can be marked on a focused past day.
+    @Test
+    fun aFocusedPastDayOffersToStartTheMenstruationOnThatDay() {
+        setHome()
+
+        composeRule.onNode(day(8)).performClick()
+
+        composeRule.onNodeWithText(text(R.string.home_button_started_this_day)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.home_button_started_today)).assertDoesNotExist()
+    }
+
+    // home-actions S1: the third button is "Sexo", or "Síntomas"/"Anticonceptivo" with sexual content hidden.
+    @Test
+    fun theThirdButtonFollowsTheSexualContentSetting() {
+        setHome()
+        composeRule.onNodeWithText(text(R.string.home_button_sex)).assertIsDisplayed()
+
+        state = state.copy(hideSexualContent = true)
+        composeRule.onNodeWithText(text(R.string.home_button_sex)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.home_button_symptoms)).assertIsDisplayed()
+
+        state = state.copy(hasContraceptionMethod = true)
+        composeRule.onNodeWithText(text(R.string.home_button_contraception)).assertIsDisplayed()
     }
 }

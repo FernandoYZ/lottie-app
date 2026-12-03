@@ -95,7 +95,7 @@ class Stage3ScreensTest {
         composeRule.onNodeWithText(text(R.string.estimate_approximate)).assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.home_cycle_day_of_short, 15, 28), substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.home_headline_ovulation_today)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.home_action_start)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.home_button_started_today)).assertIsDisplayed()
     }
 
     @Test
@@ -119,8 +119,8 @@ class Stage3ScreensTest {
         var edited = false
         setHome(estimate, records = listOf(MenstruationRecord(1, LocalDate.of(2026, 6, 12), today)), onEditMenstruations = { edited = true })
 
-        composeRule.onNodeWithText(text(R.string.home_action_finish)).assertDoesNotExist()
-        composeRule.onNodeWithText(text(R.string.home_action_edit)).performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.home_button_finished_today)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.home_button_edit)).performScrollTo().performClick()
         assertEquals(true, edited)
     }
 
@@ -136,7 +136,7 @@ class Stage3ScreensTest {
                 CalendarScreen(
                     uiState = state,
                     onMonthChanged = {},
-                    onDayTapped = onDayTapped,
+                    onDayTapped = onDayTapped,
                     onDayLongPressed = {},
                     onDismissDayDetail = {},
                     onEditToggled = onEditToggled,
@@ -196,7 +196,7 @@ class Stage3ScreensTest {
         composeRule.onNodeWithText(text(R.string.calendar_edit_done)).assertExists()
     }
 
-    // undo-snackbars S1: "Empezó mi menstruación" can be undone from Home.
+    // undo-snackbars S1: "Menstruación" can be undone from Home.
     @Test
     fun homeOffersUndoAfterTheMainAction() {
         var undone = false

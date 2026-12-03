@@ -109,6 +109,7 @@ fun HomeRoute(
         onDayFocused = viewModel::onDayFocused,
         onFocusToday = viewModel::onFocusToday,
         onTodayMood = viewModel::onTodayMood,
+        quickActions = HomeQuickActions(viewModel::onSexToggled, viewModel::onSymptomToggled, viewModel::onContraceptionToggled),
         onDismissDayDetail = viewModel::onDismissDayDetail,
         onDelayToTomorrow = viewModel::onDelayToTomorrow,
         onUndo = viewModel::onUndo,
@@ -139,6 +140,7 @@ fun HomeScreen(
     onDayFocused: (LocalDate) -> Unit = {},
     onFocusToday: () -> Unit = {},
     onTodayMood: (Int) -> Unit = {},
+    quickActions: HomeQuickActions = HomeQuickActions(),
 ) {
     when {
         uiState.isLoading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -157,7 +159,7 @@ fun HomeScreen(
         }
 
         else -> Box(modifier.fillMaxSize()) {
-            HomeContent(uiState, onMainAction, onOpenDailyLog, onEditMenstruations, onDayTapped, onDelayToTomorrow, onDayFocused, onFocusToday, onOpenDailyLogFor, onTodayMood)
+            HomeContent(uiState, onMainAction, onOpenDailyLog, onEditMenstruations, onDayTapped, onDelayToTomorrow, onDayFocused, onFocusToday, onOpenDailyLogFor, onTodayMood, quickActions)
             // "Empezó/Terminó mi menstruación" can be undone (undo-snackbars S1).
             UndoSnackbar(uiState.undo, onUndo, onUndoDismissed, Modifier.align(Alignment.BottomCenter))
         }
@@ -188,6 +190,7 @@ private fun HomeContent(
     onFocusToday: () -> Unit,
     onOpenDailyLogFor: (LocalDate) -> Unit,
     onTodayMood: (Int) -> Unit,
+    quickActions: HomeQuickActions,
     modifier: Modifier = Modifier,
 ) {
     val status = uiState.homeStatus
@@ -255,12 +258,9 @@ private fun HomeContent(
 
         CycleTags(focus)
 
-        when {
-            focusedDay == null -> TodayActions(uiState, status, onMainAction, onOpenDailyLog, onEditMenstruations, onDelayToTomorrow, onTodayMood)
-            // A past day can still be logged; a future one cannot (home-day-focus).
-            focusedDay.isBefore(uiState.today) -> OutlinedButton(onClick = { onOpenDailyLogFor(focusedDay) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.home_log_this_day))
-            }
+        // home-actions S2: the buttons act on today or on the focused past day; a future day has none.
+        if (!uiState.actionDay.isAfter(uiState.today)) {
+            DayActions(uiState, onMainAction, { onOpenDailyLogFor(uiState.actionDay) }, onEditMenstruations, onDelayToTomorrow, onTodayMood, quickActions)
         }
 
         uiState.estimate?.let { NextDatesCard(it, status, uiState.today) }
@@ -268,53 +268,6 @@ private fun HomeContent(
     }
 }
 
-/** "Empezó/Terminó mi menstruación", today's log and "¿Retraso?": only while Home shows today. */
-@Composable
-private fun TodayActions(
-    uiState: HistoryUiState,
-    status: HomeStatus,
-    onMainAction: () -> Unit,
-    onOpenDailyLog: () -> Unit,
-    onEditMenstruations: () -> Unit,
-    onDelayToTomorrow: () -> Unit,
-    onTodayMood: (Int) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        // "Editar menstruación" opens the calendar in edit mode (HOME §7.1).
-        Button(
-            onClick = if (status.action == HomeAction.Edit) onEditMenstruations else onMainAction,
-            enabled = !uiState.isWriting,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                stringResource(
-                    when (status.action) {
-                        is HomeAction.Finish -> R.string.home_action_finish
-                        HomeAction.Edit -> R.string.home_action_edit
-                        HomeAction.Start -> R.string.home_action_start
-                    },
-                ),
-            )
-        }
-        OutlinedButton(onClick = onOpenDailyLog, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(if (uiState.hasTodayLog) R.string.home_edit_log_today else R.string.home_log_today))
-        }
-        // home-ux: the most logged item, in one tap without leaving Home; the same scale as the daily log.
-        LevelScale(
-            title = R.string.daily_log_mood_level,
-            labels = stringArrayResource(R.array.mood_levels),
-            selected = uiState.logs[uiState.today]?.moodLevel,
-            onSelect = onTodayMood,
-        )
-        if (uiState.canDelay) DelayButton(enabled = !uiState.isWriting, onDelayToTomorrow, onEditMenstruations)
-        uiState.rejection?.let { Text(stringResource(it.messageRes()), color = MaterialTheme.colorScheme.error) }
-        if (uiState.writeFailed) {
-            Text(stringResource(R.string.home_write_error), color = MaterialTheme.colorScheme.error)
-        }
-
-
-    }
-}
 
 private val RING_LABEL_WIDTH = 170.dp
 
@@ -518,7 +471,7 @@ private fun HomeScreenPreview() {
 
 /** "¿Retraso?" (PREDICTIONS §5.1): moves the estimated start to tomorrow, or opens the calendar to register it. */
 @Composable
-private fun DelayButton(enabled: Boolean, onDelayToTomorrow: () -> Unit, onEditMenstruations: () -> Unit) {
+internal fun DelayButton(enabled: Boolean, onDelayToTomorrow: () -> Unit, onEditMenstruations: () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     TextButton(onClick = { open = true }, enabled = enabled) { Text(stringResource(R.string.home_delay)) }
     if (open) {

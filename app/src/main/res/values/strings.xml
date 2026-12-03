@@ -243,7 +243,6 @@
     <string name="home_headline_no_data">Sin datos de este día</string>
     <string name="home_focus_back_to_today">Volver a hoy</string>
     <string name="home_today_date">Hoy · %1$s</string>
-    <string name="home_log_this_day">Registrar este día</string>
     <plurals name="home_headline_ovulation_in">
         <item quantity="one">Ovulación en %d día</item>
         <item quantity="other">Ovulación en %d días</item>
@@ -266,7 +265,6 @@
         <item quantity="other">días de retraso</item>
     </plurals>
     <string name="home_ring_menstruation_day_label">día de menstruación</string>
-    <string name="home_action_edit">Editar menstruación</string>
     <string name="home_next_period">Menstruación: %1$s</string>
     <plurals name="home_next_period_in">
         <item quantity="one">Menstruación: %1$s · en %2$d día</item>
@@ -275,12 +273,22 @@
     <string name="home_next_period_today">Menstruación: hoy</string>
     <string name="home_fertile_window">Ventana fértil: %1$s</string>
     <string name="home_estimate_info_action">Sobre esta estimación</string>
-    <string name="home_action_start">Empezó mi menstruación</string>
-    <string name="home_action_finish">Terminó mi menstruación</string>
+    <string name="home_button_menstruation">Menstruación</string>
+    <string name="home_button_started_today">Empezó hoy</string>
+    <string name="home_button_started_this_day">Empezó este día</string>
+    <string name="home_button_finished_today">Terminó hoy</string>
+    <string name="home_button_finished_this_day">Terminó este día</string>
+    <string name="home_button_edit">Editar</string>
+    <string name="home_button_feel">¿Cómo me siento?</string>
+    <string name="home_button_sex">Sexo</string>
+    <string name="home_button_contraception">Anticonceptivo</string>
+    <string name="home_button_contraception_done">Hecho</string>
+    <string name="home_button_contraception_pending">Marcar</string>
+    <string name="home_button_symptoms">Síntomas</string>
+    <string name="home_quick_close">Listo</string>
     <string name="home_write_error">No se pudo guardar el cambio. Inténtalo de nuevo.</string>
 
     <string name="home_log_today">Registrar hoy</string>
-    <string name="home_edit_log_today">Editar registro de hoy</string>
 
     <!-- Daily log (DAILY_LOG §3-§4) -->
     <string name="daily_log_today">Hoy</string>

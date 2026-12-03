@@ -30,6 +30,10 @@ import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.PeriodEstimation
 import com.fernandoyz.lottie.domain.PredictionAdjustments
 import com.fernandoyz.lottie.domain.model.DailyLog
+import com.fernandoyz.lottie.domain.model.SexActivity
+import com.fernandoyz.lottie.domain.model.Symptom
+import com.fernandoyz.lottie.domain.ContraceptiveMethod
+import com.fernandoyz.lottie.domain.MenstruationButton
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -71,7 +75,31 @@ data class HistoryUiState(
     val adjustments: PredictionAdjustments = PredictionAdjustments(),
     /** The last change from Home, while its "Deshacer" snackbar shows (undo-snackbars S1). */
     val undo: HistoryChange? = null,
+    /** "Ocultar contenido sexual" (SECURITY §5): Home's third button is not "Sexo". */
+    val hideSexualContent: Boolean = false,
+    /** A contraceptive method is set (contraception S1). */
+    val hasContraceptionMethod: Boolean = false,
 ) {
+    /** home-actions S2: the day Home's buttons act on, the focused one or today. */
+    val actionDay: LocalDate get() = focusedDay ?: today
+
+    /** home-actions S1, S2: the "Menstruación" button of [actionDay]; null on a future day. */
+    val menstruationButton: MenstruationButton? by lazy {
+        val periodLength = CycleStatistics.periodLengthDays(records, today, adjustments.excludedRecordIds, adjustments.periodDays)
+        MenstruationButton.forDay(actionDay, records, today, periodLength)
+    }
+
+    /** home-actions S1: Home's third button. */
+    val quickLog: QuickLog
+        get() = when {
+            !hideSexualContent -> QuickLog.Sex
+            hasContraceptionMethod -> QuickLog.Contraception
+            else -> QuickLog.Symptoms
+        }
+
+    /** The log of [actionDay], for the quick buttons' selections. */
+    val actionDayLog: DailyLog? get() = logs[actionDay]
+
     /** Ring, headline, phase and main action of Home (HOME §2-§5). */
     val homeStatus: HomeStatus by lazy { HomeStatus.of(records, estimate, today) }
 
@@ -118,6 +146,9 @@ data class HistoryUiState(
     fun phasesFor(month: YearMonth): Map<LocalDate, CyclePhase> = CyclePhases.phasesFor(month, records, estimate, today)
 }
 
+/** home-actions S1: Home's third button. */
+enum class QuickLog { Sex, Contraception, Symptoms }
+
 /** Home and History: estimate, history and the Home main action (HOME §5). Other edits happen in the calendar. */
 class HistoryViewModel(
     private val repository: HistoryRepository,
@@ -129,6 +160,8 @@ class HistoryViewModel(
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     /** contraception S4: a method that suppresses ovulation hides the ovulation-based estimates. */
     private val contraception: Flow<ContraceptionSettings> = flowOf(ContraceptionSettings()),
+    /** home-actions S1: "Ocultar contenido sexual" changes Home's third button. */
+    private val hideSexualContent: Flow<Boolean> = flowOf(false),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HistoryUiState(today = today.value))
@@ -142,27 +175,58 @@ class HistoryViewModel(
 
     fun retry() = load()
 
-    /** "Empezó mi menstruación" taps today on the calendar; "Terminó mi menstruación" ends it today (HOME §5). */
+    /**
+     * "Menstruación" (HOME §5, home-actions S2): starts or finishes the menstruation on the action day, today or a
+     * focused past day, as the calendar would. "Deshacer" protects it, no confirmation (home-less-text).
+     */
     fun onMainActionTapped() {
         val state = _uiState.value
         if (state.isLoading || state.loadFailed || state.isWriting) return
         _uiState.update { it.copy(writeFailed = false, rejection = null) }
 
-        when (val action = state.homeStatus.action) {
-            // Also a one day menstruation: "Deshacer" protects it, no confirmation (home-less-text).
-            is HomeAction.Finish -> finish(action.record)
+        when (val button = state.menstruationButton) {
+            is MenstruationButton.Finish ->
+                writeUndoable { repository.updateUndoable(button.record.id, button.record.startDate, button.end, state.today) }
 
-            // The screen opens the calendar in edit mode instead (HOME §7.1).
-            HomeAction.Edit -> Unit
+            is MenstruationButton.Start -> when (val day = button.action) {
+                is DayAction.Add -> writeUndoable { repository.addUndoable(day.start, day.end, state.today) }
+                is DayAction.ChangeEnd -> writeUndoable { repository.updateUndoable(day.record.id, day.record.startDate, day.newEnd, state.today) }
+                // Start is only built for an empty day up to today.
+                is DayAction.Delete, DayAction.StartInFuture -> Unit
+            }
 
-            HomeAction.Start -> {
-                val periodLength = CycleStatistics.periodLengthDays(state.records, state.today, state.adjustments.excludedRecordIds, state.adjustments.periodDays)
-                when (val day = CalendarEditing.actionFor(state.today, state.records, state.today, periodLength)) {
-                    is DayAction.Add -> writeUndoable { repository.addUndoable(day.start, day.end, state.today) }
-                    is DayAction.ChangeEnd -> writeUndoable { repository.updateUndoable(day.record.id, day.record.startDate, day.newEnd, state.today) }
-                    // With the Start action today is never inside a record nor in the future.
-                    is DayAction.Delete, DayAction.StartInFuture -> Unit
-                }
+            // The screen opens the calendar in edit mode instead (HOME §7.1); a future day has no button.
+            MenstruationButton.Edit, null -> Unit
+        }
+    }
+
+    /** home-actions S1: "Sexo" adds or removes [activity] on the action day. */
+    fun onSexToggled(activity: SexActivity) = updateActionDayLog { it.copy(sex = it.sex.toggle(activity)) }
+
+    /** home-actions S1: "Síntomas" adds or removes [symptom] on the action day. */
+    fun onSymptomToggled(symptom: Symptom) = updateActionDayLog { it.copy(symptoms = it.symptoms.toggle(symptom)) }
+
+    /** home-actions S1: "Anticonceptivo" marks the method's event of the action day as done, or not. */
+    fun onContraceptionToggled() = updateActionDayLog { it.copy(contraception = !it.contraception) }
+
+    private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
+
+    /**
+     * Changes the action day's log keeping the rest of it. A failed write is not shown here: the daily log
+     * screen reports its own errors. A future day is never written.
+     */
+    private fun updateActionDayLog(change: (DailyLog) -> DailyLog) {
+        val state = _uiState.value
+        val day = state.actionDay
+        if (day.isAfter(state.today)) return
+        viewModelScope.launch {
+            try {
+                val current = dailyLogRepository.logs.first()[day] ?: DailyLog(day)
+                dailyLogRepository.save(change(current))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Do not log: the log is personal data.
             }
         }
     }
@@ -184,22 +248,10 @@ class HistoryViewModel(
     fun onFocusToday() = _uiState.update { it.copy(focusedDay = null) }
 
     /**
-     * home-ux: today's mood from Home in one tap; the chosen level again clears it. The rest of the day's log is
-     * kept. A failed write is not shown here: the daily log screen reports its own errors.
+     * home-ux: the action day's mood from Home in one tap (today, or the focused past day since home-actions S2);
+     * the chosen level again clears it. The rest of the day's log is kept.
      */
-    fun onTodayMood(level: Int) {
-        val day = today.value
-        viewModelScope.launch {
-            try {
-                val current = dailyLogRepository.logs.first()[day] ?: DailyLog(day)
-                dailyLogRepository.save(current.copy(moodLevel = if (current.moodLevel == level) null else level))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Do not log: the log is personal data.
-            }
-        }
-    }
+    fun onTodayMood(level: Int) = updateActionDayLog { it.copy(moodLevel = if (it.moodLevel == level) null else level) }
 
     /** "Mover a mañana" (PREDICTIONS §5.1): the estimated start becomes tomorrow until a new menstruation is registered. */
     fun onDelayToTomorrow() {
@@ -220,11 +272,6 @@ class HistoryViewModel(
     private fun saveSetting(block: suspend () -> Unit) = write {
         block()
         null
-    }
-
-    private fun finish(record: MenstruationRecord) {
-        val today = _uiState.value.today
-        writeUndoable { repository.updateUndoable(record.id, record.startDate, today, today) }
     }
 
     /** "Deshacer": puts the history back as it was before the last change. */
@@ -272,24 +319,26 @@ class HistoryViewModel(
                     repository.records,
                     setupRepository.manualCycleLengthDays,
                     dailyLogRepository.logs,
-                    combine(setupRepository.predictionAdjustments, contraception, ::Pair),
+                    combine(setupRepository.predictionAdjustments, contraception, hideSexualContent, ::Triple),
                     today,
-                ) { records, manual, logs, (adjustments, contraception), today ->
+                ) { records, manual, logs, (adjustments, contraception, hideSexual), today ->
                     val estimate = PeriodEstimation.estimate(records, manual, today, adjustments)
                         ?.copy(ovulationEstimated = !contraception.method.suppressesOvulation)
-                    Loaded(today, records, estimate, logs, adjustments)
+                    Loaded(today, records, estimate, logs, adjustments, hideSexual, contraception.method != ContraceptiveMethod.None)
                 }
                     .flowOn(computeDispatcher)
-                    .collect { (today, records, estimate, logs, adjustments) ->
+                    .collect { loaded ->
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                today = today,
-                                records = records,
-                                estimate = estimate,
-                                adjustments = adjustments,
-                                hasTodayLog = today in logs,
-                                logs = logs,
+                                today = loaded.today,
+                                records = loaded.records,
+                                estimate = loaded.estimate,
+                                adjustments = loaded.adjustments,
+                                hasTodayLog = loaded.today in loaded.logs,
+                                logs = loaded.logs,
+                                hideSexualContent = loaded.hideSexualContent,
+                                hasContraceptionMethod = loaded.hasContraceptionMethod,
                             )
                         }
                     }
@@ -309,8 +358,11 @@ class HistoryViewModel(
             dailyLogRepository: DailyLogRepository,
             today: StateFlow<LocalDate>,
             contraception: Flow<ContraceptionSettings>,
+            hideSexualContent: Flow<Boolean> = flowOf(false),
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { HistoryViewModel(repository, setupRepository, dailyLogRepository, today, contraception = contraception) }
+            initializer {
+                HistoryViewModel(repository, setupRepository, dailyLogRepository, today, contraception = contraception, hideSexualContent = hideSexualContent)
+            }
         }
     }
 }
@@ -321,4 +373,6 @@ private data class Loaded(
     val estimate: PeriodEstimate?,
     val logs: Map<LocalDate, DailyLog>,
     val adjustments: PredictionAdjustments,
+    val hideSexualContent: Boolean,
+    val hasContraceptionMethod: Boolean,
 )
