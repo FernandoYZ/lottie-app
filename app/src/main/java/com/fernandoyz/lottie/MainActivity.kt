@@ -1,7 +1,9 @@
 package com.fernandoyz.lottie
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,11 +26,18 @@ import com.fernandoyz.lottie.security.LockState
 import com.fernandoyz.lottie.ui.theme.LottieTheme
 import kotlinx.coroutines.launch
 
+/** The same translucent white scrim androidx uses behind 3-button navigation in light mode. */
+private val LIGHT_SCRIM = Color.argb(0xE6, 0xFF, 0xFF, 0xFF)
+
 /** A FragmentActivity because the phone lock prompt (androidx.biometric) needs one (SECURITY §1). */
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Light-only app: dark system-bar icons even when the phone is in dark mode.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(LIGHT_SCRIM, LIGHT_SCRIM),
+        )
         val app = application as LottieApplication
         val clock = app.clock
         // "Today" on every screen follows midnight, clock and time-zone changes (v01-readiness S4).
