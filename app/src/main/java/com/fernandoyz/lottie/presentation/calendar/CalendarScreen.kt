@@ -34,6 +34,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -150,10 +153,25 @@ fun CalendarScreen(
     // No lower bound (past-periods S1): near the top, one more year is loaded above. The lists keep their
     // position because their items are keyed.
     val currentOnLoadEarlier by rememberUpdatedState(onLoadEarlier)
-    // "Año" opens on the current year: the earlier year loaded on the way in must not end up on top.
-    val currentYears by rememberUpdatedState(years)
-    LaunchedEffect(showYear) {
-        if (showYear) yearState.scrollToItem(currentYears.indexOf(uiState.today.year).coerceAtLeast(0))
+    // micro-interactions: the switch zooms around the month's place in the year grid ([YearGrid]).
+    var viewport by remember { mutableStateOf(IntSize.Zero) }
+    var zoomOrigin by remember { mutableStateOf(TransformOrigin.Center) }
+    val gridMetrics = rememberYearGridMetrics(viewport.width.toFloat())
+    fun pivotFor(month: YearMonth, yearTop: Float) = YearGrid.pivot(month, gridMetrics, yearTop, viewport.height.toFloat())
+    fun visibleMonth() = months.getOrNull(monthState.firstVisibleItemIndex) ?: uiState.month
+    fun yearTop(year: Int) = yearState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == year }?.offset?.toFloat()
+    fun openYear() {
+        // "Año" opens on the current year, already placed for its first frame: no jump after the zoom starts.
+        // The keyed items keep it there when an earlier year is loaded above it.
+        yearState.requestScrollToItem(currentYearIndex)
+        zoomOrigin = pivotFor(visibleMonth(), yearTop = 0f)
+        showYear = true
+    }
+    fun openMonth(month: YearMonth?) {
+        val target = month ?: visibleMonth()
+        if (month != null) monthState.requestScrollToItem(months.indexOf(month).coerceAtLeast(0))
+        zoomOrigin = yearTop(target.year)?.let { pivotFor(target, it) } ?: TransformOrigin.Center
+        showYear = false
     }
     LaunchedEffect(monthState, yearState, showYear) {
         val state = if (showYear) yearState else monthState
@@ -189,7 +207,11 @@ fun CalendarScreen(
                 listOf(false to R.string.calendar_tab_month, true to R.string.calendar_tab_year).forEachIndexed { index, (year, label) ->
                     SegmentedButton(
                         selected = showYear == year,
-                        onClick = { showYear = year },
+                        onClick = {
+                            if (showYear != year) {
+                                if (year) openYear() else openMonth(null)
+                            }
+                        },
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
                     ) { Text(stringResource(label)) }
                 }
@@ -209,16 +231,23 @@ fun CalendarScreen(
             )
         }
 
-        // micro-interactions: "Año" zooms out from the month, "Mes" zooms back in, so the switch reads as one calendar.
+        // micro-interactions: "Año" shrinks the month into its place in the year grid while the year settles in,
+        // "Mes" grows it back out of the tapped (or visible) month, so the switch reads as one calendar.
         AnimatedContent(
             targetState = showYear,
             transitionSpec = {
-                val toYear = targetState
-                (fadeIn(tween(VIEW_SWITCH_MS)) + scaleIn(tween(VIEW_SWITCH_MS), initialScale = if (toYear) 1.08f else 0.92f)) togetherWith
-                    (fadeOut(tween(VIEW_SWITCH_MS)) + scaleOut(tween(VIEW_SWITCH_MS), targetScale = if (toYear) 0.92f else 1.08f))
+                val origin = zoomOrigin
+                val spec = tween<Float>(VIEW_SWITCH_MS)
+                if (targetState) {
+                    (fadeIn(spec) + scaleIn(spec, initialScale = YEAR_ZOOM, transformOrigin = origin)) togetherWith
+                        (fadeOut(spec) + scaleOut(spec, targetScale = MONTH_ZOOM, transformOrigin = origin))
+                } else {
+                    (fadeIn(spec) + scaleIn(spec, initialScale = MONTH_ZOOM, transformOrigin = origin)) togetherWith
+                        (fadeOut(spec) + scaleOut(spec, targetScale = YEAR_ZOOM, transformOrigin = origin))
+                }
             },
             label = "month or year",
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).onSizeChanged { viewport = it },
         ) { year ->
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (year) {
@@ -228,10 +257,7 @@ fun CalendarScreen(
                         today = uiState.today,
                         marksFor = uiState::marksFor,
                         ovulationDaysFor = uiState::ovulationDaysFor,
-                        onMonthClick = { month ->
-                            showYear = false
-                            scope.launch { monthState.scrollToItem(months.indexOf(month).coerceAtLeast(0)) }
-                        },
+                        onMonthClick = ::openMonth,
                         modifier = Modifier.weight(1f),
                     )
                 } else {
@@ -319,4 +345,10 @@ private fun CalendarScreenPreview() {
         )
     }
 }
-private const val VIEW_SWITCH_MS = 250
+private const val VIEW_SWITCH_MS = 280
+
+/** The month view's size when it sits in the year grid: about one mini month of three columns. */
+private const val MONTH_ZOOM = 0.35f
+
+/** The year view starts (or ends) slightly larger, so it settles around the month. */
+private const val YEAR_ZOOM = 1.12f

@@ -1,29 +1,30 @@
 package com.fernandoyz.lottie.presentation.calendar
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -32,8 +33,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fernandoyz.lottie.R
@@ -45,9 +52,9 @@ import com.fernandoyz.lottie.presentation.common.ovulationDot
 import com.fernandoyz.lottie.presentation.common.MonthGrid
 import com.fernandoyz.lottie.presentation.common.WeekdayHeader
 import com.fernandoyz.lottie.presentation.common.monthTitle
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.roundToInt
 
 /**
  * "Mes" (CALENDAR_VIEW §6.2): the months one under another, each with its title. The weekday row stays
@@ -112,6 +119,15 @@ fun YearList(
     onMonthClick: (YearMonth) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // smooth-ui: the 31 day numbers are laid out once for every mini month; each month only draws them.
+    val days = rememberMiniDayLayouts()
+    val colors = MiniColors(
+        primary = MaterialTheme.colorScheme.primary,
+        onPrimary = MaterialTheme.colorScheme.onPrimary,
+        outline = MaterialTheme.colorScheme.outline,
+        day = MaterialTheme.colorScheme.onSurfaceVariant,
+        ovulation = MaterialTheme.colorScheme.ovulationDot,
+    )
     LazyColumn(
         state = state,
         modifier = modifier,
@@ -119,10 +135,10 @@ fun YearList(
         contentPadding = PaddingValues(bottom = 96.dp),
     ) {
         items(years, key = { it }) { year ->
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(YEAR_GAP)) {
                 Text(year.toString(), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-                (1..12).chunked(3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                (1..12).chunked(YearGrid.COLUMNS).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(YEAR_GAP)) {
                         row.forEach { monthNumber ->
                             val month = YearMonth.of(year, monthNumber)
                             MiniMonth(
@@ -130,6 +146,8 @@ fun YearList(
                                 marks = marksFor(month),
                                 ovulationDays = ovulationDaysFor(month),
                                 today = today,
+                                days = days,
+                                colors = colors,
                                 onClick = { onMonthClick(month) },
                                 modifier = Modifier.weight(1f),
                             )
@@ -141,22 +159,66 @@ fun YearList(
     }
 }
 
+/** The sizes [YearList] lays out with, for a list [width] pixels wide (see [YearGrid]). */
+@Composable
+internal fun rememberYearGridMetrics(width: Float): YearGridMetrics {
+    val density = LocalDensity.current
+    val header = MaterialTheme.typography.headlineSmall.lineHeight
+    val title = MaterialTheme.typography.labelLarge.lineHeight
+    return remember(density, width, header, title) {
+        with(density) {
+            // The month name grows at most to MINI_TITLE_MAX_FONT_SCALE, like CappedFontScale does.
+            val titleScale = minOf(fontScale, MINI_TITLE_MAX_FONT_SCALE) / fontScale
+            YearGridMetrics(
+                width = width,
+                header = header.toPx(),
+                gap = YEAR_GAP.toPx(),
+                padding = MINI_PADDING.toPx(),
+                title = title.toPx() * titleScale,
+                titleGap = MINI_GAP.toPx(),
+                weekGap = MINI_GAP.toPx(),
+            )
+        }
+    }
+}
+
+private val YEAR_GAP = 12.dp
+private val MINI_PADDING = 4.dp
+private val MINI_GAP = 2.dp
+private val MINI_DAY_SIZE = 14.dp
+private val MINI_MARK_STROKE = 1.dp
+private val MINI_OVULATION_SIZE = 3.dp
+private const val MINI_TITLE_MAX_FONT_SCALE = 1.2f
+private const val MINI_DAY_MAX_FONT_SCALE = 1f
+
+private class MiniColors(val primary: Color, val onPrimary: Color, val outline: Color, val day: Color, val ovulation: Color)
+
+/** "1" to "31" at 7sp, laid out once; the font grows at most to [MINI_DAY_MAX_FONT_SCALE]. */
+@Composable
+private fun rememberMiniDayLayouts(): List<TextLayoutResult> {
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val density = LocalDensity.current
+    val base = LocalTextStyle.current
+    return remember(measurer, density, base) {
+        val capped = Density(density.density, minOf(density.fontScale, MINI_DAY_MAX_FONT_SCALE))
+        val style = base.merge(TextStyle(fontSize = 7.sp, lineHeight = 7.sp, textAlign = TextAlign.Center))
+        (1..31).map { measurer.measure(it.toString(), style, maxLines = 1, softWrap = false, density = capped) }
+    }
+}
+
 @Composable
 private fun MiniMonth(
     month: YearMonth,
     marks: Map<LocalDate, DayMark>,
     ovulationDays: Set<LocalDate>,
     today: LocalDate,
+    days: List<TextLayoutResult>,
+    colors: MiniColors,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isCurrent = YearMonth.from(today) == month
     val description = miniMonthDescription(month, marks)
-    val primary = MaterialTheme.colorScheme.primary
-    val outline = MaterialTheme.colorScheme.outline
-    val ovulationColor = MaterialTheme.colorScheme.ovulationDot
-    val leadingBlanks = month.atDay(1).dayOfWeek.value - DayOfWeek.MONDAY.value
-    val cells: List<LocalDate?> = List(leadingBlanks) { null } + (1..month.lengthOfMonth()).map(month::atDay)
 
     // One button for screen readers: the month and its menstruations (CALENDAR_VIEW §6.4).
     Column(
@@ -168,8 +230,8 @@ private fun MiniMonth(
                 role = Role.Button
                 onClick { onClick(); true }
             }
-            .padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(MINI_PADDING),
+        verticalArrangement = Arrangement.spacedBy(MINI_GAP),
     ) {
         // micro-interactions: with a large system font the month name stays on one line ("Septiembre"),
         // and the tiny day numbers keep their size so they never run together; the whole month is one
@@ -179,64 +241,68 @@ private fun MiniMonth(
                 text = monthTitle(month).substringBefore(" "),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                color = if (isCurrent) primary else MaterialTheme.colorScheme.onSurface,
+                color = if (isCurrent) colors.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 softWrap = false,
             )
         }
-        CappedFontScale(MINI_DAY_MAX_FONT_SCALE) { MiniWeeks(cells, marks, ovulationDays, today, primary, outline, ovulationColor) }
+        MiniWeeks(month, marks, ovulationDays, today, days, colors)
     }
 }
 
-private const val MINI_TITLE_MAX_FONT_SCALE = 1.2f
-private const val MINI_DAY_MAX_FONT_SCALE = 1f
-
+/**
+ * The days of a mini month drawn on one canvas (smooth-ui): square cells, seven per week, 2dp between weeks.
+ * The same marks as before: a filled circle for menstruation, a ring for an estimate, an outline ring for
+ * today and a dot for ovulation.
+ */
 @Composable
 private fun MiniWeeks(
-    cells: List<LocalDate?>,
+    month: YearMonth,
     marks: Map<LocalDate, DayMark>,
     ovulationDays: Set<LocalDate>,
     today: LocalDate,
-    primary: Color,
-    outline: Color,
-    ovulationColor: Color,
+    days: List<TextLayoutResult>,
+    colors: MiniColors,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        cells.chunked(7).forEach { week ->
-            Row {
-                week.forEach { date ->
-                    Box(modifier = Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
-                        if (date != null) MiniDay(date, marks[date], date in ovulationDays, date == today, primary, outline, ovulationColor)
+    val weeks = YearGrid.weekRows(month)
+    val blanks = YearGrid.leadingBlanks(month)
+    Spacer(
+        modifier = Modifier
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val width = constraints.maxWidth
+                val height = (weeks * (width / 7f) + (weeks - 1) * MINI_GAP.toPx()).roundToInt()
+                val placeable = measurable.measure(Constraints.fixed(width, height))
+                layout(width, height) { placeable.place(0, 0) }
+            }
+            .drawBehind {
+                val cell = size.width / 7f
+                val gap = MINI_GAP.toPx()
+                val radius = minOf(MINI_DAY_SIZE.toPx(), cell) / 2
+                val stroke = Stroke(MINI_MARK_STROKE.toPx())
+                val ringRadius = radius - stroke.width / 2
+                val dotRadius = MINI_OVULATION_SIZE.toPx() / 2
+                for (day in 1..month.lengthOfMonth()) {
+                    val date = month.atDay(day)
+                    val slot = blanks + day - 1
+                    val centre = Offset((slot % 7 + 0.5f) * cell, (slot / 7) * (cell + gap) + cell / 2)
+                    val mark = marks[date]
+                    val registered = mark == DayMark.Registered || mark == DayMark.Upcoming
+                    if (registered) drawCircle(colors.primary, radius, centre)
+                    if (mark == DayMark.Estimated) drawCircle(colors.primary, ringRadius, centre, style = stroke)
+                    if (date == today) drawCircle(colors.outline, ringRadius, centre, style = stroke)
+                    val text = days[day - 1]
+                    drawText(
+                        textLayoutResult = text,
+                        color = if (registered) colors.onPrimary else colors.day,
+                        topLeft = Offset(centre.x - text.size.width / 2f, centre.y - text.size.height / 2f),
+                    )
+                    if (date in ovulationDays) {
+                        drawCircle(colors.ovulation, dotRadius, Offset(centre.x, centre.y + radius - dotRadius))
                     }
                 }
-                repeat(7 - week.size) { Box(modifier = Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MiniDay(date: LocalDate, mark: DayMark?, ovulation: Boolean, isToday: Boolean, primary: Color, outline: Color, ovulationColor: Color) {
-    val registered = mark == DayMark.Registered || mark == DayMark.Upcoming
-    Box(
-        modifier = Modifier
-            .size(14.dp)
-            .then(if (registered) Modifier.background(primary, CircleShape) else Modifier)
-            .then(if (mark == DayMark.Estimated) Modifier.border(1.dp, primary, CircleShape) else Modifier)
-            .then(if (isToday) Modifier.border(1.dp, outline, CircleShape) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = date.dayOfMonth.toString(),
-            fontSize = 7.sp,
-            lineHeight = 7.sp,
-            textAlign = TextAlign.Center,
-            color = if (registered) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (ovulation) {
-            Box(modifier = Modifier.align(Alignment.BottomCenter).size(3.dp).background(ovulationColor, CircleShape))
-        }
-    }
+            },
+    )
 }
 
 /** "Marzo de 2026: menstruación del 3 al 7, estimada del 30 al 31", or "sin menstruación". */
