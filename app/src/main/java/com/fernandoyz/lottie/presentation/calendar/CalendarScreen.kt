@@ -47,6 +47,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
+import com.fernandoyz.lottie.presentation.common.PillTabs
+import com.fernandoyz.lottie.presentation.common.rememberLogBadges
 import com.fernandoyz.lottie.presentation.common.CalendarLegend
 import com.fernandoyz.lottie.domain.CalendarNavigation
 import com.fernandoyz.lottie.domain.DayAction
@@ -54,9 +56,6 @@ import com.fernandoyz.lottie.domain.TodayDirection
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -200,19 +199,17 @@ fun CalendarScreen(
 
         // tab-titles: no "Calendario" title, the bottom bar already says it; the legend sits next to Mes/Año.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
-                listOf(false to R.string.calendar_tab_month, true to R.string.calendar_tab_year).forEachIndexed { index, (year, label) ->
-                    SegmentedButton(
-                        selected = showYear == year,
-                        onClick = {
-                            if (showYear != year) {
-                                if (year) openYear() else openMonth(null)
-                            }
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-                    ) { Text(stringResource(label)) }
-                }
-            }
+            PillTabs(
+                labels = listOf(stringResource(R.string.calendar_tab_month), stringResource(R.string.calendar_tab_year)),
+                selectedIndex = if (showYear) 1 else 0,
+                onSelect = { index ->
+                    val year = index == 1
+                    if (showYear != year) {
+                        if (year) openYear() else openMonth(null)
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            )
             IconButton(onClick = { showLegend = true }) {
                 Icon(painterResource(R.drawable.ic_solar_info_circle_linear), contentDescription = stringResource(R.string.calendar_legend_action))
             }
@@ -267,7 +264,7 @@ fun CalendarScreen(
                         onDayLongClick = onDayLongPressed,
                         ovulationDaysFor = uiState::ovulationDaysFor,
                         fertileDaysFor = uiState::fertileDaysFor,
-                        loggedDays = uiState.loggedDays,
+                        logBadges = rememberLogBadges(uiState.logs),
                         cycleDaysFor = uiState::cycleDaysFor,
                         phasesFor = uiState::phasesFor,
                         modifier = Modifier.weight(1f),

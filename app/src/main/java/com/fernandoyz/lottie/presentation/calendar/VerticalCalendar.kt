@@ -48,6 +48,7 @@ import com.fernandoyz.lottie.domain.CalendarNavigation
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.DayMark
 import com.fernandoyz.lottie.presentation.common.CappedFontScale
+import com.fernandoyz.lottie.presentation.common.DayLogBadge
 import com.fernandoyz.lottie.presentation.common.ovulationDot
 import com.fernandoyz.lottie.presentation.common.MonthGrid
 import com.fernandoyz.lottie.presentation.common.WeekdayHeader
@@ -70,7 +71,7 @@ fun MonthList(
     onDayLongClick: (LocalDate) -> Unit,
     ovulationDaysFor: (YearMonth) -> Set<LocalDate>,
     fertileDaysFor: (YearMonth) -> Set<LocalDate>,
-    loggedDays: Set<LocalDate>,
+    logBadges: Map<LocalDate, DayLogBadge>,
     cycleDaysFor: (YearMonth) -> Map<LocalDate, Int>,
     phasesFor: (YearMonth) -> Map<LocalDate, CyclePhase>,
     modifier: Modifier = Modifier,
@@ -95,7 +96,7 @@ fun MonthList(
                         marks = marksFor(month),
                         ovulationDays = ovulationDaysFor(month),
                         fertileDays = fertileDaysFor(month),
-                        loggedDays = loggedDays,
+                        logBadges = logBadges,
                         today = today,
                         cycleDays = cycleDaysFor(month),
                         phases = phasesFor(month),
@@ -290,7 +291,7 @@ private fun MiniWeeks(
                     val registered = mark == DayMark.Registered || mark == DayMark.Upcoming
                     if (registered) drawCircle(colors.primary, radius, centre)
                     if (mark == DayMark.Estimated) drawCircle(colors.primary, ringRadius, centre, style = stroke)
-                    if (date == today) drawCircle(colors.outline, ringRadius, centre, style = stroke)
+                    if (date == today) drawCircle(colors.primary, ringRadius, centre, style = stroke)
                     val text = days[day - 1]
                     drawText(
                         textLayoutResult = text,

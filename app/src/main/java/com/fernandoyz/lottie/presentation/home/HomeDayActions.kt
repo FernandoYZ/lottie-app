@@ -29,6 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
@@ -75,6 +77,7 @@ internal fun DayActions(
     var sheet by rememberSaveable { mutableStateOf<QuickLog?>(null) }
     val isToday = uiState.actionDay == uiState.today
     val log = uiState.actionDayLog
+    val haptics = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             val button = uiState.menstruationButton
@@ -84,7 +87,12 @@ internal fun DayActions(
                 detail = button?.labelRes(isToday),
                 enabled = button != null && !uiState.isWriting,
                 // "Editar" opens the calendar in edit mode (HOME §7.1).
-                onClick = if (button == MenstruationButton.Edit) onEditMenstruations else onMainAction,
+                // A soft confirm tick when the period is logged, so the write is felt as well as seen.
+                onClick = if (button == MenstruationButton.Edit) {
+                    onEditMenstruations
+                } else {
+                    { haptics.performHapticFeedback(HapticFeedbackType.Confirm); onMainAction() }
+                },
                 tag = HOME_MENSTRUATION_BUTTON_TAG,
                 modifier = Modifier.weight(1f),
                 primary = true,

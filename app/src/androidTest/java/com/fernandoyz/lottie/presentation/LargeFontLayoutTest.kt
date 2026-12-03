@@ -31,6 +31,7 @@ import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import com.fernandoyz.lottie.presentation.common.DayCellLayout
+import com.fernandoyz.lottie.presentation.common.cycleDayStyle
 import com.fernandoyz.lottie.presentation.common.NavBarLabel
 import com.fernandoyz.lottie.presentation.history.HistoryUiState
 import com.fernandoyz.lottie.presentation.home.HomeScreen
@@ -117,7 +118,7 @@ class LargeFontLayoutTest {
                 DayCellLayout(
                     background = { Box(modifier = Modifier.size(48.dp)) },
                     center = { Text("28", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag(DAY)) },
-                    badge = { Text("28", style = MaterialTheme.typography.labelSmall, modifier = Modifier.testTag(CYCLE_DAY)) },
+                    badge = { Text("28", style = cycleDayStyle(), modifier = Modifier.testTag(CYCLE_DAY)) },
                 )
             }
         }
@@ -139,7 +140,7 @@ class LargeFontLayoutTest {
     }
 
     @Test
-    fun theCycleDayShowsBesideTheDayNumberAtNormalFontSize() {
+    fun theCycleDayShowsAboveTheDayNumberAtNormalFontSize() {
         setDayCell(fontScale = 1f)
 
         assertTrue(isPlaced(CYCLE_DAY))

@@ -1,11 +1,17 @@
 package com.fernandoyz.lottie.presentation.common
 
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,19 +24,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,8 +57,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.fernandoyz.lottie.R
+import kotlin.math.roundToInt
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.DayMark
 import com.fernandoyz.lottie.presentation.calendar.nameRes
@@ -90,7 +105,7 @@ fun MonthCalendar(
     onDayLongClick: ((LocalDate) -> Unit)? = null,
     ovulationDaysFor: (YearMonth) -> Set<LocalDate> = { emptySet() },
     fertileDaysFor: (YearMonth) -> Set<LocalDate> = { emptySet() },
-    loggedDays: Set<LocalDate> = emptySet(),
+    logBadges: Map<LocalDate, DayLogBadge> = emptyMap(),
     cycleDaysFor: (YearMonth) -> Map<LocalDate, Int> = { emptyMap() },
     phasesFor: (YearMonth) -> Map<LocalDate, CyclePhase> = { emptyMap() },
 ) {
@@ -126,7 +141,7 @@ fun MonthCalendar(
                 marks = marksFor(month),
                 ovulationDays = ovulationDaysFor(month),
                 fertileDays = fertileDaysFor(month),
-                loggedDays = loggedDays,
+                logBadges = logBadges,
                 today = today,
                 cycleDays = cycleDaysFor(month),
                 phases = phasesFor(month),
@@ -150,7 +165,7 @@ fun WeekStrip(
     modifier: Modifier = Modifier,
     ovulationDaysFor: (YearMonth) -> Set<LocalDate> = { emptySet() },
     fertileDaysFor: (YearMonth) -> Set<LocalDate> = { emptySet() },
-    loggedDays: Set<LocalDate> = emptySet(),
+    logBadges: Map<LocalDate, DayLogBadge> = emptyMap(),
     phasesFor: (YearMonth) -> Map<LocalDate, CyclePhase> = { emptyMap() },
     /** home-day-focus: the focused day (null: today) and the long press that opens its detail. */
     selectedDay: LocalDate? = null,
@@ -161,28 +176,55 @@ fun WeekStrip(
     val marks = months.flatMap { marksFor(it).entries }.associate { it.key to it.value }
     val ovulationDays = months.flatMap(ovulationDaysFor).toSet()
     val fertileDays = months.flatMap(fertileDaysFor).toSet()
+    val selectable = selectedDay != null || onDayLongClick != null
+    val selectedIndex = if (selectable) days.indexOf(selectedDay ?: today) else -1
+    val haptics = LocalHapticFeedback.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         WeekdayHeader()
-        Row(modifier = Modifier.fillMaxWidth()) {
-            days.forEach { date ->
-                Box(modifier = Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
-                    DayCell(
-                        date = date,
-                        mark = marks[date],
-                        isToday = date == today,
-                        isOvulation = date in ovulationDays,
-                        isFertile = date in fertileDays,
-                        isLogged = date in loggedDays,
-                        cycleDay = null,
-                        phase = phases[date],
-                        onClick = { onDayClick(date) },
-                        onLongClick = onDayLongClick?.let { { it(date) } },
-                        isSelected = if (selectedDay != null || onDayLongClick != null) date == (selectedDay ?: today) else null,
-                    )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (selectedIndex >= 0) SelectionTile(index = selectedIndex, weekKey = days.first(), cellSize = maxWidth / days.size)
+            Row(modifier = Modifier.fillMaxWidth()) {
+                days.forEach { date ->
+                    Box(modifier = Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                        DayCell(
+                            date = date,
+                            mark = marks[date],
+                            isToday = date == today,
+                            isOvulation = date in ovulationDays,
+                            isFertile = date in fertileDays,
+                            logBadge = logBadges[date],
+                            cycleDay = null,
+                            phase = phases[date],
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                onDayClick(date)
+                            },
+                            onLongClick = onDayLongClick?.let { { it(date) } },
+                            isSelected = if (selectable) date == (selectedDay ?: today) else null,
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+/**
+ * home-day-focus: the soft round tile behind the focused week day. It slides with a light spring
+ * from the previous day; a new week ([weekKey]) places it without sliding across.
+ */
+@Composable
+private fun SelectionTile(index: Int, weekKey: LocalDate, cellSize: Dp) {
+    val position = remember(weekKey) { Animatable(index.toFloat()) }
+    LaunchedEffect(weekKey, index) {
+        position.animateTo(index.toFloat(), spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow))
+    }
+    Box(
+        modifier = Modifier
+            .offset { IntOffset((position.value * cellSize.toPx()).roundToInt(), 0) }
+            .size(cellSize)
+            .background(MaterialTheme.colorScheme.secondaryContainer, SelectedShape),
+    )
 }
 
 @Composable
@@ -206,7 +248,7 @@ internal fun MonthGrid(
     marks: Map<LocalDate, DayMark>,
     ovulationDays: Set<LocalDate>,
     fertileDays: Set<LocalDate>,
-    loggedDays: Set<LocalDate>,
+    logBadges: Map<LocalDate, DayLogBadge>,
     today: LocalDate,
     cycleDays: Map<LocalDate, Int>,
     phases: Map<LocalDate, CyclePhase>,
@@ -228,7 +270,7 @@ internal fun MonthGrid(
                                 isToday = date == today,
                                 isOvulation = date in ovulationDays,
                                 isFertile = date in fertileDays,
-                                isLogged = date in loggedDays,
+                                logBadge = logBadges[date],
                                 cycleDay = cycleDays[date],
                                 phase = phases[date],
                                 onClick = onDayClick?.let { click -> { click(date) } },
@@ -250,7 +292,7 @@ private fun DayCell(
     isToday: Boolean,
     isOvulation: Boolean,
     isFertile: Boolean,
-    isLogged: Boolean,
+    logBadge: DayLogBadge?,
     cycleDay: Int?,
     phase: CyclePhase?,
     onClick: (() -> Unit)?,
@@ -275,7 +317,7 @@ private fun DayCell(
         CyclePhase.Follicular, CyclePhase.Luteal -> stringResource(R.string.calendar_day_phase, phaseDescription, stringResource(phase.nameRes()).lowercase())
         else -> phaseDescription
     }
-    val loggedDescription = if (isLogged) stringResource(R.string.calendar_day_logged, spokenPhase) else spokenPhase
+    val loggedDescription = if (logBadge != null) stringResource(R.string.calendar_day_logged, spokenPhase) else spokenPhase
     val description = if (isToday) stringResource(R.string.calendar_day_today, loggedDescription) else loggedDescription
     val fertileBackground = MaterialTheme.colorScheme.tertiaryContainer
     val detailLabel = stringResource(R.string.calendar_day_detail_action)
@@ -283,16 +325,25 @@ private fun DayCell(
     val textColor = when (mark) {
         DayMark.Registered -> MaterialTheme.colorScheme.onPrimary
         DayMark.Upcoming -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> phase?.let { phaseColor(it) } ?: Color.Unspecified
+        // today-ring: today's number takes the brand rose, matching its ring.
+        else -> if (isToday) primary else phase?.let { phaseColor(it) } ?: Color.Unspecified
     }
+    // Badges sit on the day's own fill: light on a registered (filled) day, brand colours elsewhere.
+    val badgeTint = if (mark == DayMark.Registered) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.loggedDot
+    val ovulationTint = if (mark == DayMark.Registered) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.ovulationDot
     Box(
         modifier = Modifier
             .fillMaxSize()
-            // home-day-focus: the focused week day sits on a soft tile, behind its marks.
-            .then(if (isSelected == true) Modifier.background(MaterialTheme.colorScheme.secondaryContainer, SelectedShape) else Modifier)
+            // The press ripple follows the round day, not the square cell. In the week strip the
+            // sliding tile drawn by WeekStrip is the feedback, so there is no ripple on top of it.
             .then(
                 if (interactive) {
-                    Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
+                    Modifier.clip(CircleShape).combinedClickable(
+                        interactionSource = null,
+                        indication = if (isSelected != null) null else ripple(),
+                        onClick = { onClick?.invoke() },
+                        onLongClick = onLongClick,
+                    )
                 } else {
                     Modifier
                 },
@@ -318,17 +369,18 @@ private fun DayCell(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(1.dp)
-                            .then(if (isToday) Modifier.border(TODAY_RING_WIDTH, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                            .then(if (isToday) Modifier.border(TODAY_RING_WIDTH, primary, CircleShape) else Modifier)
                             .padding(if (isToday && (mark != null || isFertile)) TODAY_RING_WIDTH + TODAY_RING_GAP else 1.dp)
                             .then(if (isFertile && mark == null) Modifier.background(fertileBackground, CircleShape) else Modifier)
                             .dayMark(mark, primary, MaterialTheme.colorScheme.primaryContainer),
                     ) {
                         Row(
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(1.dp),
                         ) {
-                            if (isLogged) Dot(MaterialTheme.colorScheme.loggedDot)
-                            if (isOvulation) Dot(MaterialTheme.colorScheme.ovulationDot)
+                            // Decorative: the cell's description already says "registrado" and "ovulación".
+                            if (logBadge != null) Badge(logBadge.icon, badgeTint)
+                            if (isOvulation) Badge(R.drawable.ic_day_ovulation, ovulationTint)
                         }
                     }
                 },
@@ -341,11 +393,13 @@ private fun DayCell(
                     )
                 },
                 badge = {
+                    // The cycle day: a small, light number above the date, inside the day's circle,
+                    // in the date's own colour so it reads on a filled period day too.
                     if (cycleDay != null) {
                         Text(
                             text = cycleDay.toString(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall,
+                            color = (if (textColor == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else textColor).copy(alpha = 0.7f),
+                            style = cycleDayStyle(),
                         )
                     }
                 },
@@ -359,8 +413,8 @@ private const val DAY_CELL_MAX_FONT_SCALE = 1.3f
 
 /**
  * A day cell: [background] fills the cell, [center] (the day number) sits in the middle and [badge]
- * (the cycle day) in the top start corner. The badge is left out when its box would overlap the
- * center's box, which happens with large fonts or narrow cells.
+ * (the cycle day) centred in the gap above it. The badge is left out when it does not fit in that
+ * gap, which happens with large fonts or narrow cells.
  */
 @Composable
 internal fun DayCellLayout(
@@ -377,20 +431,24 @@ internal fun DayCellLayout(
         val badgePlaceables = badgeMeasurables.map { it.measure(loose) }
         val width = backgroundPlaceables.maxOfOrNull { it.width } ?: constraints.minWidth
         val height = backgroundPlaceables.maxOfOrNull { it.height } ?: constraints.minHeight
-        val centerWidth = centerPlaceables.maxOfOrNull { it.width } ?: 0
         val centerHeight = centerPlaceables.maxOfOrNull { it.height } ?: 0
-        val centerLeft = (width - centerWidth) / 2
         val centerTop = (height - centerHeight) / 2
         layout(width, height) {
             backgroundPlaceables.forEach { it.place(0, 0) }
             centerPlaceables.forEach { it.place((width - it.width) / 2, (height - it.height) / 2) }
-            // Boxes at the top start corner overlap the centered box when they reach it on both axes.
+            // The badge sits above the centred box, so it only shows when it fits in the gap over it.
             badgePlaceables
-                .filter { centerWidth == 0 || it.width <= centerLeft || it.height <= centerTop }
-                .forEach { it.place(0, 0) }
+                .filter { centerHeight == 0 || it.height <= centerTop }
+                .forEach { it.place((width - it.width) / 2, ((centerTop - it.height) / 2).coerceAtLeast(0)) }
         }
     }
 }
+
+
+/** The cycle day: 9 sp, regular weight, no extra line height, so it fits above the date. */
+@Composable
+internal fun cycleDayStyle(): ComposeTextStyle =
+    MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp).tight()
 
 /** Day-number colour per phase (PHASE_COLORS §1); menstrual days keep their own mark. Theme colours until the design stage. */
 @Composable
@@ -404,6 +462,25 @@ private fun phaseColor(phase: CyclePhase): Color = when (phase) {
 @Composable
 private fun Dot(color: Color) {
     Box(modifier = Modifier.size(6.dp).background(color, CircleShape))
+}
+
+@Composable
+private fun LegendIcon(@DrawableRes icon: Int, tint: Color) {
+    Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+    }
+}
+
+private fun DayLogBadge.legendRes(): Int = when (this) {
+    DayLogBadge.Sex -> R.string.calendar_legend_sex
+    DayLogBadge.Mood -> R.string.calendar_legend_mood
+    DayLogBadge.Several -> R.string.calendar_legend_several
+    DayLogBadge.Other -> R.string.calendar_legend_logged
+}
+
+@Composable
+private fun Badge(@DrawableRes icon: Int, tint: Color) {
+    Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(BADGE_SIZE))
 }
 
 private fun Modifier.dayMark(mark: DayMark?, primary: Color, primaryContainer: Color): Modifier = when (mark) {
@@ -423,9 +500,7 @@ fun CalendarLegend(modifier: Modifier = Modifier, showEstimated: Boolean = true)
             LegendRow(mark = DayMark.Estimated, label = stringResource(R.string.calendar_legend_estimated))
             PhaseLegendRow(CyclePhase.Follicular, stringResource(R.string.calendar_legend_follicular))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-                    Box(modifier = Modifier.size(6.dp).background(MaterialTheme.colorScheme.ovulationDot, CircleShape))
-                }
+                LegendIcon(R.drawable.ic_day_ovulation, MaterialTheme.colorScheme.ovulationDot)
                 Text(text = stringResource(R.string.calendar_legend_ovulation), style = MaterialTheme.typography.bodyMedium)
             }
             PhaseLegendRow(CyclePhase.Luteal, stringResource(R.string.calendar_legend_luteal))
@@ -433,11 +508,13 @@ fun CalendarLegend(modifier: Modifier = Modifier, showEstimated: Boolean = true)
                 Box(modifier = Modifier.size(18.dp).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape))
                 Text(text = stringResource(R.string.calendar_legend_fertile), style = MaterialTheme.typography.bodyMedium)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-                    Box(modifier = Modifier.size(6.dp).background(MaterialTheme.colorScheme.loggedDot, CircleShape))
+            // One row per log badge; the heart is left out while sexual content is hidden.
+            val hideSexualContent = LocalHideSexualContent.current
+            DayLogBadge.entries.filter { it != DayLogBadge.Sex || !hideSexualContent }.forEach { badge ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LegendIcon(badge.icon, MaterialTheme.colorScheme.loggedDot)
+                    Text(text = stringResource(badge.legendRes()), style = MaterialTheme.typography.bodyMedium)
                 }
-                Text(text = stringResource(R.string.calendar_legend_logged), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -469,7 +546,8 @@ private fun ComposeTextStyle.tight(): ComposeTextStyle = copy(
     lineHeightStyle = LineHeightStyle(alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.Both),
 )
 
-private val TODAY_RING_WIDTH = 2.dp
+private val BADGE_SIZE = 9.dp
+private val TODAY_RING_WIDTH = 1.5.dp
 private val TODAY_RING_GAP = 2.dp
 private val SelectedShape = CircleShape
 
@@ -478,4 +556,4 @@ private val SelectedShape = CircleShape
  * the daily-log dot in a neutral grey, so the two never look alike. Theme colours until the design stage.
  */
 internal val ColorScheme.ovulationDot: Color get() = primary
-internal val ColorScheme.loggedDot: Color get() = outline
+internal val ColorScheme.loggedDot: Color get() = secondary

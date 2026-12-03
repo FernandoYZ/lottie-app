@@ -80,7 +80,6 @@ data class CalendarUiState(
         selectedDay?.let { CalendarEditing.detailActions(it, records, today, periodLengthDays) }.orEmpty()
     }
 
-    val loggedDays: Set<LocalDate> = logs.keys
 
     fun ovulationDaysFor(month: YearMonth): Set<LocalDate> = monthData[month]?.ovulationDays ?: CyclePhases.ovulationDays(month, records, estimate, today)
 
