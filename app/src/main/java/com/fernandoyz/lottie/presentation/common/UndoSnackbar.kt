@@ -1,23 +1,55 @@
 package com.fernandoyz.lottie.presentation.common
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.HistoryChange
 
 /**
  * "Menstruación registrada · Deshacer" after a history change (undo-snackbars S1). It stays a few seconds;
- * closing it keeps the change.
+ * closing it keeps the change. Drawn as a Lottie card: a white rounded card with a check, a soft
+ * "Deshacer" pill and a thin rose line that shrinks while the undo is still possible.
  */
 @Composable
 fun UndoSnackbar(change: HistoryChange?, onUndo: () -> Unit, onDismissed: () -> Unit, modifier: Modifier = Modifier) {
@@ -45,5 +77,87 @@ fun UndoSnackbar(change: HistoryChange?, onUndo: () -> Unit, onDismissed: () -> 
     }
     // Leaving the screen closes it for good: coming back must not offer an old change again.
     DisposableEffect(Unit) { onDispose { currentOnDismissed() } }
-    SnackbarHost(host, modifier)
+    SnackbarHost(host, modifier) { data -> UndoCard(data) }
 }
+
+@Composable
+private fun UndoCard(data: SnackbarData) {
+    // The same timeout SnackbarHost applies (longer with accessibility services), so the line ends with it.
+    val accessibility = LocalAccessibilityManager.current
+    val timeoutMs = remember(accessibility) {
+        accessibility?.calculateRecommendedTimeoutMillis(LONG_DURATION_MS, containsIcons = true, containsText = true, containsControls = true)
+            ?: LONG_DURATION_MS
+    }
+    val remaining = remember(data) { Animatable(1f) }
+    LaunchedEffect(data) { remaining.animateTo(0f, tween(timeoutMs.toInt(), easing = LinearEasing)) }
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = 8.dp,
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Column {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(32.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_solar_check_circle_linear),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Text(
+                    text = data.visuals.message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                data.visuals.actionLabel?.let { label ->
+                    FilledTonalButton(onClick = data::performAction) { Text(label) }
+                }
+                IconButton(onClick = data::dismiss) {
+                    Icon(
+                        painterResource(R.drawable.ic_solar_close_circle_linear),
+                        contentDescription = stringResource(R.string.action_close),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            // Time left to undo: a thin rose line that shrinks from the start.
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 6.dp)
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .graphicsLayer {
+                            scaleX = remaining.value
+                            transformOrigin = TransformOrigin(0f, 0.5f)
+                        }
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                )
+            }
+        }
+    }
+}
+
+/** SnackbarDuration.Long before the accessibility adjustment. */
+private const val LONG_DURATION_MS = 10_000L
