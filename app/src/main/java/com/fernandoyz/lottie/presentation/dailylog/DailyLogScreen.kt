@@ -48,6 +48,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -79,6 +81,15 @@ import com.fernandoyz.lottie.domain.model.Symptom
 import com.fernandoyz.lottie.presentation.common.LevelScale
 import com.fernandoyz.lottie.presentation.common.MoodFaces
 import com.fernandoyz.lottie.presentation.common.formatLongDate
+
+const val DAILY_LOG_BACK_TAG = "daily_log_back"
+const val DAILY_LOG_PREVIOUS_DAY_TAG = "daily_log_previous_day"
+const val DAILY_LOG_NEXT_DAY_TAG = "daily_log_next_day"
+const val DAILY_LOG_DATE_TAG = "daily_log_date"
+const val DAILY_LOG_WATER_REMOVE_TAG = "daily_log_water_remove"
+const val DAILY_LOG_WATER_ADD_TAG = "daily_log_water_add"
+const val DAILY_LOG_NOTE_TITLE_TAG = "daily_log_note_title"
+const val DAILY_LOG_NOTE_TAG = "daily_log_note"
 
 /** Stateful container: connects [DailyLogViewModel] with the stateless [DailyLogScreen]. */
 @Composable
@@ -132,7 +143,7 @@ fun DailyLogScreen(
     var searchOpen by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
     Column(modifier = modifier.fillMaxSize()) {
         Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = onBack, modifier = Modifier.testTag(DAILY_LOG_BACK_TAG)) {
                 Icon(painterResource(R.drawable.ic_solar_arrow_left_linear), contentDescription = stringResource(R.string.daily_log_back))
             }
             Spacer(Modifier.weight(1f))
@@ -170,7 +181,7 @@ private fun DayHeader(uiState: DailyLogUiState, onPreviousDay: () -> Unit, onNex
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onPreviousDay) {
+        IconButton(onClick = onPreviousDay, modifier = Modifier.testTag(DAILY_LOG_PREVIOUS_DAY_TAG)) {
             Icon(painterResource(R.drawable.ic_solar_alt_arrow_left_linear), contentDescription = stringResource(R.string.daily_log_previous_day))
         }
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -182,7 +193,7 @@ private fun DayHeader(uiState: DailyLogUiState, onPreviousDay: () -> Unit, onNex
                 },
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.semantics { heading() }.testTag(DAILY_LOG_DATE_TAG),
             )
             uiState.cycleDay?.let {
                 Text(
@@ -192,7 +203,7 @@ private fun DayHeader(uiState: DailyLogUiState, onPreviousDay: () -> Unit, onNex
                 )
             }
         }
-        IconButton(onClick = onNextDay, enabled = uiState.canGoNext) {
+        IconButton(onClick = onNextDay, enabled = uiState.canGoNext, modifier = Modifier.testTag(DAILY_LOG_NEXT_DAY_TAG)) {
             Icon(painterResource(R.drawable.ic_solar_alt_arrow_right_linear), contentDescription = stringResource(R.string.daily_log_next_day))
         }
     }
@@ -448,10 +459,10 @@ private fun WaterCard(waterMl: Int, onRemove: () -> Unit, onAdd: () -> Unit) {
             // material-icons-core has no "remove" icon, so both buttons use text signs with a spoken label.
             val removeLabel = stringResource(R.string.daily_log_water_remove)
             val addLabel = stringResource(R.string.daily_log_water_add)
-            FilledTonalIconButton(onClick = onRemove, enabled = waterMl > 0, modifier = Modifier.semantics { contentDescription = removeLabel }) {
+            FilledTonalIconButton(onClick = onRemove, enabled = waterMl > 0, modifier = Modifier.semantics { contentDescription = removeLabel }.testTag(DAILY_LOG_WATER_REMOVE_TAG)) {
                 Text("−", style = MaterialTheme.typography.titleLarge)
             }
-            FilledTonalIconButton(onClick = onAdd, modifier = Modifier.semantics { contentDescription = addLabel }) {
+            FilledTonalIconButton(onClick = onAdd, modifier = Modifier.semantics { contentDescription = addLabel }.testTag(DAILY_LOG_WATER_ADD_TAG)) {
                 Text("+", style = MaterialTheme.typography.titleLarge)
             }
         }
@@ -539,7 +550,9 @@ private fun CategoryCard(@StringRes title: Int, content: @Composable () -> Unit)
 
 @Composable
 private fun OptionChip(@StringRes label: Int, selected: Boolean, onClick: () -> Unit) {
-    LottieChip(stringResource(label), selected, onClick)
+    // e2e: named after the label's string resource, such as "log_option_mood_happy".
+    val tag = "log_option_" + LocalResources.current.getResourceEntryName(label)
+    LottieChip(stringResource(label), selected, onClick, Modifier.testTag(tag))
 }
 
 @Composable
@@ -564,7 +577,7 @@ private fun JournalCard(storedTitle: String, storedNote: String, onTitleChange: 
                 label = { Text(stringResource(R.string.daily_log_note_title)) },
                 singleLine = true,
                 supportingText = counter(title.length, DailyLogEditing.NOTE_TITLE_MAX_LENGTH),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag(DAILY_LOG_NOTE_TITLE_TAG),
             )
             OutlinedTextField(
                 value = text,
@@ -574,7 +587,7 @@ private fun JournalCard(storedTitle: String, storedNote: String, onTitleChange: 
                 },
                 placeholder = { Text(stringResource(R.string.daily_log_note_hint)) },
                 supportingText = counter(text.length, DailyLogEditing.NOTE_MAX_LENGTH),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag(DAILY_LOG_NOTE_TAG),
             )
         }
     }

@@ -7,9 +7,15 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,6 +68,9 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             LottieTheme {
+                // e2e: test tags show up as resource-id, so UiAutomator and Appium can find them.
+                @OptIn(ExperimentalComposeUiApi::class)
+                Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                 val lockState by app.appLock.state.collectAsStateWithLifecycle()
                 // Nothing until the setting is read, so no data flashes before the lock.
                 // While locked the app is not composed at all, so no touch, key, focus or screen reader can reach it.
@@ -91,6 +100,7 @@ class MainActivity : FragmentActivity() {
                             )
                         }
                     }
+                }
                 }
             }
         }

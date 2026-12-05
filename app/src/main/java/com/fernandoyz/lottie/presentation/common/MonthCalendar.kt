@@ -53,6 +53,8 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -118,7 +120,10 @@ fun MonthCalendar(
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            IconButton(onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } }) {
+            IconButton(
+                onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+                modifier = Modifier.testTag(CALENDAR_PREVIOUS_MONTH_TAG),
+            ) {
                 Icon(painterResource(R.drawable.ic_solar_alt_arrow_left_linear), contentDescription = stringResource(R.string.calendar_previous_month))
             }
             Text(
@@ -129,7 +134,10 @@ fun MonthCalendar(
                     .weight(1f)
                     .semantics { heading() },
             )
-            IconButton(onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }) {
+            IconButton(
+                onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+                modifier = Modifier.testTag(CALENDAR_NEXT_MONTH_TAG),
+            ) {
                 Icon(painterResource(R.drawable.ic_solar_alt_arrow_right_linear), contentDescription = stringResource(R.string.calendar_next_month))
             }
         }
@@ -285,6 +293,12 @@ internal fun MonthGrid(
     }
 }
 
+const val CALENDAR_PREVIOUS_MONTH_TAG = "calendar_previous_month"
+const val CALENDAR_NEXT_MONTH_TAG = "calendar_next_month"
+
+/** e2e: one tag per date, such as "day_2026-11-02". */
+fun dayTestTag(date: LocalDate): String = "day_$date"
+
 @Composable
 private fun DayCell(
     date: LocalDate,
@@ -349,6 +363,7 @@ private fun DayCell(
                 },
             )
             .clearAndSetSemantics {
+                testTag = dayTestTag(date)
                 contentDescription = description
                 if (onClick != null) {
                     role = Role.Button

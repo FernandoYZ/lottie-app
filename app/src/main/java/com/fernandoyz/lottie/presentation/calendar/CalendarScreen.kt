@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,6 +74,10 @@ import java.time.YearMonth
 
 /** Months left above the first visible one when "Mes" asks for an earlier year (past-periods S1). */
 private const val LOAD_EARLIER_MARGIN_MONTHS = 3
+
+const val CALENDAR_EDIT_TAG = "calendar_edit"
+const val CALENDAR_EDIT_DONE_TAG = "calendar_edit_done"
+const val CALENDAR_TODAY_TAG = "calendar_today"
 
 /** Stateful container: connects [CalendarViewModel] with the stateless [CalendarScreen]. */
 @Composable
@@ -271,11 +276,11 @@ fun CalendarScreen(
                     )
                     // Editing applies to days, so it lives in "Mes" (CALENDAR_VIEW §2).
                     if (uiState.isEditing) {
-                        Button(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Button(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally).testTag(CALENDAR_EDIT_DONE_TAG)) {
                             Text(stringResource(R.string.calendar_edit_done))
                         }
                     } else {
-                        OutlinedButton(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        OutlinedButton(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally).testTag(CALENDAR_EDIT_TAG)) {
                             Text(stringResource(R.string.calendar_edit))
                         }
                     }
@@ -302,7 +307,8 @@ fun CalendarScreen(
             icon = { Icon(painterResource(if (direction == TodayDirection.Up) R.drawable.ic_solar_alt_arrow_up_linear else R.drawable.ic_solar_alt_arrow_down_linear), contentDescription = null) },
             text = { Text(todayLabel) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp).padding(bottom = 48.dp)
-                .semantics { contentDescription = todayLabel },
+                .semantics { contentDescription = todayLabel }
+                .testTag(CALENDAR_TODAY_TAG),
         )
     }
     }

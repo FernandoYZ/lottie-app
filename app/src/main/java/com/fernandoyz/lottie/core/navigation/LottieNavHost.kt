@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -325,6 +326,8 @@ private fun BottomBar(navController: NavController, currentRoute: String?) {
             val selected = tab.route == currentRoute
             NavigationBarItem(
                 selected = selected,
+                // e2e: "nav_tab_home", "nav_tab_calendar", "nav_tab_history", "nav_tab_settings".
+                modifier = Modifier.testTag("nav_tab_" + tab.name.lowercase()),
                 onClick = {
                     navController.navigate(tab.route) {
                         // Home is always the root after the onboarding: keep one copy of each tab.

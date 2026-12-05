@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +45,8 @@ import com.fernandoyz.lottie.presentation.history.messageRes
 import com.fernandoyz.lottie.ui.theme.LottieTheme
 import java.time.LocalDate
 import java.time.YearMonth
+
+const val SETUP_SAVE_BUTTON_TAG = "setup_save_button"
 
 /** Stateful container: connects [SetupViewModel] with the stateless [SetupScreen]. */
 @Composable
@@ -136,7 +139,7 @@ fun SetupScreen(
             )
         }
 
-        Button(onClick = onConfirm, enabled = uiState.canConfirm, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = onConfirm, enabled = uiState.canConfirm, modifier = Modifier.fillMaxWidth().testTag(SETUP_SAVE_BUTTON_TAG)) {
             if (uiState.isSaving) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
             } else {

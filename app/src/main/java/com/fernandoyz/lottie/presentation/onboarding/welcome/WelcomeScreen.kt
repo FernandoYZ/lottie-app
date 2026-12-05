@@ -11,11 +11,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.ui.theme.LottieTheme
+
+const val WELCOME_START_BUTTON_TAG = "welcome_start_button"
 
 @Composable
 fun WelcomeScreen(onStart: () -> Unit, modifier: Modifier = Modifier) {
@@ -27,7 +30,7 @@ fun WelcomeScreen(onStart: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Text(text = stringResource(R.string.welcome_title), style = MaterialTheme.typography.headlineMedium)
         Text(text = stringResource(R.string.welcome_body), style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = onStart, modifier = Modifier.fillMaxWidth().testTag(WELCOME_START_BUTTON_TAG)) {
             Text(stringResource(R.string.welcome_start))
         }
     }

@@ -41,9 +41,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.HistoryChange
+
+const val UNDO_BUTTON_TAG = "undo_button"
 
 /**
  * "Menstruación registrada · Deshacer" after a history change (undo-snackbars S1). It stays a few seconds;
@@ -121,7 +124,7 @@ private fun UndoCard(data: SnackbarData) {
                     modifier = Modifier.weight(1f),
                 )
                 data.visuals.actionLabel?.let { label ->
-                    FilledTonalButton(onClick = data::performAction) { Text(label) }
+                    FilledTonalButton(onClick = data::performAction, modifier = Modifier.testTag(UNDO_BUTTON_TAG)) { Text(label) }
                 }
                 IconButton(onClick = data::dismiss) {
                     Icon(

@@ -28,6 +28,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CycleDayInfo
@@ -60,7 +63,18 @@ fun DayDetailSheet(
     onAction: (DayAction) -> Unit = {},
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        DayDetailContent(date = date, mark = mark, info = info, log = log, onOpenDailyLog = onOpenDailyLog, actions = actions, onAction = onAction)
+        // e2e: the sheet is its own window, so it repeats the root's testTagsAsResourceId.
+        @OptIn(ExperimentalComposeUiApi::class)
+        DayDetailContent(
+            date = date,
+            mark = mark,
+            info = info,
+            log = log,
+            onOpenDailyLog = onOpenDailyLog,
+            actions = actions,
+            onAction = onAction,
+            modifier = Modifier.semantics { testTagsAsResourceId = true },
+        )
     }
 }
 
@@ -130,14 +144,14 @@ fun DayDetailContent(
         if (actions.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 actions.forEach { action ->
-                    OutlinedButton(onClick = { onAction(action) }, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { onAction(action) }, modifier = Modifier.weight(1f).testTag(action.testTag())) {
                         Text(stringResource(action.labelRes()))
                     }
                 }
             }
         }
         onOpenDailyLog?.let { open ->
-            Button(onClick = open, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = open, modifier = Modifier.fillMaxWidth().testTag(DAY_DETAIL_LOG_TAG)) {
                 Text(stringResource(R.string.day_detail_log_action))
             }
         }
@@ -185,6 +199,16 @@ private fun DayMark.tagRes(): Int = when (this) {
     DayMark.Registered -> R.string.day_detail_mark_registered
     DayMark.Upcoming -> R.string.day_detail_mark_upcoming
     DayMark.Estimated -> R.string.day_detail_mark_estimated
+}
+
+const val DAY_DETAIL_LOG_TAG = "day_detail_log"
+
+/** e2e: "day_detail_add", "day_detail_change_end", "day_detail_delete" or "day_detail_start_in_future". */
+private fun DayAction.testTag(): String = when (this) {
+    is DayAction.Add -> "day_detail_add"
+    is DayAction.ChangeEnd -> "day_detail_change_end"
+    is DayAction.Delete -> "day_detail_delete"
+    DayAction.StartInFuture -> "day_detail_start_in_future"
 }
 
 @StringRes

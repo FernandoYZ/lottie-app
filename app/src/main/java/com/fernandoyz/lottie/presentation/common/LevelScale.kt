@@ -32,6 +32,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,6 +62,8 @@ fun LevelScale(
     icons: List<Int>? = null,
 ) {
     val name = stringResource(title)
+    // e2e: each step is "<title resource>_<level>", such as "daily_log_mood_level_3".
+    val tagPrefix = LocalResources.current.getResourceEntryName(title)
     val haptics = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -86,7 +90,8 @@ fun LevelScale(
                                 onSelect(level)
                             },
                         )
-                        .semantics { contentDescription = spoken },
+                        .semantics { contentDescription = spoken }
+                        .testTag(tagPrefix + "_" + level),
                     contentAlignment = Alignment.Center,
                 ) {
                     val face = icons?.getOrNull(level - 1)
