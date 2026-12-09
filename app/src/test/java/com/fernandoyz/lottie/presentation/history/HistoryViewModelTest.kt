@@ -73,6 +73,23 @@ class HistoryViewModelTest {
         assertEquals(setupEnd, state.records.single().endDate)
     }
 
+    // A gap over 90 days leaves no mean, but no cycle was excluded: History must say so, not "all excluded".
+    @Test
+    fun `a cycle over 90 days is told apart from excluded cycles`() = runTest {
+        repository.add(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 6), today)
+        repository.add(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 5), today)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
+
+        assertNull(vm.uiState.value.averageCycleLengthDays)
+        assertTrue(vm.uiState.value.cyclesTooLong)
+        assertFalse(vm.uiState.value.allCyclesExcluded)
+
+        vm.onCycleExcludedChanged(LocalDate.of(2026, 1, 2), excluded = true)
+
+        assertTrue(vm.uiState.value.allCyclesExcluded)
+        assertFalse(vm.uiState.value.cyclesTooLong)
+    }
+
     @Test
     fun `records are listed newest first`() = runTest {
         repository.add(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5), today)

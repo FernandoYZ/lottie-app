@@ -119,14 +119,20 @@ data class HistoryUiState(
 
     val averagePeriodLengthDays: Int? by lazy { CycleStatistics.averagePeriodLengthDays(records, today, adjustments.excludedRecordIds) }
 
-    /** Every past cycle is excluded, so there is no mean although there are enough menstruations. */
-    val allCyclesExcluded: Boolean by lazy { averageCycleLengthDays == null && records.size >= 2 }
-
     /** Starts of the cycles left out of the means; the current one never is. */
     val excludedStarts: Set<LocalDate> by lazy {
         CycleStatistics.effectiveExclusions(records, adjustments.excludedRecordIds)
         .let { ids -> records.filter { it.id in ids }.map { it.startDate }.toSet() }
     }
+
+    /** Every past cycle is excluded, so there is no mean although there are enough menstruations. */
+    val allCyclesExcluded: Boolean by lazy {
+        averageCycleLengthDays == null && records.size >= 2 &&
+            records.map { it.startDate }.sorted().dropLast(1).all { it in excludedStarts }
+    }
+
+    /** No mean although there are enough menstruations, because the cycles left are over [CycleStatistics.MAX_CYCLE_LENGTH_DAYS]. */
+    val cyclesTooLong: Boolean by lazy { averageCycleLengthDays == null && records.size >= 2 && !allCyclesExcluded }
 
     /** "¿Retraso?" is offered while Home shows "Menstruación estimada hoy" or "Retraso de N días" (PREDICTIONS §5.1). */
     val canDelay: Boolean by lazy { homeStatus.headline.let { it is HomeHeadline.PeriodToday || it is HomeHeadline.Delay } }

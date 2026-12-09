@@ -117,7 +117,7 @@ fun HistoryScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // tab-titles: no "Historial" title, the bottom bar already says it.
-            item { Summary(uiState.averageCycleLengthDays, uiState.averagePeriodLengthDays, uiState.allCyclesExcluded) }
+            item { Summary(uiState.averageCycleLengthDays, uiState.averagePeriodLengthDays, uiState.allCyclesExcluded, uiState.cyclesTooLong) }
             val longest = maxOf(
                 uiState.cycles.maxOf { it.lengthDays ?: it.dayOfCycle ?: 1 },
                 uiState.averageCycleLengthDays ?: 1,
@@ -139,14 +139,20 @@ fun HistoryScreen(
 
 /** history-tiles: the two means as big numbers; without data, a dash and the reason behind ⓘ. */
 @Composable
-private fun Summary(averageCycle: Int?, averagePeriod: Int?, allExcluded: Boolean) {
+private fun Summary(averageCycle: Int?, averagePeriod: Int?, allExcluded: Boolean, tooLong: Boolean) {
     // Both tiles as tall as the taller one, also when a label wraps.
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         StatTile(
             value = averageCycle,
             label = stringResource(R.string.history_tile_cycle),
             sentence = averageCycle?.let { pluralStringResource(R.plurals.stats_average_cycle, it, it) }
-                ?: stringResource(if (allExcluded) R.string.stats_average_cycle_all_excluded else R.string.stats_average_cycle_missing),
+                ?: stringResource(
+                    when {
+                        allExcluded -> R.string.stats_average_cycle_all_excluded
+                        tooLong -> R.string.stats_average_cycle_too_long
+                        else -> R.string.stats_average_cycle_missing
+                    },
+                ),
             infoLabel = stringResource(R.string.history_tile_cycle_info),
             modifier = Modifier.weight(1f).fillMaxHeight(),
         )
