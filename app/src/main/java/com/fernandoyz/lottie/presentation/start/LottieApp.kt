@@ -10,6 +10,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -55,6 +56,7 @@ fun LottieApp(
 ) {
     val startViewModel: StartViewModel = viewModel(factory = StartViewModel.factory(setupRepository))
     val startState by startViewModel.startState.collectAsStateWithLifecycle()
+    val session by startViewModel.session.collectAsStateWithLifecycle()
 
     // "Ocultar contenido sexual" (SECURITY §5); hidden until read, and if it cannot be read.
     val hideSexualContent by remember(privacyRepository) { privacyRepository.hideSexualContent.catch { emit(true) } }
@@ -63,6 +65,8 @@ fun LottieApp(
     CompositionLocalProvider(LocalHideSexualContent provides hideSexualContent) {
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding)
+        // A new session after erasing the data drops the old navigation, back stack included.
+        key(session) {
         when (startState) {
             StartState.Loading -> LoadingContent(contentModifier)
             StartState.Error -> ErrorContent(onRetry = startViewModel::retry, modifier = contentModifier)
@@ -77,7 +81,7 @@ fun LottieApp(
                 privacyRepository = privacyRepository,
                 dataEraser = dataEraser,
                 // After erasing everything the app starts again from the welcome screen (SECURITY §2).
-                onDataErased = startViewModel::retry,
+                onDataErased = startViewModel::onDataErased,
                 authenticator = authenticator,
                 clock = clock,
                 backup = backup,
@@ -94,13 +98,14 @@ fun LottieApp(
                 privacyRepository = privacyRepository,
                 dataEraser = dataEraser,
                 // After erasing everything the app starts again from the welcome screen (SECURITY §2).
-                onDataErased = startViewModel::retry,
+                onDataErased = startViewModel::onDataErased,
                 authenticator = authenticator,
                 clock = clock,
                 backup = backup,
                 openDailyLogToday = openDailyLogToday,
                 modifier = contentModifier,
             )
+        }
         }
     }
     }
