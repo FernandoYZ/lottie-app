@@ -279,6 +279,24 @@ class HistoryViewModelTest {
         assertNull(dailyLogRepository.logs.first()[today])
     }
 
+    // The quick log follows the daily log's exclusive options: "None" and "All good" rule out the rest.
+    @Test
+    fun `quick sex and symptoms keep their exclusive options exclusive`() = runTest {
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
+
+        vm.onSexToggled(SexActivity.None)
+        vm.onSexToggled(SexActivity.Protected)
+        vm.onSymptomToggled(Symptom.AllGood)
+        vm.onSymptomToggled(Symptom.Headache)
+        assertEquals(setOf(SexActivity.Protected), dailyLogRepository.logs.first()[today]?.sex)
+        assertEquals(setOf(Symptom.Headache), dailyLogRepository.logs.first()[today]?.symptoms)
+
+        vm.onSexToggled(SexActivity.None)
+        vm.onSymptomToggled(Symptom.AllGood)
+        assertEquals(setOf(SexActivity.None), dailyLogRepository.logs.first()[today]?.sex)
+        assertEquals(setOf(Symptom.AllGood), dailyLogRepository.logs.first()[today]?.symptoms)
+    }
+
     @Test
     fun `two quick toggles on the same day both stay saved`() = runTest {
         val dao = FakeDailyLogDao()

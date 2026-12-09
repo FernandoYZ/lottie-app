@@ -18,6 +18,7 @@ import com.fernandoyz.lottie.domain.CycleHistory
 import com.fernandoyz.lottie.domain.CycleSummary
 import com.fernandoyz.lottie.domain.CyclePhases
 import com.fernandoyz.lottie.domain.CycleStatistics
+import com.fernandoyz.lottie.domain.DailyLogEditing
 import com.fernandoyz.lottie.domain.DayAction
 import com.fernandoyz.lottie.domain.DayMark
 import com.fernandoyz.lottie.domain.HistoryChange
@@ -203,15 +204,13 @@ class HistoryViewModel(
     }
 
     /** home-actions S1: "Sexo" adds or removes [activity] on the action day. */
-    fun onSexToggled(activity: SexActivity) = updateActionDayLog { it.copy(sex = it.sex.toggle(activity)) }
+    fun onSexToggled(activity: SexActivity) = updateActionDayLog { DailyLogEditing.toggleSex(it, activity) }
 
     /** home-actions S1: "Síntomas" adds or removes [symptom] on the action day. */
-    fun onSymptomToggled(symptom: Symptom) = updateActionDayLog { it.copy(symptoms = it.symptoms.toggle(symptom)) }
+    fun onSymptomToggled(symptom: Symptom) = updateActionDayLog { DailyLogEditing.toggleSymptom(it, symptom) }
 
     /** home-actions S1: "Anticonceptivo" marks the method's event of the action day as done, or not. */
     fun onContraceptionToggled() = updateActionDayLog { it.copy(contraception = !it.contraception) }
-
-    private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
 
     /**
      * Changes the action day's log keeping the rest of it. A failed write is not shown here: the daily log
