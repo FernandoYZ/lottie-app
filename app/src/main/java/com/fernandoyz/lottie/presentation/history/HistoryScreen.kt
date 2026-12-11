@@ -37,8 +37,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
+import com.fernandoyz.lottie.presentation.common.exposeTestTags
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -107,12 +110,14 @@ fun HistoryScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.history_empty))
-            Button(onClick = onEditMenstruations) { Text(stringResource(R.string.history_empty_action)) }
+            Text(stringResource(R.string.history_empty), modifier = Modifier.testTag("history_empty"))
+            Button(onClick = onEditMenstruations, modifier = Modifier.testTag("history_empty_action")) {
+                Text(stringResource(R.string.history_empty_action))
+            }
         }
 
         else -> LazyColumn(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize().testTag("history_list"),
             contentPadding = PaddingValues(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -154,6 +159,7 @@ private fun Summary(averageCycle: Int?, averagePeriod: Int?, allExcluded: Boolea
                     },
                 ),
             infoLabel = stringResource(R.string.history_tile_cycle_info),
+            tag = "history_tile_cycle",
             modifier = Modifier.weight(1f).fillMaxHeight(),
         )
         StatTile(
@@ -162,18 +168,20 @@ private fun Summary(averageCycle: Int?, averagePeriod: Int?, allExcluded: Boolea
             sentence = averagePeriod?.let { pluralStringResource(R.plurals.stats_average_period, it, it) }
                 ?: stringResource(if (allExcluded) R.string.stats_average_period_all_excluded else R.string.stats_average_period_missing),
             infoLabel = stringResource(R.string.history_tile_period_info),
+            tag = "history_tile_period",
             modifier = Modifier.weight(1f).fillMaxHeight(),
         )
     }
 }
 
 @Composable
-private fun StatTile(value: Int?, label: String, sentence: String, infoLabel: String, modifier: Modifier) {
+private fun StatTile(value: Int?, label: String, sentence: String, infoLabel: String, tag: String, modifier: Modifier) {
     var showInfo by rememberSaveable { mutableStateOf(false) }
     LottieCard(modifier = modifier) {
         Row(modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
             // Screen readers hear the whole sentence ("Duración media del ciclo: 28 días").
-            Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = sentence }) {
+            // The tag goes in the same semantics block, so the tagged node is the one that carries the sentence.
+            Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = sentence; testTag = tag }) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(text = value?.toString() ?: "—", style = MaterialTheme.typography.displaySmall)
                     if (value != null) {
@@ -187,15 +195,18 @@ private fun StatTile(value: Int?, label: String, sentence: String, infoLabel: St
                 Text(text = label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (value == null) {
-                IconButton(onClick = { showInfo = true }) { Icon(painterResource(R.drawable.ic_solar_info_circle_linear), contentDescription = infoLabel) }
+                IconButton(onClick = { showInfo = true }, modifier = Modifier.testTag("${tag}_info")) {
+                    Icon(painterResource(R.drawable.ic_solar_info_circle_linear), contentDescription = infoLabel)
+                }
             }
         }
     }
     if (showInfo) {
         AlertDialog(
             onDismissRequest = { showInfo = false },
-            text = { Text(sentence) },
+            text = { Text(sentence, modifier = Modifier.testTag("${tag}_info_text")) },
             confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.action_close)) } },
+            modifier = Modifier.exposeTestTags(),
         )
     }
 }
@@ -235,7 +246,10 @@ private fun CycleRow(cycle: CycleSummary, today: LocalDate, longestDays: Int, me
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = stringResource(R.string.summary_open), onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = description }
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                testTag = "history_cycle_${cycle.start}"
+            }
             .padding(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

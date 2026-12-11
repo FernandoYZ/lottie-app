@@ -47,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -157,7 +158,7 @@ fun CycleSummaryScreen(
                 Text(stringResource(R.string.summary_empty), style = MaterialTheme.typography.bodyMedium)
                 // summary-visuals: an empty current cycle is not a dead end.
                 if (cycle.isCurrent) {
-                    Button(onClick = { onOpenDailyLog(uiState.today) }, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { onOpenDailyLog(uiState.today) }, modifier = Modifier.fillMaxWidth().testTag("summary_log_today")) {
                         Text(stringResource(R.string.home_log_today))
                     }
                 }
