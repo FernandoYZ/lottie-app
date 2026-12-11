@@ -523,10 +523,15 @@ private fun ContraceptionCard(@StringRes question: Int, done: Boolean, onToggle:
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .toggleable(value = done, role = Role.Switch, onValueChange = { onToggle() }),
+                    .toggleable(value = done, role = Role.Switch, onValueChange = { onToggle() })
+                    .testTag("daily_log_contraception"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(question), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(
+                    stringResource(question),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f).testTag("daily_log_contraception_question"),
+                )
                 LottieSwitch(checked = done, onCheckedChange = null)
             }
         }

@@ -706,9 +706,14 @@ internal fun ReminderTimeDialog(initial: LocalTime, is24Hour: Boolean, onConfirm
         title = { Text(stringResource(R.string.reminders_time_dialog_title)) },
         text = { TimePicker(state = state) },
         confirmButton = {
-            TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }) { Text(stringResource(R.string.settings_save)) }
+            TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }, modifier = Modifier.testTag("reminder_time_save")) {
+                Text(stringResource(R.string.settings_save))
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("reminder_time_cancel")) { Text(stringResource(R.string.action_cancel)) }
+        },
+        modifier = Modifier.exposeTestTags(),
     )
 }
 
