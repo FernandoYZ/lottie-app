@@ -180,8 +180,9 @@ private fun StatTile(value: Int?, label: String, sentence: String, infoLabel: St
     LottieCard(modifier = modifier) {
         Row(modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
             // Screen readers hear the whole sentence ("Duración media del ciclo: 28 días").
-            // The tag goes in the same semantics block, so the tagged node is the one that carries the sentence.
-            Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = sentence; testTag = tag }) {
+            // The sentence replaces the texts below: merging them next to a description makes Compose split the tile
+            // into two nodes, and the tag would land on the one without the sentence.
+            Column(modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = sentence; testTag = tag }) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(text = value?.toString() ?: "—", style = MaterialTheme.typography.displaySmall)
                     if (value != null) {
