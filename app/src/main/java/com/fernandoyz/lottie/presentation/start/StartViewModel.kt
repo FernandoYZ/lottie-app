@@ -30,7 +30,21 @@ class StartViewModel(private val repository: SetupRepository) : ViewModel() {
         load()
     }
 
+    private val _session = MutableStateFlow(0)
+
+    /**
+     * Grows on every erase, so the app restarts its navigation even when [startState] reads the same
+     * as before: right after the first setup it is still NeedsOnboarding (SECURITY §2).
+     */
+    val session: StateFlow<Int> = _session.asStateFlow()
+
     fun retry() = load()
+
+    /** "Borrar todos los datos" finished: start again from the persisted setup, which is now empty. */
+    fun onDataErased() {
+        _session.value += 1
+        load()
+    }
 
     private fun load() {
         _startState.value = StartState.Loading

@@ -68,8 +68,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import com.fernandoyz.lottie.presentation.common.exposeTestTags
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -273,7 +275,8 @@ fun SettingsScreen(
             .imePadding()
             .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .testTag("settings_screen"),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         // tab-titles: no "Ajustes" title, the bottom bar already says it.
@@ -304,13 +307,18 @@ fun SettingsScreen(
     if (uiState.confirmErase) {
         AlertDialog(
             onDismissRequest = onEraseDismissed,
-            text = { Text(stringResource(R.string.privacy_erase_body)) },
+            text = { Text(stringResource(R.string.privacy_erase_body), modifier = Modifier.testTag("erase_dialog_body")) },
             confirmButton = {
-                TextButton(onClick = onEraseConfirmed) {
+                TextButton(onClick = onEraseConfirmed, modifier = Modifier.testTag("erase_dialog_confirm")) {
                     Text(stringResource(R.string.privacy_erase_confirm), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = onEraseDismissed) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = {
+                TextButton(onClick = onEraseDismissed, modifier = Modifier.testTag("erase_dialog_cancel")) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+            modifier = Modifier.exposeTestTags(),
         )
     }
 }
@@ -352,6 +360,7 @@ private fun CycleCard(
         LengthField(
             input = uiState.periodLengthInput,
             label = R.string.settings_period_label,
+            tag = "settings_period_length",
             placeholder = uiState.learnedPeriodDays.toString(),
             valueInUse = autoValue(uiState.learnedPeriodDays),
             error = uiState.periodLengthError,
@@ -365,6 +374,7 @@ private fun CycleCard(
             LengthField(
                 input = uiState.lutealLengthInput,
                 label = R.string.settings_luteal_label,
+                tag = "settings_luteal_length",
                 placeholder = "14",
                 valueInUse = autoValue(DEFAULT_LUTEAL_DAYS),
                 error = uiState.lutealLengthError,
@@ -412,7 +422,11 @@ private fun CycleCard(
                     Text(stringResource(R.string.action_cancel))
                 }
             }
-            Button(onClick = { focusManager.clearFocus(); onSave() }, enabled = uiState.canSave, modifier = Modifier.weight(1f)) {
+            Button(
+                onClick = { focusManager.clearFocus(); onSave() },
+                enabled = uiState.canSave,
+                modifier = Modifier.weight(1f).testTag("settings_cycle_save"),
+            ) {
                 if (uiState.isSaving) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 } else {
@@ -449,7 +463,9 @@ private fun PrivacySection(
         SettingsRow(
             title = hideSexual,
             icon = R.drawable.ic_solar_eye_closed_linear,
-            modifier = Modifier.toggleable(value = uiState.hideSexualContent, role = Role.Switch, onValueChange = onHideSexualContentChanged),
+            modifier = Modifier
+                .toggleable(value = uiState.hideSexualContent, role = Role.Switch, onValueChange = onHideSexualContentChanged)
+                .testTag("settings_hide_sexual"),
             trailing = {
                 // settings-order: the reassurance sits behind ⓘ.
                 InfoButton(hideSexual) { showHideSexualInfo = true }
@@ -475,14 +491,27 @@ private fun PrivacySection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
         )
-        ActionRow(stringResource(R.string.backup_export), R.drawable.ic_solar_upload_minimalistic_linear, enabled = !uiState.backupBusy, onClick = onExportRequested)
+        ActionRow(
+            stringResource(R.string.backup_export),
+            R.drawable.ic_solar_upload_minimalistic_linear,
+            tag = "settings_export",
+            enabled = !uiState.backupBusy,
+            onClick = onExportRequested,
+        )
         CardDivider()
-        ActionRow(stringResource(R.string.backup_import), R.drawable.ic_solar_download_minimalistic_linear, enabled = !uiState.backupBusy, onClick = onImportRequested)
+        ActionRow(
+            stringResource(R.string.backup_import),
+            R.drawable.ic_solar_download_minimalistic_linear,
+            tag = "settings_import",
+            enabled = !uiState.backupBusy,
+            onClick = onImportRequested,
+        )
         if (uiState.backupBusy) LinearProgressIndicator(modifier = CardTextPadding.fillMaxWidth())
+        val backupMessage = CardTextPadding.testTag("settings_backup_message")
         when (uiState.backupMessage) {
-            BackupMessage.Exported -> InfoText(stringResource(R.string.backup_exported), CardTextPadding)
-            BackupMessage.Imported -> InfoText(stringResource(R.string.backup_imported), CardTextPadding)
-            BackupMessage.FileError -> ErrorText(stringResource(R.string.backup_file_error), CardTextPadding)
+            BackupMessage.Exported -> InfoText(stringResource(R.string.backup_exported), backupMessage)
+            BackupMessage.Imported -> InfoText(stringResource(R.string.backup_imported), backupMessage)
+            BackupMessage.FileError -> ErrorText(stringResource(R.string.backup_file_error), backupMessage)
             null -> Unit
         }
     }
@@ -492,6 +521,7 @@ private fun PrivacySection(
         ActionRow(
             stringResource(R.string.privacy_erase),
             R.drawable.ic_solar_trash_bin_trash_linear,
+            tag = "settings_erase",
             enabled = !uiState.isErasing,
             danger = true,
             onClick = onEraseRequested,
@@ -502,7 +532,7 @@ private fun PrivacySection(
 
 /** A full width tappable row with its icon badge, like a list item. [danger] paints it in the error colour. */
 @Composable
-private fun ActionRow(text: String, @DrawableRes icon: Int, enabled: Boolean, danger: Boolean = false, onClick: () -> Unit) {
+private fun ActionRow(text: String, @DrawableRes icon: Int, tag: String, enabled: Boolean, danger: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     SettingsRow(
         title = text,
@@ -512,7 +542,8 @@ private fun ActionRow(text: String, @DrawableRes icon: Int, enabled: Boolean, da
         iconBackground = if (danger) colors.errorContainer else colors.primaryContainer,
         modifier = Modifier
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA),
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .testTag(tag),
     )
 }
 
@@ -675,9 +706,14 @@ internal fun ReminderTimeDialog(initial: LocalTime, is24Hour: Boolean, onConfirm
         title = { Text(stringResource(R.string.reminders_time_dialog_title)) },
         text = { TimePicker(state = state) },
         confirmButton = {
-            TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }) { Text(stringResource(R.string.settings_save)) }
+            TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }, modifier = Modifier.testTag("reminder_time_save")) {
+                Text(stringResource(R.string.settings_save))
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("reminder_time_cancel")) { Text(stringResource(R.string.action_cancel)) }
+        },
+        modifier = Modifier.exposeTestTags(),
     )
 }
 
@@ -723,7 +759,7 @@ private fun InfoText(text: String, modifier: Modifier = Modifier) {
 
 /** Passwords are kept only in this dialog's memory, never in saved state. */
 @Composable
-private fun PasswordField(value: String, @StringRes label: Int, onValueChange: (String) -> Unit) {
+private fun PasswordField(value: String, @StringRes label: Int, tag: String, onValueChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -731,7 +767,7 @@ private fun PasswordField(value: String, @StringRes label: Int, onValueChange: (
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag(tag),
     )
 }
 
@@ -745,18 +781,26 @@ private fun ExportPasswordDialog(error: BackupPasswordError?, onConfirm: (String
         title = { Text(stringResource(R.string.backup_export)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PasswordField(password, R.string.backup_password) { password = it }
-                PasswordField(confirmation, R.string.backup_password_repeat) { confirmation = it }
+                PasswordField(password, R.string.backup_password, tag = "export_password") { password = it }
+                PasswordField(confirmation, R.string.backup_password_repeat, tag = "export_password_repeat") { confirmation = it }
+                val errorModifier = Modifier.testTag("export_password_error")
                 when (error) {
-                    BackupPasswordError.TooShort -> ErrorText(stringResource(R.string.backup_password_too_short))
-                    BackupPasswordError.Mismatch -> ErrorText(stringResource(R.string.backup_password_mismatch))
+                    BackupPasswordError.TooShort -> ErrorText(stringResource(R.string.backup_password_too_short), errorModifier)
+                    BackupPasswordError.Mismatch -> ErrorText(stringResource(R.string.backup_password_mismatch), errorModifier)
                     null -> Unit
                 }
                 Text(stringResource(R.string.backup_export_warning), style = MaterialTheme.typography.bodyMedium)
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(password, confirmation) }) { Text(stringResource(R.string.backup_continue)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(password, confirmation) }, modifier = Modifier.testTag("export_dialog_continue")) {
+                Text(stringResource(R.string.backup_continue))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("export_dialog_cancel")) { Text(stringResource(R.string.action_cancel)) }
+        },
+        modifier = Modifier.exposeTestTags(),
     )
 }
 
@@ -770,15 +814,22 @@ private fun ImportDialog(wrongPassword: Boolean, busy: Boolean, onConfirm: (Stri
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.backup_import_warning), style = MaterialTheme.typography.bodyMedium)
-                PasswordField(password, R.string.backup_password) { password = it }
-                if (wrongPassword) ErrorText(stringResource(R.string.backup_wrong_password))
+                PasswordField(password, R.string.backup_password, tag = "import_password") { password = it }
+                if (wrongPassword) ErrorText(stringResource(R.string.backup_wrong_password), Modifier.testTag("import_wrong_password"))
                 if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(password) }, enabled = !busy) { Text(stringResource(R.string.backup_import_confirm)) }
+            TextButton(onClick = { onConfirm(password) }, enabled = !busy, modifier = Modifier.testTag("import_dialog_confirm")) {
+                Text(stringResource(R.string.backup_import_confirm))
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.testTag("import_dialog_cancel")) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+        modifier = Modifier.exposeTestTags(),
     )
 }
 
@@ -804,6 +855,7 @@ private fun autoValue(days: Int): String = pluralStringResource(R.plurals.settin
 private fun LengthField(
     input: String,
     @StringRes label: Int,
+    tag: String,
     placeholder: String,
     valueInUse: String,
     error: LengthValidation?,
@@ -824,13 +876,15 @@ private fun LengthField(
         label = { Text(stringResource(label)) },
         placeholder = { Text(placeholder) },
         suffix = { Text(stringResource(R.string.setup_cycle_suffix)) },
-        supportingText = { Text(listOfNotNull(message, valueInUse).joinToString("\n")) },
+        supportingText = {
+            Text(listOfNotNull(message, valueInUse).joinToString("\n"), modifier = Modifier.testTag("${tag}_support"))
+        },
         trailingIcon = { InfoButton(stringResource(label), onInfo) },
         isError = message != null,
         singleLine = true,
         // "Listo" closes the keyboard and leaves the field (settings-cycle-editing).
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag(tag),
     )
 }

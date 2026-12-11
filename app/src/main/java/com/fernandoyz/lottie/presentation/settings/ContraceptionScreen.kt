@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -131,9 +132,9 @@ fun ContraceptionScreen(
 ) {
     var showInfo by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.contraception_title)
-    Column(modifier = modifier.fillMaxSize().imePadding()) {
+    Column(modifier = modifier.fillMaxSize().imePadding().testTag("contraception_screen")) {
         Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = onBack, modifier = Modifier.testTag("contraception_back")) {
                 Icon(painterResource(R.drawable.ic_solar_arrow_left_linear), contentDescription = stringResource(R.string.daily_log_back))
             }
             Text(
@@ -185,11 +186,12 @@ private fun StepContent(
             stringResource(R.string.contraception_step, uiState.stepNumber, uiState.steps.size),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("contraception_step"),
         )
         Text(
             stringResource(uiState.step.titleRes()),
             style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp).semantics { heading() },
+            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp).semantics { heading() }.testTag("contraception_step_title"),
         )
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -207,16 +209,22 @@ private fun StepContent(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (uiState.stepNumber > 1) {
-                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.contraception_previous)) }
+                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f).testTag("contraception_previous")) {
+                    Text(stringResource(R.string.contraception_previous))
+                }
             } else {
                 Spacer(Modifier.weight(1f))
             }
             Button(
                 onClick = if (uiState.isLastStep) onSave else onNext,
                 enabled = uiState.canGoNext,
-                modifier = Modifier.weight(1f),
+                // One button: "Siguiente", and "Guardar" on the last step.
+                modifier = Modifier.weight(1f).testTag("contraception_next"),
             ) {
-                Text(stringResource(if (uiState.isLastStep) R.string.settings_save else R.string.contraception_next))
+                Text(
+                    stringResource(if (uiState.isLastStep) R.string.settings_save else R.string.contraception_next),
+                    modifier = Modifier.testTag("contraception_next_label"),
+                )
             }
         }
     }
@@ -232,7 +240,8 @@ private fun MethodStep(selected: ContraceptiveMethod?, onMethodChosen: (Contrace
             OutlinedCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onMethodChosen(method) }),
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onMethodChosen(method) })
+                    .testTag("contraception_method_${method.tagName()}"),
                 colors = CardDefaults.outlinedCardColors(
                     containerColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
                 ),
@@ -269,7 +278,13 @@ private fun DataStep(
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.semantics { heading() },
         )
-        RadioGroup(PillType.entries, selected = form.pillType, label = { it.labelRes() }, onSelect = onPillTypeChosen)
+        RadioGroup(
+            PillType.entries,
+            selected = form.pillType,
+            label = { it.labelRes() },
+            tag = { "contraception_pill_${it.tagName()}" },
+            onSelect = onPillTypeChosen,
+        )
     }
     if (form.needsYears) {
         NumberField(
@@ -277,6 +292,7 @@ private fun DataStep(
             label = R.string.contraception_years,
             suffix = R.string.contraception_years_suffix,
             error = R.string.contraception_years_error.takeIf { form.yearsError },
+            tag = "contraception_years",
             onValueChange = onYearsChanged,
         )
     }
@@ -286,6 +302,7 @@ private fun DataStep(
             label = R.string.contraception_interval,
             suffix = R.string.setup_cycle_suffix,
             error = R.string.contraception_interval_error.takeIf { form.intervalError },
+            tag = "contraception_interval",
             onValueChange = onIntervalChanged,
         )
     }
@@ -316,6 +333,7 @@ private fun ReminderStep(
         modifier = Modifier
             .fillMaxWidth()
             .toggleable(value = uiState.reminderOn, role = Role.Switch, onValueChange = onReminderToggled)
+            .testTag("contraception_reminder")
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -324,7 +342,9 @@ private fun ReminderStep(
     }
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.reminders_time), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        TextButton(onClick = { showTimePicker = true }) { Text(uiState.reminderTime.format(timeFormat)) }
+        TextButton(onClick = { showTimePicker = true }, modifier = Modifier.testTag("contraception_reminder_time")) {
+            Text(uiState.reminderTime.format(timeFormat), modifier = Modifier.testTag("contraception_reminder_time_value"))
+        }
     }
     OutlinedTextField(
         value = uiState.reminderText,
@@ -332,11 +352,16 @@ private fun ReminderStep(
         label = { Text(stringResource(R.string.reminders_text)) },
         placeholder = { Text(stringResource(ReminderNotifier.originalTextRes(Reminder.Pill))) },
         supportingText = {
-            Text(stringResource(R.string.reminders_text_counter, uiState.reminderText.length, ReminderSettings.MAX_TEXT_LENGTH))
+            Text(
+                stringResource(R.string.reminders_text_counter, uiState.reminderText.length, ReminderSettings.MAX_TEXT_LENGTH),
+                modifier = Modifier.testTag("contraception_reminder_text_counter"),
+            )
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("contraception_reminder_text"),
     )
-    if (uiState.notificationPermissionDenied) ErrorLine(stringResource(R.string.reminders_permission_denied))
+    if (uiState.notificationPermissionDenied) {
+        ErrorLine(stringResource(R.string.reminders_permission_denied), Modifier.testTag("contraception_permission_denied"))
+    }
     if (showTimePicker) {
         ReminderTimeDialog(
             initial = uiState.reminderTime,
@@ -351,8 +376,29 @@ private fun ReminderStep(
 }
 
 @Composable
-private fun ErrorLine(text: String) {
-    Text(text = text, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+private fun ErrorLine(text: String, modifier: Modifier = Modifier) {
+    Text(text = text, color = MaterialTheme.colorScheme.error, modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+/** The method's part of its test tag: "contraception_method_combined_pill". */
+private fun ContraceptiveMethod.tagName(): String = when (this) {
+    ContraceptiveMethod.None -> "none"
+    ContraceptiveMethod.CombinedPill -> "combined_pill"
+    ContraceptiveMethod.ProgestinPill -> "progestin_pill"
+    ContraceptiveMethod.Patch -> "patch"
+    ContraceptiveMethod.Ring -> "ring"
+    ContraceptiveMethod.MonthlyInjection -> "monthly_injection"
+    ContraceptiveMethod.QuarterlyInjection -> "quarterly_injection"
+    ContraceptiveMethod.Implant -> "implant"
+    ContraceptiveMethod.Iud -> "iud"
+    ContraceptiveMethod.Custom -> "custom"
+}
+
+/** The blister type's part of its test tag: "contraception_pill_21_7". */
+private fun PillType.tagName(): String = when (this) {
+    PillType.Days21Plus7 -> "21_7"
+    PillType.Days24Plus4 -> "24_4"
+    PillType.Continuous28 -> "28"
 }
 
 private fun ContraceptionStep.titleRes(): Int = when (this) {

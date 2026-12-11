@@ -73,6 +73,23 @@ class HistoryViewModelTest {
         assertEquals(setupEnd, state.records.single().endDate)
     }
 
+    // A gap over 90 days leaves no mean, but no cycle was excluded: History must say so, not "all excluded".
+    @Test
+    fun `a cycle over 90 days is told apart from excluded cycles`() = runTest {
+        repository.add(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 6), today)
+        repository.add(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 5), today)
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
+
+        assertNull(vm.uiState.value.averageCycleLengthDays)
+        assertTrue(vm.uiState.value.cyclesTooLong)
+        assertFalse(vm.uiState.value.allCyclesExcluded)
+
+        vm.onCycleExcludedChanged(LocalDate.of(2026, 1, 2), excluded = true)
+
+        assertTrue(vm.uiState.value.allCyclesExcluded)
+        assertFalse(vm.uiState.value.cyclesTooLong)
+    }
+
     @Test
     fun `records are listed newest first`() = runTest {
         repository.add(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5), today)
@@ -277,6 +294,24 @@ class HistoryViewModelTest {
         vm.onSexToggled(SexActivity.Protected)
         assertEquals(emptySet<SexActivity>(), dailyLogRepository.logs.first()[yesterday]?.sex)
         assertNull(dailyLogRepository.logs.first()[today])
+    }
+
+    // The quick log follows the daily log's exclusive options: "None" and "All good" rule out the rest.
+    @Test
+    fun `quick sex and symptoms keep their exclusive options exclusive`() = runTest {
+        val vm = HistoryViewModel(repository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main)
+
+        vm.onSexToggled(SexActivity.None)
+        vm.onSexToggled(SexActivity.Protected)
+        vm.onSymptomToggled(Symptom.AllGood)
+        vm.onSymptomToggled(Symptom.Headache)
+        assertEquals(setOf(SexActivity.Protected), dailyLogRepository.logs.first()[today]?.sex)
+        assertEquals(setOf(Symptom.Headache), dailyLogRepository.logs.first()[today]?.symptoms)
+
+        vm.onSexToggled(SexActivity.None)
+        vm.onSymptomToggled(Symptom.AllGood)
+        assertEquals(setOf(SexActivity.None), dailyLogRepository.logs.first()[today]?.sex)
+        assertEquals(setOf(Symptom.AllGood), dailyLogRepository.logs.first()[today]?.symptoms)
     }
 
     @Test

@@ -21,6 +21,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.ContraceptionSettings
 import com.fernandoyz.lottie.domain.ContraceptiveMethod
+import com.fernandoyz.lottie.presentation.common.exposeTestTags
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -46,6 +48,7 @@ internal fun ContraceptionRow(settings: ContraceptionSettings, reminderTime: Str
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = stringResource(R.string.contraception_open), role = Role.Button, onClick = onClick)
+            .testTag("settings_contraception")
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -60,6 +63,7 @@ internal fun ContraceptionRow(settings: ContraceptionSettings, reminderTime: Str
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("settings_contraception_summary"),
             )
         }
         if (hasMethod) {
@@ -89,13 +93,14 @@ internal fun contraceptionSummary(settings: ContraceptionSettings): String {
 }
 
 @Composable
-internal fun <T> RadioGroup(options: List<T>, selected: T, label: (T) -> Int, onSelect: (T) -> Unit) {
+internal fun <T> RadioGroup(options: List<T>, selected: T, label: (T) -> Int, tag: (T) -> String, onSelect: (T) -> Unit) {
     Column(Modifier.selectableGroup()) {
         options.forEach { option ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .selectable(selected = option == selected, role = Role.RadioButton, onClick = { onSelect(option) })
+                    .testTag(tag(option))
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -113,29 +118,38 @@ internal fun DateRow(@StringRes label: Int, date: LocalDate?, onClick: () -> Uni
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
+            .testTag("contraception_date")
             .padding(vertical = 8.dp),
     ) {
-        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("contraception_date_label"))
         Text(
             text = date?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) ?: stringResource(R.string.contraception_choose_date),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.testTag("contraception_date_value"),
         )
     }
 }
 
 @Composable
-internal fun NumberField(value: String, @StringRes label: Int, @StringRes suffix: Int, @StringRes error: Int?, onValueChange: (String) -> Unit) {
+internal fun NumberField(
+    value: String,
+    @StringRes label: Int,
+    @StringRes suffix: Int,
+    @StringRes error: Int?,
+    tag: String,
+    onValueChange: (String) -> Unit,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = { onValueChange(it.take(MAX_NUMBER_LENGTH)) },
         label = { Text(stringResource(label)) },
         suffix = { Text(stringResource(suffix)) },
-        supportingText = error?.let { { Text(stringResource(it)) } },
+        supportingText = error?.let { { Text(stringResource(it), modifier = Modifier.testTag("${tag}_error")) } },
         isError = error != null,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag(tag),
     )
 }
 
@@ -154,9 +168,16 @@ internal fun StartDateDialog(initial: LocalDate, onConfirm: (LocalDate) -> Unit,
             TextButton(
                 onClick = { state.selectedDateMillis?.let { onConfirm(LocalDate.ofEpochDay(Math.floorDiv(it, MILLIS_PER_DAY))) } },
                 enabled = state.selectedDateMillis != null,
+                modifier = Modifier.testTag("contraception_date_ok"),
             ) { Text(stringResource(R.string.contraception_date_ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("contraception_date_cancel")) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+        // A dialog is its own window: it repeats the setting that exposes the tags.
+        modifier = Modifier.exposeTestTags(),
     ) {
         DatePicker(state = state)
     }
