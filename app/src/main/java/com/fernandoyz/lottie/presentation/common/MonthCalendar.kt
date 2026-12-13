@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.ui.theme.Plum
 import kotlin.math.roundToInt
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.DayMark
@@ -465,12 +466,12 @@ internal fun DayCellLayout(
 internal fun cycleDayStyle(): ComposeTextStyle =
     MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp).tight()
 
-/** Day-number colour per phase (PHASE_COLORS §1); menstrual days keep their own mark. Theme colours until the design stage. */
+/** Day-number colour per phase (PHASE_COLORS §1); menstrual days keep their own mark. Each one passes 4.5:1 as text. */
 @Composable
 private fun phaseColor(phase: CyclePhase): Color = when (phase) {
-    CyclePhase.Follicular -> MaterialTheme.colorScheme.secondary
+    CyclePhase.Follicular -> MaterialTheme.colorScheme.onSecondaryContainer
     CyclePhase.Ovulation -> MaterialTheme.colorScheme.tertiary
-    CyclePhase.Luteal -> MaterialTheme.colorScheme.primary
+    CyclePhase.Luteal -> Plum
     CyclePhase.Menstrual -> Color.Unspecified
 }
 

@@ -80,6 +80,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.ui.theme.Plum
+import com.fernandoyz.lottie.ui.theme.PlumPastel
 import com.fernandoyz.lottie.presentation.common.UndoSnackbar
 import com.fernandoyz.lottie.domain.CycleRing
 import com.fernandoyz.lottie.domain.HomeAction
@@ -396,7 +398,7 @@ private fun CyclePhase.pillColors(): Pair<Color, Color> {
         CyclePhase.Menstrual -> colors.primaryContainer to colors.primary
         CyclePhase.Follicular -> colors.secondaryContainer to colors.secondary
         CyclePhase.Ovulation -> colors.tertiaryContainer to colors.tertiary
-        CyclePhase.Luteal -> colors.primaryContainer to colors.primary.copy(alpha = 0.6f)
+        CyclePhase.Luteal -> PlumPastel to Plum
     }
 }
 
@@ -421,7 +423,8 @@ private fun CycleRingCanvas(ring: CycleRing, modifier: Modifier) {
         when (kind) {
             RingKind.Menstrual -> colors.primary
             RingKind.Fertile -> colors.tertiary
-            RingKind.Follicular, RingKind.Luteal -> colors.primaryContainer
+            RingKind.Follicular -> colors.secondary
+            RingKind.Luteal -> Plum
             RingKind.Other -> colors.surfaceVariant
         }
     }
