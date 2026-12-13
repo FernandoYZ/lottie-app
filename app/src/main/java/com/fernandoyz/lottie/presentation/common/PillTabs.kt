@@ -1,5 +1,8 @@
 package com.fernandoyz.lottie.presentation.common
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -47,9 +50,9 @@ fun PillTabs(
     )
     BoxWithConstraints(
         modifier = modifier
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(4.dp),
+            .clip(TrackShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(3.dp),
     ) {
         val tabWidth = maxWidth / labels.size
         // The row sets the height (it grows with the font); the thumb only fills it.
@@ -59,22 +62,22 @@ fun PillTabs(
                     .offset { IntOffset((position * tabWidth.toPx()).roundToInt(), 0) }
                     .width(tabWidth)
                     .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest),
+                    .shadow(2.dp, ThumbShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest, ThumbShape),
             )
         }
         Row(modifier = Modifier.fillMaxWidth().selectableGroup()) {
             labels.forEachIndexed { index, label ->
                 val selected = index == selectedIndex
                 val color by animateColorAsState(
-                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer,
+                    if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     label = "pill tab label",
                 )
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 36.dp)
-                        .clip(CircleShape)
+                        .heightIn(min = 34.dp)
+                        .clip(ThumbShape)
                         .selectable(
                             selected = selected,
                             // No grey ripple: the sliding thumb is the feedback.
@@ -85,9 +88,11 @@ fun PillTabs(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(text = label, color = color, style = MaterialTheme.typography.labelLarge)
+                    Text(text = label, color = color, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
             }
         }
     }
 }
+private val TrackShape = RoundedCornerShape(12.dp)
+private val ThumbShape = RoundedCornerShape(9.dp)

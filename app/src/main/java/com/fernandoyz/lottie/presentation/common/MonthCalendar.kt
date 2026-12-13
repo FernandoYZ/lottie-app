@@ -1,5 +1,8 @@
 package com.fernandoyz.lottie.presentation.common
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.animateColorAsState
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
@@ -356,8 +359,8 @@ private fun DayCell(
     val interactive = onClick != null || onLongClick != null
     // week-phase: the chosen week day sits on the sliding tile, so it drops its own fills and turns white.
     val onTile = isSelected == true
-    // In the week, today is a bold rose number instead of a ring, so it never clashes with a phase fill.
-    val todayRing = isToday && isSelected == null
+    // calendar-redesign: today is a bold rose number (with "HOY" over it in the month), never a ring, so it never clashes with a fill.
+    val todayRing = false
     val textColor = if (onTile) Color.White else when (mark) {
         DayMark.Registered -> MaterialTheme.colorScheme.onPrimary
         DayMark.Upcoming -> MaterialTheme.colorScheme.onPrimaryContainer
@@ -432,7 +435,13 @@ private fun DayCell(
                 badge = {
                     // The cycle day: a small, light number above the date, inside the day's circle,
                     // in the date's own colour so it reads on a filled period day too.
-                    if (cycleDay != null) {
+                    if (isToday && isSelected == null) {
+                        Text(
+                            text = stringResource(R.string.calendar_today_short),
+                            color = if (mark == DayMark.Registered) MaterialTheme.colorScheme.onPrimary else primary,
+                            style = cycleDayStyle().copy(fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp),
+                        )
+                    } else if (cycleDay != null) {
                         Text(
                             text = cycleDay.toString(),
                             color = (if (textColor == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else textColor).copy(alpha = 0.7f),
@@ -525,6 +534,42 @@ private fun Modifier.dayMark(mark: DayMark?, primary: Color, primaryContainer: C
     DayMark.Upcoming -> background(primaryContainer, CircleShape).border(2.dp, primary, CircleShape)
     DayMark.Estimated -> border(2.dp, primary, CircleShape)
     null -> this
+}
+
+/** calendar-redesign: the legend as one short line of samples; [onClick] opens the full legend. */
+@Composable
+fun CalendarLegendLine(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(R.string.calendar_legend_action)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = label, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = label
+                role = Role.Button
+                onClick { onClick(); true }
+            }
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+    ) {
+        LegendSample(stringResource(R.string.calendar_legend_short_period)) { Box(Modifier.size(8.dp).background(colors.primary, CircleShape)) }
+        LegendSample(stringResource(R.string.calendar_legend_short_estimated)) { Box(Modifier.size(8.dp).border(1.5.dp, colors.primary, CircleShape)) }
+        LegendSample(stringResource(R.string.calendar_legend_short_fertile)) { Box(Modifier.size(8.dp).background(colors.tertiaryContainer, CircleShape).border(1.dp, colors.tertiary, CircleShape)) }
+        LegendSample(stringResource(R.string.calendar_legend_short_ovulation)) { Icon(painterResource(R.drawable.ic_day_ovulation), null, tint = colors.ovulationDot, modifier = Modifier.size(10.dp)) }
+        LegendSample(stringResource(R.string.calendar_legend_short_logs)) { Box(Modifier.size(5.dp).background(colors.loggedDot, CircleShape)) }
+    }
+}
+
+@Composable
+private fun LegendSample(text: String, sample: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        sample()
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
 }
 
 /** Legend for the marks the calendar can show. */
