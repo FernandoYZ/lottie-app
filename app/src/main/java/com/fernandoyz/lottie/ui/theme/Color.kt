@@ -5,8 +5,8 @@ import androidx.compose.ui.graphics.Color
 // Light-only palette: warm neutrals as the base, rose only for actions and the menstrual phase,
 // and one colour per cycle phase. Text colours keep WCAG 4.5:1 on the background and on white.
 
-// Rose: actions, selection and the menstrual phase.
-val Rose = Color(0xFFA83D64)
+// Rose: actions, selection and the menstrual phase. #D63A62 is the brightest rose that keeps white text at 4.5:1.
+val Rose = Color(0xFFD63A62)
 val OnRose = Color(0xFFFFFFFF)
 val RosePastel = Color(0xFFFBE4EB)
 val OnRosePastel = Color(0xFF6E1F3E)
