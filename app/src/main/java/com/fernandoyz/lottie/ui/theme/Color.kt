@@ -13,16 +13,16 @@ val OnRosePastel = Color(0xFF6E1F3E)
 val RoseLight = Color(0xFFFFB0C8)
 
 // Dusty rose: the follicular phase. Too light for white text, so it carries dark text.
-val DustyRose = Color(0xFFC27C92)
-val OnDustyRose = Color(0xFF2B2326)
+val DustyRose = Color(0xFFA6627A)
+val OnDustyRose = Color(0xFFFFFFFF)
 val DustyRosePastel = Color(0xFFF7E6EB)
 val OnDustyRosePastel = Color(0xFF7A3A4E)
 
-// Teal: the fertile window and ovulation; a different hue so it never reads as a period day.
-val Teal = Color(0xFF26736C)
-val OnTeal = Color(0xFFFFFFFF)
-val TealPastel = Color(0xFFDDEFEC)
-val OnTealPastel = Color(0xFF1F5A55)
+// Sage: the fertile window and ovulation; a muted green that sits with the warm neutrals and never reads as a period day.
+val Sage = Color(0xFF557A69)
+val OnSage = Color(0xFFFFFFFF)
+val SagePastel = Color(0xFFDCE8E1)
+val OnSagePastel = Color(0xFF3E5E50)
 
 // Plum: the luteal phase. Not a Material role, so phase colours use it directly.
 val Plum = Color(0xFF7E5A8C)
@@ -43,3 +43,9 @@ val Outline = Color(0xFF857378)
 val OutlineVariant = Color(0xFFE5DDD8)
 val InverseSurface = Color(0xFF2B2326)
 val InverseOnSurface = Color(0xFFFBF8F6)
+
+// The cycle ring: soft tones of each phase, so the only strong colour on it is the day marker.
+val RingRose = Color(0xFFEDB9CA)
+val RingDustyRose = Color(0xFFF2D3DC)
+val RingSage = Color(0xFFC6DCD0)
+val RingPlum = Color(0xFFDCCBE2)

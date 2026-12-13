@@ -249,6 +249,12 @@
     <string name="home_headline_ovulation_day">Ovulación estimada</string>
     <string name="home_headline_no_data">Sin datos de este día</string>
     <string name="home_focus_back_to_today">Volver a hoy</string>
+    <string name="home_focus_back_link">Hoy ›</string>
+    <string name="home_phase_days">Días %1$d–%2$d</string>
+    <string name="home_phase_desc_menstrual">Registra el flujo y cómo te sientes.</string>
+    <string name="home_phase_desc_follicular">Después de la menstruación; la energía suele subir.</string>
+    <string name="home_phase_desc_fertile">Estimación orientativa; no es un método anticonceptivo.</string>
+    <string name="home_phase_desc_luteal">Antes de la próxima menstruación; pueden aparecer síntomas premenstruales.</string>
     <string name="home_today_title">Hoy</string>
     <string name="home_ring_label_menstrual">Menstruación</string>
     <string name="home_ring_label_follicular">Folicular</string>

@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.common
 
+import androidx.compose.animation.animateColorAsState
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -188,10 +189,25 @@ fun WeekStrip(
     val selectable = selectedDay != null || onDayLongClick != null
     val selectedIndex = if (selectable) days.indexOf(selectedDay ?: today) else -1
     val haptics = LocalHapticFeedback.current
+    // week-phase: the chosen day fills with its phase's strong colour, the same as the ring marker.
+    val selectedDate = days.getOrNull(selectedIndex)
+    val selectedColor = selectedDate?.let { date ->
+        when {
+            marks[date] == DayMark.Registered || marks[date] == DayMark.Upcoming -> MaterialTheme.colorScheme.primary
+            date in ovulationDays || date in fertileDays -> MaterialTheme.colorScheme.tertiary
+            else -> when (phases[date]) {
+                CyclePhase.Follicular -> MaterialTheme.colorScheme.secondary
+                CyclePhase.Ovulation -> MaterialTheme.colorScheme.tertiary
+                CyclePhase.Luteal -> Plum
+                CyclePhase.Menstrual, null -> MaterialTheme.colorScheme.primary
+            }
+        }
+    } ?: MaterialTheme.colorScheme.primary
+    val tileColor by animateColorAsState(selectedColor, label = "week selection")
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         WeekdayHeader()
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            if (selectedIndex >= 0) SelectionTile(index = selectedIndex, weekKey = days.first(), cellSize = maxWidth / days.size)
+            if (selectedIndex >= 0) SelectionTile(index = selectedIndex, weekKey = days.first(), cellSize = maxWidth / days.size, color = tileColor)
             Row(modifier = Modifier.fillMaxWidth()) {
                 days.forEach { date ->
                     Box(modifier = Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
@@ -223,7 +239,7 @@ fun WeekStrip(
  * from the previous day; a new week ([weekKey]) places it without sliding across.
  */
 @Composable
-private fun SelectionTile(index: Int, weekKey: LocalDate, cellSize: Dp) {
+private fun SelectionTile(index: Int, weekKey: LocalDate, cellSize: Dp, color: Color) {
     val position = remember(weekKey) { Animatable(index.toFloat()) }
     LaunchedEffect(weekKey, index) {
         position.animateTo(index.toFloat(), spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow))
@@ -232,7 +248,8 @@ private fun SelectionTile(index: Int, weekKey: LocalDate, cellSize: Dp) {
         modifier = Modifier
             .offset { IntOffset((position.value * cellSize.toPx()).roundToInt(), 0) }
             .size(cellSize)
-            .background(MaterialTheme.colorScheme.secondaryContainer, SelectedShape),
+            .padding(1.dp)
+            .background(color, CircleShape),
     )
 }
 
@@ -337,15 +354,19 @@ private fun DayCell(
     val fertileBackground = MaterialTheme.colorScheme.tertiaryContainer
     val detailLabel = stringResource(R.string.calendar_day_detail_action)
     val interactive = onClick != null || onLongClick != null
-    val textColor = when (mark) {
+    // week-phase: the chosen week day sits on the sliding tile, so it drops its own fills and turns white.
+    val onTile = isSelected == true
+    // In the week, today is a bold rose number instead of a ring, so it never clashes with a phase fill.
+    val todayRing = isToday && isSelected == null
+    val textColor = if (onTile) Color.White else when (mark) {
         DayMark.Registered -> MaterialTheme.colorScheme.onPrimary
         DayMark.Upcoming -> MaterialTheme.colorScheme.onPrimaryContainer
         // today-ring: today's number takes the brand rose, matching its ring.
         else -> if (isToday) primary else phase?.let { phaseColor(it) } ?: Color.Unspecified
     }
     // Badges sit on the day's own fill: light on a registered (filled) day, brand colours elsewhere.
-    val badgeTint = if (mark == DayMark.Registered) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.loggedDot
-    val ovulationTint = if (mark == DayMark.Registered) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.ovulationDot
+    val badgeTint = if (onTile || mark == DayMark.Registered) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.loggedDot
+    val ovulationTint = if (onTile || mark == DayMark.Registered) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.ovulationDot
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -385,10 +406,10 @@ private fun DayCell(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(1.dp)
-                            .then(if (isToday) Modifier.border(TODAY_RING_WIDTH, primary, CircleShape) else Modifier)
-                            .padding(if (isToday && (mark != null || isFertile)) TODAY_RING_WIDTH + TODAY_RING_GAP else 1.dp)
-                            .then(if (isFertile && mark == null) Modifier.background(fertileBackground, CircleShape) else Modifier)
-                            .dayMark(mark, primary, MaterialTheme.colorScheme.primaryContainer),
+                            .then(if (todayRing) Modifier.border(TODAY_RING_WIDTH, primary, CircleShape) else Modifier)
+                            .padding(if (todayRing && (mark != null || isFertile)) TODAY_RING_WIDTH + TODAY_RING_GAP else 1.dp)
+                            .then(if (isFertile && mark == null && !onTile) Modifier.background(fertileBackground, CircleShape) else Modifier)
+                            .then(if (onTile) Modifier else Modifier.dayMark(mark, primary, MaterialTheme.colorScheme.primaryContainer)),
                     ) {
                         Row(
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp),

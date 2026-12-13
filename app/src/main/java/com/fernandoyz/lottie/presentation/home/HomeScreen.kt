@@ -81,10 +81,20 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.ui.theme.Plum
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import com.fernandoyz.lottie.domain.RingSegment
+import com.fernandoyz.lottie.ui.theme.RingRose
+import com.fernandoyz.lottie.ui.theme.RingDustyRose
+import com.fernandoyz.lottie.ui.theme.RingSage
+import com.fernandoyz.lottie.ui.theme.RingPlum
 import com.fernandoyz.lottie.ui.theme.OnPlumPastel
 import android.graphics.Paint
 import android.graphics.Typeface
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.res.ResourcesCompat
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -264,13 +274,28 @@ private fun HomeContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.alpha(1f - backAlpha).clearAndSetSemantics {},
                 )
-                FilledTonalButton(
+                // A plain rose link, "Hoy ›", where the date was; spoken as "Volver a hoy".
+                val backLabel = stringResource(R.string.home_focus_back_to_today)
+                TextButton(
                     onClick = onFocusToday,
                     enabled = focusedDay != null,
                     modifier = Modifier
                         .alpha(backAlpha)
-                        .then(if (focusedDay == null) Modifier.clearAndSetSemantics {} else Modifier),
-                ) { Text(stringResource(R.string.home_focus_back_to_today)) }
+                        .clearAndSetSemantics {
+                            if (focusedDay != null) {
+                                text = AnnotatedString(backLabel)
+                                role = Role.Button
+                                onClick { onFocusToday(); true }
+                            }
+                        },
+                ) {
+                    Text(
+                        stringResource(R.string.home_focus_back_link),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         }
 
@@ -290,6 +315,8 @@ private fun HomeContent(
 
         // The ring carries the cycle as one line for screen readers: "Día 12 de 28 · Folicular · Embarazo: baja".
         val line = cycleLine(focus)
+        // ring-pastel: the phase tapped on the ring; choosing another day clears it.
+        var picked by remember(focusedDay) { mutableStateOf<RingKind?>(null) }
         Box(
             modifier = Modifier
                 .size(RING_BOX)
@@ -297,13 +324,14 @@ private fun HomeContent(
                 .semantics { line?.let { text = AnnotatedString(it) } },
             contentAlignment = Alignment.Center,
         ) {
-            focus.ring?.let { CycleRingCanvas(it, focused = focusedDay != null, modifier = Modifier.fillMaxSize()) }
+            focus.ring?.let { ring -> CycleRingCanvas(ring, picked, { kind -> picked = kind }, Modifier.fillMaxSize()) }
             // The center must fit inside the ring's inner circle, also with a large system font.
             Crossfade(targetState = focus.headline to focus.pregnancyChance, animationSpec = tween(FOCUS_FADE_MS), label = "ring centre") { (headline, chance) ->
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CappedFontScale(RING_MAX_FONT_SCALE) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             RingCenter(headline)
+                            RingPhase(focus)
                             chance?.let { ChanceChip(it) }
                         }
                     }
@@ -316,7 +344,13 @@ private fun HomeContent(
             DayActions(uiState, onMainAction, { onOpenDailyLogFor(uiState.actionDay) }, onEditMenstruations, onDelayToTomorrow, onTodayMood, quickActions)
         }
 
-        uiState.estimate?.let { NextDatesCard(it, status, uiState.today) }
+        val pickedKind = picked
+        val pickedSegment = pickedKind?.let { kind -> focus.ring?.segments?.firstOrNull { it.kind == kind } }
+        if (pickedKind != null && pickedSegment != null) {
+            PhaseCard(pickedKind, pickedSegment)
+        } else {
+            uiState.estimate?.let { NextDatesCard(it, status, uiState.today) }
+        }
 
     }
 }
@@ -356,6 +390,27 @@ private fun RingCenter(headline: HomeHeadline) {
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/**
+ * ring-pastel: the marker's phase under the centre, named like the ring ("Fértil" in the fertile window)
+ * and in its dark tone, so the phase never relies on colour. Screen readers hear it in the ring's line.
+ */
+@Composable
+private fun RingPhase(status: HomeStatus) {
+    val ring = status.ring ?: return
+    if (ring.delayed) return
+    val kind = ring.kindAt(ring.todayIndex)
+    // "día de menstruación" in the centre already says it.
+    if (kind == RingKind.Other || (kind == RingKind.Menstrual && status.headline is HomeHeadline.MenstruationDay)) return
+    val name = when (kind) {
+        RingKind.Menstrual -> R.string.home_ring_label_menstrual
+        RingKind.Follicular -> R.string.home_ring_label_follicular
+        RingKind.Fertile -> R.string.home_ring_label_fertile
+        RingKind.Luteal, RingKind.Other -> R.string.home_ring_label_luteal
+    }
+    val tone = ringKindLabel(kind)
+    Text(stringResource(name), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = tone, modifier = Modifier.clearAndSetSemantics {})
 }
 
 /** "Día 12 de 28 · Folicular · Embarazo: alta": the cycle as one line, for screen readers; null without cycle data. */
@@ -417,52 +472,36 @@ private fun headlineText(headline: HomeHeadline): String = when (headline) {
 }
 
 /**
- * ring-cells: one cell per cycle day, coloured by its phase, with the phase names written around the
- * ring; the marker sits on today, or on the focused day with a rose rim (HOME §3). No day numbers in the
- * cells, so long cycles fit too.
+ * ring-pastel: one soft arc per phase with round ends; the only strong colour is the day marker, filled
+ * with its phase's colour (HOME §3). Tapping an arc picks its phase: [onPick] gets it (null when tapped
+ * again), its name shows outside the ring and the other arcs fade.
  */
 @Composable
-private fun CycleRingCanvas(ring: CycleRing, focused: Boolean, modifier: Modifier) {
+private fun CycleRingCanvas(ring: CycleRing, picked: RingKind?, onPick: (RingKind?) -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    val kindColor: (RingKind) -> Color = { kind ->
-        when (kind) {
-            RingKind.Menstrual -> colors.primary
-            RingKind.Fertile -> colors.tertiary
-            RingKind.Follicular -> colors.secondary
-            RingKind.Luteal -> Plum
-            RingKind.Other -> colors.surfaceVariant
-        }
-    }
-    // The darker shade of each phase, so its name passes 4.5:1 on the background.
-    val labelColor: (RingKind) -> Color = { kind ->
-        when (kind) {
-            RingKind.Menstrual -> colors.onPrimaryContainer
-            RingKind.Fertile -> colors.onTertiaryContainer
-            RingKind.Follicular -> colors.onSecondaryContainer
-            RingKind.Luteal -> OnPlumPastel
-            RingKind.Other -> Color.Transparent
-        }
-    }
     val labels = mapOf(
         RingKind.Menstrual to stringResource(R.string.home_ring_label_menstrual),
         RingKind.Follicular to stringResource(R.string.home_ring_label_follicular),
         RingKind.Fertile to stringResource(R.string.home_ring_label_fertile),
         RingKind.Luteal to stringResource(R.string.home_ring_label_luteal),
     )
-    val delayColor = colors.outline
-    val markerFill = colors.surfaceContainerLowest
-    val markerRing = colors.primary
-    val textMeasurer = rememberTextMeasurer()
-    val markerTextStyle = MaterialTheme.typography.labelMedium.copy(color = colors.onSurface, fontWeight = FontWeight.Bold)
-    val context = LocalContext.current
-    val labelTypeface = remember { ResourcesCompat.getFont(context, R.font.nunito)?.let { Typeface.create(it, Typeface.BOLD) } }
-    val dayKinds = remember(ring) {
-        Array(ring.lengthDays) { RingKind.Other }.also { kinds ->
-            ring.segments.forEach { segment ->
-                for (day in segment.firstDay until (segment.firstDay + segment.days).coerceAtMost(ring.lengthDays)) kinds[day] = segment.kind
-            }
+    val markerTextStyle = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.Bold)
+    val markerColor = ringKindStrong(ring.kindAt(ring.todayIndex))
+    val animatedMarker by animateColorAsState(markerColor, tween(FOCUS_FADE_MS), label = "marker colour")
+    val delayColor = colors.surfaceDim
+    val ringTone: (RingKind) -> Color = { kind ->
+        when (kind) {
+            RingKind.Menstrual -> RingRose
+            RingKind.Follicular -> RingDustyRose
+            RingKind.Fertile -> RingSage
+            RingKind.Luteal -> RingPlum
+            RingKind.Other -> colors.surfaceVariant
         }
     }
+    val labelColor = picked?.let { ringKindLabel(it) } ?: Color.Transparent
+    val textMeasurer = rememberTextMeasurer()
+    val context = LocalContext.current
+    val labelTypeface = remember { ResourcesCompat.getFont(context, R.font.nunito)?.let { Typeface.create(it, Typeface.BOLD) } }
 
     // ring-design: on first show the ring draws itself clockwise from the top, and the marker travels
     // with it to its day. Later, the marker travels to the focused day (and back to today) instead of
@@ -475,48 +514,61 @@ private fun CycleRingCanvas(ring: CycleRing, focused: Boolean, modifier: Modifie
         markerFraction.animateTo(markerTarget, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow))
     }
 
-    Canvas(modifier = modifier) {
+    Canvas(
+        modifier = modifier.pointerInput(ring, picked) {
+            detectTapGestures { tap ->
+                // Only taps on the track count; the centre stays free.
+                val offset = tap - Offset(size.width / 2f, size.height / 2f)
+                val mid = size.width / 2f - RING_LABEL_SPACE.toPx() - RING_THICKNESS.toPx() / 2
+                if (ring.delayed || kotlin.math.abs(offset.getDistance() - mid) > RING_THICKNESS.toPx()) return@detectTapGestures
+                val degrees = (Math.toDegrees(kotlin.math.atan2(offset.x, -offset.y).toDouble()).toFloat() + 360f) % 360f
+                val kind = ring.kindAt((degrees / 360f * ring.lengthDays).toInt())
+                onPick(if (kind == picked || kind == RingKind.Other) null else kind)
+            }
+        },
+    ) {
         val thickness = RING_THICKNESS.toPx()
-        val outer = size.minDimension / 2 - RING_LABEL_SPACE.toPx()
-        val mid = outer - thickness / 2
+        val mid = size.minDimension / 2 - RING_LABEL_SPACE.toPx() - thickness / 2
         val arcSize = Size(mid * 2, mid * 2)
         val topLeft = Offset(center.x - mid, center.y - mid)
         val degreesPerDay = 360f / ring.lengthDays
-        // The same gap in dp at the outer edge, whatever the cycle length.
-        val gap = Math.toDegrees((RING_CELL_GAP.toPx() / outer).toDouble()).toFloat()
         val visibleEnd = drawn.value * 360f
 
-        // Cells: 0° is the top of the ring, clockwise; the background shows through the gaps.
-        for (day in 0 until ring.lengthDays) {
-            val start = day * degreesPerDay + gap / 2
-            val sweep = minOf(degreesPerDay - gap, visibleEnd - start)
-            if (sweep <= 0f) break
-            val color = if (ring.delayed) delayColor else kindColor(dayKinds[day])
-            drawArc(color, start - 90f, sweep, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(thickness))
+        rotate(-90f) {
+            if (ring.delayed) {
+                drawArc(delayColor, 0f, visibleEnd, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(thickness))
+                return@rotate
+            }
+            // Round ends reach half the stroke past the arc: each arc is shortened by that and a small gap.
+            val pad = Math.toDegrees(((thickness / 2 + RING_PHASE_GAP.toPx()) / mid).toDouble()).toFloat()
+            ring.segments.forEach { segment ->
+                val start = segment.firstDay * degreesPerDay + (if (ring.segments.size > 1) pad else 0f)
+                val full = segment.days * degreesPerDay - (if (ring.segments.size > 1) pad * 2 else 0f)
+                val sweep = minOf(full.coerceAtLeast(MIN_SWEEP_DEGREES), visibleEnd - start)
+                if (sweep <= 0f) return@forEach
+                val alpha = if (picked == null || picked == segment.kind) 1f else PICK_FADE
+                drawArc(ringTone(segment.kind).copy(alpha = alpha), start, sweep, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(thickness, cap = StrokeCap.Round))
+            }
         }
         if (ring.delayed) return@Canvas
 
-        // Phase names along the outside, read left to right: the lower half runs the other way round.
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = labelTypeface
-            textSize = RING_LABEL_SIZE.toPx()
-            textAlign = Paint.Align.CENTER
-        }
-        drawIntoCanvas { canvas ->
-            val native = canvas.nativeCanvas
-            ring.segments.forEach { segment ->
-                val text = labels[segment.kind] ?: return@forEach
-                val start = segment.firstDay * degreesPerDay
-                val sweep = segment.days * degreesPerDay
-                val middle = start + sweep / 2
-                val flipped = middle > 90f && middle < 270f
-                // The baseline sits outside the ring; on the lower half the glyphs hang towards the centre.
-                val radius = if (flipped) outer + RING_LABEL_GAP.toPx() - paint.ascent() else outer + RING_LABEL_GAP.toPx()
-                val width = paint.measureText(text)
-                val widthDegrees = Math.toDegrees((width / radius).toDouble()).toFloat()
-                // Only where the name fits its phase, so short phases stay clean.
-                if (widthDegrees > sweep - 4f) return@forEach
-                paint.color = labelColor(segment.kind).copy(alpha = drawn.value).toArgb()
+        // The picked phase's name, outside the ring, read left to right: the lower half runs the other way round.
+        picked?.let { kind ->
+            val text = labels[kind] ?: return@let
+            val segment = ring.segments.firstOrNull { it.kind == kind } ?: return@let
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = labelTypeface
+                textSize = RING_LABEL_SIZE.toPx()
+                textAlign = Paint.Align.CENTER
+                color = labelColor.toArgb()
+            }
+            val middle = (segment.firstDay + segment.days / 2f) * degreesPerDay
+            val flipped = middle > 90f && middle < 270f
+            val outer = mid + thickness / 2
+            val radius = if (flipped) outer + RING_LABEL_GAP.toPx() - paint.ascent() else outer + RING_LABEL_GAP.toPx()
+            val widthDegrees = Math.toDegrees((paint.measureText(text) / radius).toDouble()).toFloat()
+            drawIntoCanvas { canvas ->
+                val native = canvas.nativeCanvas
                 var advance = 0f
                 text.forEach { char ->
                     val charWidth = paint.measureText(char.toString())
@@ -535,31 +587,76 @@ private fun CycleRingCanvas(ring: CycleRing, focused: Boolean, modifier: Modifie
             }
         }
 
-        // The marker: a white disc with a soft shadow and the cycle day; a rose rim on a focused day.
+        // The marker: the day in its phase's colour, with a white rim and a soft shadow.
         val angle = Math.toRadians((-90f + markerFraction.value * 360f).toDouble())
         val marker = Offset(center.x + mid * cos(angle).toFloat(), center.y + mid * sin(angle).toFloat())
-        val markerRadius = thickness / 2 + 3.dp.toPx()
+        val markerRadius = MARKER_RADIUS.toPx()
         val markerAlpha = drawn.value
-        drawCircle(Color.Black.copy(alpha = 0.14f * markerAlpha), radius = markerRadius + 0.5.dp.toPx(), center = marker + Offset(0f, 1.dp.toPx()))
-        drawCircle(markerFill.copy(alpha = markerAlpha), radius = markerRadius, center = marker)
-        if (focused) drawCircle(markerRing.copy(alpha = markerAlpha), radius = markerRadius - 1.5.dp.toPx(), center = marker, style = Stroke(2.5.dp.toPx()))
+        drawCircle(Color.Black.copy(alpha = 0.16f * markerAlpha), radius = markerRadius + 1.dp.toPx(), center = marker + Offset(0f, 1.dp.toPx()))
+        drawCircle(Color.White.copy(alpha = markerAlpha), radius = markerRadius, center = marker)
+        drawCircle(animatedMarker.copy(alpha = markerAlpha), radius = markerRadius - 2.5.dp.toPx(), center = marker)
         // A fixed size, whatever the system font: the number must fit the disc.
-        val label = textMeasurer.measure(
-            (ring.todayIndex + 1).toString(),
-            markerTextStyle.copy(fontSize = (MARKER_TEXT_SP / fontScale).sp),
-        )
+        val label = textMeasurer.measure((ring.todayIndex + 1).toString(), markerTextStyle.copy(fontSize = (MARKER_TEXT_SP / fontScale).sp))
         drawText(label, topLeft = marker - Offset(label.size.width / 2f, label.size.height / 2f), alpha = markerAlpha)
+    }
+}
+
+/** The phase of the 0-based cycle day [index]. */
+private fun CycleRing.kindAt(index: Int): RingKind =
+    segments.firstOrNull { index >= it.firstDay && index < it.firstDay + it.days }?.kind ?: RingKind.Other
+
+/** The strong colour of a phase: the day marker and the chosen week day. White text passes 4.5:1 on each. */
+@Composable
+internal fun ringKindStrong(kind: RingKind): Color = when (kind) {
+    RingKind.Menstrual, RingKind.Other -> MaterialTheme.colorScheme.primary
+    RingKind.Follicular -> MaterialTheme.colorScheme.secondary
+    RingKind.Fertile -> MaterialTheme.colorScheme.tertiary
+    RingKind.Luteal -> Plum
+}
+
+/** The dark tone of a phase, for its name as text: 4.5:1 on the background. */
+@Composable
+private fun ringKindLabel(kind: RingKind): Color = when (kind) {
+    RingKind.Menstrual, RingKind.Other -> MaterialTheme.colorScheme.onPrimaryContainer
+    RingKind.Follicular -> MaterialTheme.colorScheme.onSecondaryContainer
+    RingKind.Fertile -> MaterialTheme.colorScheme.onTertiaryContainer
+    RingKind.Luteal -> OnPlumPastel
+}
+
+/** ring-pastel: the picked phase, its days and what it means; it takes the place of the next dates card. */
+@Composable
+private fun PhaseCard(kind: RingKind, segment: RingSegment) {
+    val (name, desc) = when (kind) {
+        RingKind.Menstrual -> R.string.home_ring_label_menstrual to R.string.home_phase_desc_menstrual
+        RingKind.Follicular -> R.string.home_ring_label_follicular to R.string.home_phase_desc_follicular
+        RingKind.Fertile -> R.string.home_ring_label_fertile to R.string.home_phase_desc_fertile
+        RingKind.Luteal, RingKind.Other -> R.string.home_ring_label_luteal to R.string.home_phase_desc_luteal
+    }
+    val tone = ringKindLabel(kind)
+    LottieCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(R.string.home_phase_days, segment.firstDay + 1, segment.firstDay + segment.days).uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = tone,
+            )
+            Text(stringResource(name), style = MaterialTheme.typography.titleLarge, color = tone)
+            Text(stringResource(desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
 private const val RING_DRAW_MS = 700
 private const val MARKER_TEXT_SP = 14f
+private const val MIN_SWEEP_DEGREES = 0.5f
+private const val PICK_FADE = 0.3f
 private val RING_BOX = 288.dp
-private val RING_THICKNESS = 30.dp
-private val RING_LABEL_SPACE = 22.dp
-private val RING_LABEL_GAP = 5.dp
-private val RING_LABEL_SIZE = 12.dp
-private val RING_CELL_GAP = 2.dp
+private val RING_THICKNESS = 16.dp
+private val RING_LABEL_SPACE = 24.dp
+private val RING_LABEL_GAP = 6.dp
+private val RING_LABEL_SIZE = 13.dp
+private val RING_PHASE_GAP = 3.dp
+private val MARKER_RADIUS = 16.dp
 
 @Composable
 private fun NextDatesCard(estimate: PeriodEstimate, status: HomeStatus, today: LocalDate) {
