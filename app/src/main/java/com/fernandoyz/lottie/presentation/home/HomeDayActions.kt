@@ -19,7 +19,7 @@ import com.fernandoyz.lottie.presentation.common.LottieChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -216,7 +216,13 @@ private fun ActionButton(
     if (primary) {
         Button(onClick, buttonModifier, enabled, shape = MaterialTheme.shapes.large, contentPadding = padding, content = content)
     } else {
-        OutlinedButton(onClick, buttonModifier, enabled, shape = MaterialTheme.shapes.large, contentPadding = padding, content = content)
+        Button(
+            onClick, buttonModifier, enabled,
+            shape = MaterialTheme.shapes.large,
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest, contentColor = MaterialTheme.colorScheme.onSurface),
+            contentPadding = padding,
+            content = content,
+        )
     }
 }
 

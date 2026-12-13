@@ -249,6 +249,11 @@
     <string name="home_headline_ovulation_day">Ovulación estimada</string>
     <string name="home_headline_no_data">Sin datos de este día</string>
     <string name="home_focus_back_to_today">Volver a hoy</string>
+    <string name="home_today_title">Hoy</string>
+    <string name="home_ring_label_menstrual">Menstruación</string>
+    <string name="home_ring_label_follicular">Folicular</string>
+    <string name="home_ring_label_fertile">Fértil</string>
+    <string name="home_ring_label_luteal">Lútea</string>
     <string name="home_today_date">Hoy · %1$s</string>
     <plurals name="home_headline_ovulation_in">
         <item quantity="one">Ovulación en %d día</item>

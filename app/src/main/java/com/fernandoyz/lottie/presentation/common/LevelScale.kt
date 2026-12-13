@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
@@ -51,7 +52,7 @@ val MoodFaces: List<Int> = listOf(R.drawable.ic_mood_1, R.drawable.ic_mood_2, R.
  * levels-scale: 5 steps from "Muy bajo" to "Muy alto"; only the chosen step is named, next to the title.
  * Tapping the chosen step again clears it. Each step is spoken as "Ánimo: Bueno".
  * With [icons] each step is a face on a pastel disc; without, a dot that grows with the level. The
- * chosen step fills with the rose-to-mauve gradient and pops on a spring.
+ * chosen step fills with rose and pops on a spring.
  */
 @Composable
 fun LevelScale(
@@ -116,9 +117,9 @@ private fun LevelStep(selected: Boolean, size: Dp, @DrawableRes icon: Int?) {
     )
     val iconTint by animateColorAsState(if (selected) colors.onPrimary else colors.primary.copy(alpha = 0.7f), label = "level icon")
     val fill = if (selected) {
-        Brush.linearGradient(listOf(colors.primary, colors.secondary))
+        SolidColor(colors.primary)
     } else {
-        Brush.linearGradient(listOf(colors.primaryContainer, colors.primaryContainer))
+        SolidColor(colors.surfaceContainerLowest)
     }
     Box(
         contentAlignment = Alignment.Center,
