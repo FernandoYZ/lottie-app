@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.home
 
+import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
 import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
 import androidx.compose.ui.res.painterResource
 import com.fernandoyz.lottie.presentation.calendar.shortLabelRes
@@ -33,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import com.fernandoyz.lottie.presentation.common.LottieCard
 import androidx.compose.material3.CircularProgressIndicator
@@ -698,7 +698,7 @@ private fun NextDatesCard(estimate: PeriodEstimate, status: HomeStatus, today: L
         }
     }
     if (showInfo) {
-        AlertDialog(
+        LottieAlertDialog(
             onDismissRequest = { showInfo = false },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -741,7 +741,7 @@ internal fun DelayButton(enabled: Boolean, onDelayToTomorrow: () -> Unit, onEdit
     var open by rememberSaveable { mutableStateOf(false) }
     TextButton(onClick = { open = true }, enabled = enabled) { Text(stringResource(R.string.home_delay)) }
     if (open) {
-        AlertDialog(
+        LottieAlertDialog(
             onDismissRequest = { open = false },
             text = { Text(stringResource(R.string.home_delay_body)) },
             confirmButton = {

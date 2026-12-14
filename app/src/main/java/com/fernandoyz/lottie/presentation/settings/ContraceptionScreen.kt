@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
 import androidx.compose.material3.TextField
 import com.fernandoyz.lottie.presentation.common.LottieFieldShape
 import com.fernandoyz.lottie.presentation.common.lottieFieldColors
@@ -25,7 +26,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -159,7 +159,7 @@ fun ContraceptionScreen(
     }
 
     if (showInfo) {
-        AlertDialog(
+        LottieAlertDialog(
             onDismissRequest = { showInfo = false },
             title = { Text(title) },
             text = { Text(stringResource(R.string.contraception_info)) },

@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.calendar
 
+import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
 import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -330,7 +330,7 @@ fun CalendarScreen(
         }
 
         if (showLegend) {
-            AlertDialog(
+            LottieAlertDialog(
                 onDismissRequest = { showLegend = false },
                 title = { Text(stringResource(R.string.calendar_legend_title)) },
                 text = { CalendarLegend() },

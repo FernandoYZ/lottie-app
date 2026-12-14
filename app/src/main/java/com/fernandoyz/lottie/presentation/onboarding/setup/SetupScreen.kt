@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.onboarding.setup
 
+import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -104,7 +104,7 @@ fun SetupScreen(
         // short-setup: one line on screen; the details and the legend open from ⓘ.
         Text(text = stringResource(R.string.setup_instructions_short), style = MaterialTheme.typography.bodyLarge)
         if (showInfo) {
-            AlertDialog(
+            LottieAlertDialog(
                 onDismissRequest = { showInfo = false },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

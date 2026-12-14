@@ -1,5 +1,7 @@
 package com.fernandoyz.lottie.presentation.calendar
 
+import com.fernandoyz.lottie.presentation.common.SheetShape
+import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,7 +9,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -62,7 +63,11 @@ fun DayDetailSheet(
     actions: List<DayAction> = emptyList(),
     onAction: (DayAction) -> Unit = {},
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = SheetShape,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+    ) {
         // e2e: the sheet is its own window, so it repeats the root's testTagsAsResourceId.
         @OptIn(ExperimentalComposeUiApi::class)
         DayDetailContent(
@@ -158,7 +163,7 @@ fun DayDetailContent(
     }
 
     if (showInfo && info != null) {
-        AlertDialog(
+        LottieAlertDialog(
             onDismissRequest = { showInfo = false },
             title = { Text(stringResource(R.string.day_detail_info_action)) },
             text = {

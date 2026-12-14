@@ -1,5 +1,7 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import com.fernandoyz.lottie.presentation.common.PickerDialogShape
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.TextField
 import com.fernandoyz.lottie.presentation.common.LottieFieldShape
 import com.fernandoyz.lottie.presentation.common.lottieFieldColors
@@ -168,6 +170,8 @@ internal fun StartDateDialog(initial: LocalDate, onConfirm: (LocalDate) -> Unit,
     val state = rememberDatePickerState(initialSelectedDateMillis = initial.toEpochDay() * MILLIS_PER_DAY)
     DatePickerDialog(
         onDismissRequest = onDismiss,
+        shape = PickerDialogShape,
+        colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         confirmButton = {
             TextButton(
                 onClick = { state.selectedDateMillis?.let { onConfirm(LocalDate.ofEpochDay(Math.floorDiv(it, MILLIS_PER_DAY))) } },

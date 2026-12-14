@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.history
 
+import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
 import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -39,7 +40,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import com.fernandoyz.lottie.presentation.common.LottieCard
 import androidx.compose.material3.Icon
@@ -263,7 +263,7 @@ private fun StatTile(value: String?, label: String, sentence: String, infoLabel:
         }
     }
     if (showInfo) {
-        AlertDialog(
+        LottieAlertDialog(
             onDismissRequest = { showInfo = false },
             text = { Text(sentence, modifier = Modifier.testTag("${tag}_info_text")) },
             confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.action_close)) } },

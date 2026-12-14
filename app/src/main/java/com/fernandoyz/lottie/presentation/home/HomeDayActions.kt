@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.home
 
+import com.fernandoyz.lottie.presentation.common.SheetShape
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -235,7 +236,11 @@ private fun QuickSheet(
     onToggle: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = SheetShape,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+    ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

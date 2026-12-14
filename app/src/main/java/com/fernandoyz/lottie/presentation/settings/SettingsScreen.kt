@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
 import androidx.compose.material3.TextField
 import com.fernandoyz.lottie.presentation.common.LottieFieldShape
 import com.fernandoyz.lottie.presentation.common.lottieFieldColors
@@ -50,7 +51,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -316,8 +316,9 @@ fun SettingsScreen(
     if (uiState.importDialogOpen) ImportDialog(uiState.importWrongPassword, uiState.backupBusy, onImportConfirmed, onImportDismissed)
 
     if (uiState.confirmErase) {
-        AlertDialog(
+        LottieAlertDialog(
             onDismissRequest = onEraseDismissed,
+            destructive = true,
             text = { Text(stringResource(R.string.privacy_erase_body), modifier = Modifier.testTag("erase_dialog_body")) },
             confirmButton = {
                 TextButton(onClick = onEraseConfirmed, modifier = Modifier.testTag("erase_dialog_confirm")) {
@@ -374,7 +375,7 @@ private fun CycleCard(
 
     editing?.let { label ->
         val close = { focusManager.clearFocus(); editing = null }
-        AlertDialog(
+        LottieAlertDialog(
             onDismissRequest = { close(); onCancelCycleEdits() },
             title = { Text(stringResource(label)) },
             text = {
@@ -438,7 +439,7 @@ private fun CycleCard(
             R.string.settings_period_label -> stringResource(R.string.settings_period_hint)
             else -> stringResource(R.string.settings_luteal_hint)
         }
-        AlertDialog(
+        LottieAlertDialog(
             onDismissRequest = { info = null },
             title = { Text(stringResource(label)) },
             text = { Text(body) },
@@ -501,7 +502,7 @@ private fun PrivacySection(
         if (uiState.hideSexualContentSaveFailed) ErrorText(stringResource(R.string.settings_save_error), CardTextPadding)
     }
     if (showHideSexualInfo) {
-        AlertDialog(
+        LottieAlertDialog(
             onDismissRequest = { showHideSexualInfo = false },
             text = { Text(stringResource(R.string.privacy_hide_sexual_hint)) },
             confirmButton = { TextButton(onClick = { showHideSexualInfo = false }) { Text(stringResource(R.string.action_close)) } },
@@ -680,7 +681,7 @@ private fun ReminderDetailDialog(
     val checked = reminder in uiState.reminders.enabled
     val time = uiState.reminders.timeOf(reminder)
 
-    AlertDialog(
+    LottieAlertDialog(
         onDismissRequest = { onClose(text) },
         title = { Text(stringResource(reminder.labelRes())) },
         text = {
@@ -733,10 +734,11 @@ private fun ReminderDetailDialog(
 @Composable
 internal fun ReminderTimeDialog(initial: LocalTime, is24Hour: Boolean, onConfirm: (LocalTime) -> Unit, onDismiss: () -> Unit) {
     val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = is24Hour)
-    AlertDialog(
+    LottieAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.reminders_time_dialog_title)) },
         text = { TimePicker(state = state) },
+        wide = true,
         confirmButton = {
             TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }, modifier = Modifier.testTag("reminder_time_save")) {
                 Text(stringResource(R.string.settings_save))
@@ -810,7 +812,7 @@ private fun PasswordField(value: String, @StringRes label: Int, tag: String, onV
 private fun ExportPasswordDialog(error: BackupPasswordError?, onConfirm: (String, String) -> Unit, onDismiss: () -> Unit) {
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
-    AlertDialog(
+    LottieAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.backup_export)) },
         text = {
@@ -842,7 +844,7 @@ private fun ExportPasswordDialog(error: BackupPasswordError?, onConfirm: (String
 @Composable
 private fun ImportDialog(wrongPassword: Boolean, busy: Boolean, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var password by remember { mutableStateOf("") }
-    AlertDialog(
+    LottieAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.backup_import)) },
         text = {
