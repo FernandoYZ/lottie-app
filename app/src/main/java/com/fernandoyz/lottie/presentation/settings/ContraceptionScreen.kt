@@ -1,5 +1,13 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import com.fernandoyz.lottie.presentation.common.LottiePrimaryButton
 import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
 import androidx.compose.material3.TextField
 import com.fernandoyz.lottie.presentation.common.LottieFieldShape
@@ -142,6 +150,7 @@ fun ContraceptionScreen(
             Text(
                 title,
                 style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             InfoButton(title) { showInfo = true }
@@ -184,6 +193,20 @@ private fun StepContent(
     onSave: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        // ios-wizard: one bar per step, the done and current ones in rose.
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clearAndSetSemantics {}) {
+            repeat(uiState.steps.size) { index ->
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .background(
+                            if (index < uiState.stepNumber) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                            RoundedCornerShape(percent = 50),
+                        ),
+                )
+            }
+        }
         Text(
             stringResource(R.string.contraception_step, uiState.stepNumber, uiState.steps.size),
             style = MaterialTheme.typography.labelLarge,
@@ -192,7 +215,7 @@ private fun StepContent(
         )
         Text(
             stringResource(uiState.step.titleRes()),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(top = 4.dp, bottom = 16.dp).semantics { heading() }.testTag("contraception_step_title"),
         )
         Column(
@@ -211,13 +234,18 @@ private fun StepContent(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (uiState.stepNumber > 1) {
-                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f).testTag("contraception_previous")) {
-                    Text(stringResource(R.string.contraception_previous))
+                Button(
+                    onClick = onBack,
+                    shape = RoundedCornerShape(percent = 50),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurface),
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp).testTag("contraception_previous"),
+                ) {
+                    Text(stringResource(R.string.contraception_previous), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Spacer(Modifier.weight(1f))
             }
-            Button(
+            LottiePrimaryButton(
                 onClick = if (uiState.isLastStep) onSave else onNext,
                 enabled = uiState.canGoNext,
                 // One button: "Siguiente", and "Guardar" on the last step.
@@ -232,33 +260,11 @@ private fun StepContent(
     }
 }
 
-/** One card per method, "Ninguno" last; none is selected until one is chosen when adding. */
+/** One row per method in a grouped list, "Ninguno" last; none is selected until one is chosen when adding. */
 @Composable
 private fun MethodStep(selected: ContraceptiveMethod?, onMethodChosen: (ContraceptiveMethod) -> Unit) {
     val methods = ContraceptiveMethod.entries.filter { it != ContraceptiveMethod.None } + ContraceptiveMethod.None
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        methods.forEach { method ->
-            val isSelected = method == selected
-            OutlinedCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onMethodChosen(method) })
-                    .testTag("contraception_method_${method.tagName()}"),
-                colors = CardDefaults.outlinedCardColors(
-                    containerColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
-                ),
-                border = BorderStroke(
-                    if (isSelected) 2.dp else 1.dp,
-                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                ),
-            ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = isSelected, onClick = null)
-                    Text(stringResource(method.labelRes()), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
-                }
-            }
-        }
-    }
+    ChoiceList(methods, selected, { it.labelRes() }, { "contraception_method_${it.tagName()}" }, onMethodChosen)
 }
 
 /** Only the data the chosen method needs. */
