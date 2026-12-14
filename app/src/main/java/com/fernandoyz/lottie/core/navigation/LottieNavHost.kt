@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.core.navigation
 
+import androidx.compose.ui.unit.Dp
 import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
 import com.fernandoyz.lottie.presentation.common.NavBarSpace
 import androidx.compose.runtime.CompositionLocalProvider
@@ -162,6 +163,8 @@ fun LottieNavHost(
     authenticator: DeviceAuthenticator?,
     clock: Clock,
     modifier: Modifier = Modifier,
+    // floating-nav: the system bottom inset, kept by every screen but the tabs, which scroll behind it.
+    bottomInset: Dp = 0.dp,
     openDailyLogToday: Boolean = false,
     backup: BackupService? = null,
     // contraception S1: the app's own repository unless a caller passes one.
@@ -197,11 +200,11 @@ fun LottieNavHost(
     // floating-nav: the bar is drawn over the screens, which scroll behind it and add LocalNavBarSpace at their end.
     val onTab = Tab.entries.any { it.route == currentRoute }
     Box(modifier = modifier.fillMaxSize()) {
-      CompositionLocalProvider(LocalNavBarSpace provides NavBarSpace) {
+      CompositionLocalProvider(LocalNavBarSpace provides NavBarSpace + bottomInset) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().padding(bottom = if (onTab) 0.dp else bottomInset),
             // tab-transitions: tabs are siblings, so a quick fade; a screen opened on top slides in from the
             // side and back out, so it reads as one level deeper. The default was a slow 700 ms fade.
             enterTransition = {
@@ -338,7 +341,7 @@ fun LottieNavHost(
             }
         }
       }
-        if (onTab) BottomBar(navController, currentRoute, Modifier.align(Alignment.BottomCenter))
+        if (onTab) BottomBar(navController, currentRoute, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset))
     }
 }
 

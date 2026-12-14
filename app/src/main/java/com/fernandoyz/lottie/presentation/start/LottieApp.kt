@@ -1,5 +1,8 @@
 package com.fernandoyz.lottie.presentation.start
 
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,6 +68,15 @@ fun LottieApp(
     CompositionLocalProvider(LocalHideSexualContent provides hideSexualContent) {
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding)
+        // floating-nav: the tabs reach the bottom edge, behind the gesture bar; LottieNavHost keeps that
+        // inset for every other screen and for the floating bar.
+        val direction = LocalLayoutDirection.current
+        val navModifier = Modifier.padding(
+            start = innerPadding.calculateStartPadding(direction),
+            top = innerPadding.calculateTopPadding(),
+            end = innerPadding.calculateEndPadding(direction),
+        )
+        val bottomInset = innerPadding.calculateBottomPadding()
         // A new session after erasing the data drops the old navigation, back stack included.
         key(session) {
         when (startState) {
@@ -85,7 +97,8 @@ fun LottieApp(
                 authenticator = authenticator,
                 clock = clock,
                 backup = backup,
-                modifier = contentModifier,
+                modifier = navModifier,
+                bottomInset = bottomInset,
             )
             StartState.SetupCompleted -> LottieNavHost(
                 startDestination = LottieDestinations.HOME,
@@ -103,7 +116,8 @@ fun LottieApp(
                 clock = clock,
                 backup = backup,
                 openDailyLogToday = openDailyLogToday,
-                modifier = contentModifier,
+                modifier = navModifier,
+                bottomInset = bottomInset,
             )
         }
         }
