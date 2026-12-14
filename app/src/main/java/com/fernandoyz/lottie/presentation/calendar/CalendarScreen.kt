@@ -226,13 +226,14 @@ fun CalendarScreen(
                 val editLabel = stringResource(if (uiState.isEditing) R.string.calendar_edit_done else R.string.calendar_edit)
                 TextButton(
                     onClick = onEditToggled,
+                    // The tag goes before clearAndSetSemantics, which would otherwise drop it.
                     modifier = Modifier
+                        .testTag(if (uiState.isEditing) CALENDAR_EDIT_DONE_TAG else CALENDAR_EDIT_TAG)
                         .clearAndSetSemantics {
                             text = AnnotatedString(editLabel)
                             role = Role.Button
                             onClick { onEditToggled(); true }
-                        }
-                        .testTag(if (uiState.isEditing) CALENDAR_EDIT_DONE_TAG else CALENDAR_EDIT_TAG),
+                        },
                 ) {
                     Text(
                         stringResource(if (uiState.isEditing) R.string.calendar_edit_done else R.string.calendar_edit_short),
