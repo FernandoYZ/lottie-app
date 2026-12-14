@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -342,8 +343,10 @@ class Stage3ScreensTest {
             }
         }
 
+        // settings-cycle-rows: the field and its error live in the dialog of the cycle row.
+        composeRule.onNodeWithTag("settings_cycle_row").performScrollTo().performClick()
         composeRule.onNodeWithText(text(R.string.setup_cycle_error_out_of_range), substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.settings_save)).assertIsNotEnabled()
+        composeRule.onNodeWithTag("settings_cycle_save").assertIsNotEnabled()
     }
 
     @Test
@@ -405,11 +408,12 @@ class Stage3ScreensTest {
         }
 
         // The value in use is visible; what empty does opens from ⓘ (settings-day-detail S1).
+        composeRule.onNodeWithTag("settings_cycle_row").performScrollTo().performClick()
         composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.settings_auto_value, 29, 29)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(context.getString(R.string.settings_info_action, text(R.string.setup_cycle_label))).performClick()
         composeRule.onNodeWithText(text(R.string.settings_cycle_empty_learned), substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.action_close)).performClick()
-        composeRule.onNodeWithText(text(R.string.settings_save)).assertIsEnabled()
+        composeRule.onNodeWithTag("settings_cycle_save").assertIsEnabled()
     }
 
     @Test
@@ -424,11 +428,13 @@ class Stage3ScreensTest {
             }
         }
 
+        composeRule.onNodeWithTag("settings_cycle_row").performScrollTo().performClick()
         composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.settings_auto_value, 28, 28)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(context.getString(R.string.settings_info_action, text(R.string.setup_cycle_label))).performClick()
         val hint = context.resources.getQuantityString(R.plurals.settings_cycle_learned_default, 28, 28)
         composeRule.onNodeWithText(hint, substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.action_close)).performClick()
+        composeRule.onNodeWithText(text(R.string.action_cancel)).performClick()
         composeRule.onNodeWithText(text(R.string.settings_cycle_title)).performScrollTo().assertIsDisplayed()
     }
 }

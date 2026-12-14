@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.history
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -49,8 +50,7 @@ class HistoryScreensTest {
         setHistory(HistoryUiState(today = today, isLoading = false, records = listOf(current, closed)))
 
         // history-tiles: the means are big numbers; screen readers hear the whole sentence.
-        composeRule.onNodeWithText("31").assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.history_tile_cycle)).assertIsDisplayed()
+        composeRule.onNodeWithTag("history_tile_cycle").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(context.resources.getQuantityString(R.plurals.stats_average_cycle, 31, 31)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(context.resources.getQuantityString(R.plurals.stats_average_period, 4, 4)).assertIsDisplayed()
         composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.stats_average_cycle, 31, 31)).assertDoesNotExist()
@@ -59,7 +59,8 @@ class HistoryScreensTest {
         val closedRange = context.getString(R.string.history_range, formatCompactDate(closed.startDate, today), formatCompactDate(LocalDate.of(2026, 6, 13), today))
         composeRule.onNodeWithText(closedRange).assertIsDisplayed()
         composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.history_days, 31, 31)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.history_since, formatCompactDate(current.startDate, today))).assertIsDisplayed()
+        // history-redesign: the current cycle is its own card; screen readers hear its description, not "Desde …".
+        composeRule.onNodeWithTag("history_cycle_${current.startDate}").assertExists()
         composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.stats_menstruation, 4, 4)).assertDoesNotExist()
         val closedDescription = context.resources.getQuantityString(
             R.plurals.stats_past_cycle, 31, formatShortDate(closed.startDate), formatShortDate(LocalDate.of(2026, 6, 13)), 31,
