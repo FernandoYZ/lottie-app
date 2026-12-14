@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.dailylog
 
+import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -114,7 +114,7 @@ fun LogCategoriesEditor(
     }
 
     if (confirmReset) {
-        AlertDialog(
+        LottieAlertDialog(
             onDismissRequest = onResetDismissed,
             text = { Text(stringResource(R.string.log_categories_reset_body)) },
             confirmButton = { TextButton(onClick = onResetConfirmed) { Text(stringResource(R.string.log_categories_reset)) } },

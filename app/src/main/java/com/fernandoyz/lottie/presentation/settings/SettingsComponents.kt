@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /**
- * A Settings group: a small icon and title above a white rounded card that holds the rows.
+ * A Settings group: a small grey title above a white rounded card that holds the rows (settings-redesign:
+ * no section icons, so the rows lead and the titles only group them).
  * [title] null draws the card alone (the erase action, "Acerca de").
  */
 @Composable
@@ -46,19 +48,17 @@ internal fun SettingsSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(start = 8.dp),
             ) {
-                if (icon != null) {
-                    Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                }
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.semantics { heading() },
                 )
             }
         }
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -72,16 +72,15 @@ internal fun SettingsSection(
 internal fun CardDivider(inset: Boolean = true) {
     HorizontalDivider(
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-        modifier = Modifier.padding(start = if (inset) 64.dp else 16.dp, end = 16.dp),
+        // settings-redesign: rows have no icon badges, so every line starts under the text.
+        modifier = Modifier.padding(start = 16.dp),
     )
 }
 
-/** The round pastel badge at the start of a row. */
+/** A plain line icon at the start of an action row (export, import). */
 @Composable
-internal fun RowIcon(@DrawableRes icon: Int, tint: Color = MaterialTheme.colorScheme.primary, background: Color = MaterialTheme.colorScheme.primaryContainer) {
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(36.dp).background(background, CircleShape)) {
-        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-    }
+internal fun RowIcon(@DrawableRes icon: Int, tint: Color = MaterialTheme.colorScheme.onSurface) {
+    Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
 }
 
 /**
@@ -98,6 +97,7 @@ internal fun SettingsRow(
     titleColor: Color = Color.Unspecified,
     iconTint: Color = MaterialTheme.colorScheme.primary,
     iconBackground: Color = MaterialTheme.colorScheme.primaryContainer,
+    showIcon: Boolean = false,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -108,7 +108,8 @@ internal fun SettingsRow(
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        if (icon != null) RowIcon(icon, iconTint, iconBackground)
+        // settings-redesign: only action rows keep their icon; switches and values read better without one.
+        if (icon != null && showIcon) RowIcon(icon, iconTint)
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
             if (subtitle != null) {

@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -68,25 +70,32 @@ class SettingsCycleEditingTest {
      * button's own onClick, whatever its position on screen.
      */
     private fun clickWhileTheKeyboardMoves(label: String) {
-        composeRule.onNodeWithText(label).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithText(label).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
     }
 
+    /** settings-cycle-rows: the cycle length is edited in a dialog opened from its row. */
+    private fun openCycleDialog() {
+        composeRule.onNodeWithTag("settings_cycle_row").performScrollTo().performClick()
+    }
+
     @Test
-    fun savingLeavesTheField() {
+    fun savingClosesTheDialog() {
         setSettings()
+        openCycleDialog()
         composeRule.onNode(cycleField).performTextInput("30")
         composeRule.onNode(cycleField).assertIsFocused()
 
         clickWhileTheKeyboardMoves(text(R.string.settings_save))
 
         composeRule.waitUntil(TIMEOUT_MS) { state.isSaved }
-        composeRule.onNode(cycleField).assertIsNotFocused()
+        composeRule.onNode(cycleField).assertDoesNotExist()
     }
 
     @Test
     fun theKeyboardDoneActionLeavesTheField() {
         setSettings()
+        openCycleDialog()
         composeRule.onNode(cycleField).performTextInput("30")
 
         composeRule.onNode(cycleField).performImeAction()
@@ -95,16 +104,16 @@ class SettingsCycleEditingTest {
     }
 
     @Test
-    fun cancelAppearsOnlyWithChangesAndLeavesTheField() {
+    fun cancelClosesTheDialogAndDropsTheEdit() {
         setSettings()
-        composeRule.onNodeWithText(text(R.string.action_cancel)).assertDoesNotExist()
+        openCycleDialog()
 
         composeRule.onNode(cycleField).performTextInput("30")
         clickWhileTheKeyboardMoves(text(R.string.action_cancel))
 
         composeRule.waitUntil(TIMEOUT_MS) { cancelled == 1 }
         assertEquals(1, cancelled)
-        composeRule.onNode(cycleField).assertIsNotFocused()
-        composeRule.onNodeWithText(text(R.string.action_cancel)).assertDoesNotExist()
+        assertEquals("", state.cycleLengthInput)
+        composeRule.onNode(cycleField).assertDoesNotExist()
     }
 }

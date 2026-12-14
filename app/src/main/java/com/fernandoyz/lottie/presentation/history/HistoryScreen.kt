@@ -1,5 +1,25 @@
 package com.fernandoyz.lottie.presentation.history
 
+import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
+import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import com.fernandoyz.lottie.domain.PeriodEstimate
+import java.time.format.TextStyle
+import java.util.Locale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,7 +40,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import com.fernandoyz.lottie.presentation.common.LottieCard
 import androidx.compose.material3.Icon
@@ -116,94 +135,135 @@ fun HistoryScreen(
             }
         }
 
-        else -> LazyColumn(
-            modifier = modifier.fillMaxSize().testTag("history_list"),
-            contentPadding = PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            // tab-titles: no "Historial" title, the bottom bar already says it.
-            item { Summary(uiState.averageCycleLengthDays, uiState.averagePeriodLengthDays, uiState.allCyclesExcluded, uiState.cyclesTooLong) }
-            val longest = maxOf(
-                uiState.cycles.maxOf { it.lengthDays ?: it.dayOfCycle ?: 1 },
-                uiState.averageCycleLengthDays ?: 1,
-            )
-            items(uiState.cycles, key = { it.start.toEpochDay() }) { cycle ->
-                CycleRow(
-                    cycle = cycle,
-                    today = uiState.today,
-                    longestDays = longest,
-                    meanDays = uiState.averageCycleLengthDays,
-                    excluded = cycle.start in uiState.excludedStarts,
-                    onClick = { onOpenCycle(cycle.start) },
-                )
-                HorizontalDivider()
+        else -> {
+            // history-redesign: completed cycles newest first, the current one on its own card.
+            val cycles = uiState.cycles.sortedByDescending { it.start }
+            val current = cycles.firstOrNull { it.isCurrent }
+            val past = cycles.filter { !it.isCurrent }
+            val included = past.filter { it.start !in uiState.excludedStarts }.mapNotNull { it.lengthDays }
+            LazyColumn(
+                modifier = modifier.fillMaxSize().testTag("history_list"),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp + LocalNavBarSpace.current),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item {
+                    Text(
+                        stringResource(R.string.history_section),
+                        style = MaterialTheme.typography.headlineLarge,
+                        modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
+                    )
+                }
+                item { Summary(uiState.averageCycleLengthDays, uiState.averagePeriodLengthDays, spreadDays(included), uiState.allCyclesExcluded, uiState.cyclesTooLong) }
+                if (past.size >= 2) item { CyclesChart(past.take(CHART_CYCLES).reversed(), uiState.averageCycleLengthDays, uiState.excludedStarts) }
+                current?.let { cycle ->
+                    item(key = cycle.start.toEpochDay()) {
+                        CurrentCycleCard(cycle, uiState.estimate, uiState.today, excluded = cycle.start in uiState.excludedStarts) { onOpenCycle(cycle.start) }
+                    }
+                }
+                val longest = maxOf(past.maxOfOrNull { it.lengthDays ?: 1 } ?: 1, uiState.averageCycleLengthDays ?: 1)
+                past.groupBy { it.start.year }.forEach { (year, yearCycles) ->
+                    item(key = "year_$year") {
+                        Text(
+                            year.toString(),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
+                        )
+                    }
+                    item(key = "cycles_$year") {
+                        LottieCard(modifier = Modifier.fillMaxWidth()) {
+                            Column {
+                                yearCycles.forEachIndexed { index, cycle ->
+                                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                                    CycleRow(
+                                        cycle = cycle,
+                                        today = uiState.today,
+                                        longestDays = longest,
+                                        excluded = cycle.start in uiState.excludedStarts,
+                                        onClick = { onOpenCycle(cycle.start) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-/** history-tiles: the two means as big numbers; without data, a dash and the reason behind ⓘ. */
+private const val CHART_CYCLES = 12
+
+/** The typical distance from the mean cycle, in whole days; null with fewer than two cycles. */
+private fun spreadDays(lengths: List<Int>): Int? {
+    if (lengths.size < 2) return null
+    val mean = lengths.average()
+    return kotlin.math.round(kotlin.math.sqrt(lengths.sumOf { (it - mean) * (it - mean) } / lengths.size)).toInt()
+}
+
+/** history-redesign: the three figures on one card, split by hairlines; without data, a dash and the reason behind ⓘ. */
 @Composable
-private fun Summary(averageCycle: Int?, averagePeriod: Int?, allExcluded: Boolean, tooLong: Boolean) {
-    // Both tiles as tall as the taller one, also when a label wraps.
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        StatTile(
-            value = averageCycle,
-            label = stringResource(R.string.history_tile_cycle),
-            sentence = averageCycle?.let { pluralStringResource(R.plurals.stats_average_cycle, it, it) }
-                ?: stringResource(
-                    when {
-                        allExcluded -> R.string.stats_average_cycle_all_excluded
-                        tooLong -> R.string.stats_average_cycle_too_long
-                        else -> R.string.stats_average_cycle_missing
-                    },
-                ),
-            infoLabel = stringResource(R.string.history_tile_cycle_info),
-            tag = "history_tile_cycle",
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-        )
-        StatTile(
-            value = averagePeriod,
-            label = stringResource(R.string.history_tile_period),
-            sentence = averagePeriod?.let { pluralStringResource(R.plurals.stats_average_period, it, it) }
-                ?: stringResource(if (allExcluded) R.string.stats_average_period_all_excluded else R.string.stats_average_period_missing),
-            infoLabel = stringResource(R.string.history_tile_period_info),
-            tag = "history_tile_period",
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-        )
+private fun Summary(averageCycle: Int?, averagePeriod: Int?, spread: Int?, allExcluded: Boolean, tooLong: Boolean) {
+    LottieCard(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            StatTile(
+                value = averageCycle?.toString(),
+                label = stringResource(R.string.history_tile_cycle),
+                sentence = averageCycle?.let { pluralStringResource(R.plurals.stats_average_cycle, it, it) }
+                    ?: stringResource(
+                        when {
+                            allExcluded -> R.string.stats_average_cycle_all_excluded
+                            tooLong -> R.string.stats_average_cycle_too_long
+                            else -> R.string.stats_average_cycle_missing
+                        },
+                    ),
+                infoLabel = stringResource(R.string.history_tile_cycle_info),
+                tag = "history_tile_cycle",
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+            StatTile(
+                value = averagePeriod?.toString(),
+                label = stringResource(R.string.history_tile_period),
+                sentence = averagePeriod?.let { pluralStringResource(R.plurals.stats_average_period, it, it) }
+                    ?: stringResource(if (allExcluded) R.string.stats_average_period_all_excluded else R.string.stats_average_period_missing),
+                infoLabel = stringResource(R.string.history_tile_period_info),
+                tag = "history_tile_period",
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+            StatTile(
+                value = spread?.let { "±$it" },
+                label = stringResource(R.string.history_tile_spread),
+                sentence = spread?.let { pluralStringResource(R.plurals.history_spread_sentence, it, it) } ?: stringResource(R.string.history_spread_missing),
+                infoLabel = stringResource(R.string.history_tile_spread_info),
+                tag = "history_tile_spread",
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+        }
     }
 }
 
 @Composable
-private fun StatTile(value: Int?, label: String, sentence: String, infoLabel: String, tag: String, modifier: Modifier) {
+private fun StatTile(value: String?, label: String, sentence: String, infoLabel: String, tag: String, modifier: Modifier) {
     var showInfo by rememberSaveable { mutableStateOf(false) }
-    LottieCard(modifier = modifier) {
-        Row(modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
-            // Screen readers hear the whole sentence ("Duración media del ciclo: 28 días").
-            // The sentence replaces the texts below: merging them next to a description makes Compose split the tile
-            // into two nodes, and the tag would land on the one without the sentence.
-            Column(modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = sentence; testTag = tag }) {
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(text = value?.toString() ?: "—", style = MaterialTheme.typography.displaySmall)
-                    if (value != null) {
-                        Text(
-                            text = pluralStringResource(R.plurals.history_days_unit, value),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(bottom = 6.dp),
-                        )
-                    }
-                }
-                Text(text = label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (value == null) {
-                IconButton(onClick = { showInfo = true }, modifier = Modifier.testTag("${tag}_info")) {
-                    Icon(painterResource(R.drawable.ic_solar_info_circle_linear), contentDescription = infoLabel)
-                }
+    Row(modifier = modifier.padding(start = 12.dp, top = 14.dp, bottom = 14.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
+        // Screen readers hear the whole sentence ("Duración media del ciclo: 28 días").
+        // The sentence replaces the texts below: merging them next to a description makes Compose split the tile
+        // into two nodes, and the tag would land on the one without the sentence.
+        Column(modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = sentence; testTag = tag }) {
+            Text(text = value ?: "—", style = MaterialTheme.typography.headlineMedium)
+            Text(text = label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (value == null) {
+            IconButton(onClick = { showInfo = true }, modifier = Modifier.size(32.dp).testTag("${tag}_info")) {
+                Icon(painterResource(R.drawable.ic_solar_info_circle_linear), contentDescription = infoLabel, modifier = Modifier.size(18.dp))
             }
         }
     }
     if (showInfo) {
-        AlertDialog(
+        LottieAlertDialog(
             onDismissRequest = { showInfo = false },
             text = { Text(sentence, modifier = Modifier.testTag("${tag}_info_text")) },
             confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.action_close)) } },
@@ -213,23 +273,146 @@ private fun StatTile(value: Int?, label: String, sentence: String, infoLabel: St
 }
 
 /**
- * One cycle in one line, dates and length, over a bar with the menstruation days inside (STATISTICS §3, history-tiles).
- * Screen readers hear the full sentences.
+ * history-redesign: the last completed cycles as bars, oldest on the left, each with its menstruation at the
+ * bottom, over a dashed line at the mean. Tapping a bar names its dates and length above the chart.
  */
 @Composable
-private fun CycleRow(cycle: CycleSummary, today: LocalDate, longestDays: Int, meanDays: Int?, excluded: Boolean, onClick: () -> Unit) {
+private fun CyclesChart(cycles: List<CycleSummary>, meanDays: Int?, excludedStarts: Set<LocalDate>) {
+    val colors = MaterialTheme.colorScheme
+    var selected by rememberSaveable(cycles.size) { mutableStateOf<Int?>(null) }
+    val maxDays = maxOf(CHART_MAX_DAYS, cycles.maxOf { it.lengthDays ?: 0 })
+    fun fraction(days: Int) = ((days.coerceIn(CHART_MIN_DAYS, maxDays) - CHART_MIN_DAYS).toFloat() / (maxDays - CHART_MIN_DAYS)).coerceAtLeast(0.06f)
+    val selectedCycle = selected?.let(cycles::getOrNull)
+    LottieCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(pluralStringResource(R.plurals.history_chart_title, cycles.size, cycles.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                selectedCycle?.let { cycle ->
+                    Text(
+                        stringResource(R.string.history_chart_selected, formatShortDate(cycle.start), cycle.lengthDays ?: 0),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+            }
+            Box(modifier = Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    modifier = Modifier.fillMaxSize().padding(bottom = CHART_LABEL_HEIGHT).selectableGroup(),
+                ) {
+                    cycles.forEachIndexed { index, cycle ->
+                        val length = cycle.lengthDays ?: 0
+                        val on = selected == index
+                        val faded = (selected != null && !on) || cycle.start in excludedStarts
+                        val spoken = pluralStringResource(R.plurals.stats_past_cycle, length, formatShortDate(cycle.start), formatShortDate(cycle.end ?: cycle.start), length)
+                        Column(
+                            verticalArrangement = Arrangement.Bottom,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(fraction(length))
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (faded) colors.primaryContainer.copy(alpha = 0.6f) else colors.primaryContainer)
+                                .selectable(selected = on, role = Role.Tab, onClick = { selected = if (on) null else index })
+                                .semantics { contentDescription = spoken },
+                        ) {
+                            val periodShare = ((cycle.menstruationDays ?: 0).toFloat() / length.coerceAtLeast(1)).coerceIn(0f, 1f)
+                            if (periodShare > 0f) {
+                                Box(Modifier.fillMaxWidth().fillMaxHeight(periodShare).background(if (faded) colors.primary.copy(alpha = 0.4f) else colors.primary))
+                            }
+                        }
+                    }
+                }
+                meanDays?.let { mean ->
+                    // The mean as a dashed line across the bars, with its value on the left.
+                    val meanFraction = fraction(mean)
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(bottom = CHART_LABEL_HEIGHT).clearAndSetSemantics {}) {
+                        val y = maxHeight * (1f - meanFraction)
+                        val outline = colors.outline
+                        Canvas(modifier = Modifier.fillMaxWidth().height(2.dp).offset(y = y - 1.dp)) {
+                            drawLine(outline, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), strokeWidth = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f)))
+                        }
+                        Text(
+                            stringResource(R.string.history_chart_mean, mean),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier
+                                .offset(y = y - 18.dp)
+                                .background(colors.surfaceContainerLowest, RoundedCornerShape(4.dp))
+                                .padding(horizontal = 4.dp),
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).clearAndSetSemantics {}) {
+                    cycles.forEachIndexed { index, cycle ->
+                        Text(
+                            cycle.start.month.getDisplayName(TextStyle.NARROW, Locale.forLanguageTag("es")).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected == index) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            color = colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val CHART_MIN_DAYS = 20
+private const val CHART_MAX_DAYS = 40
+private val CHART_HEIGHT = 150.dp
+private val CHART_LABEL_HEIGHT = 18.dp
+
+/** history-redesign: the cycle in progress, how far it is and when the next menstruation is expected. */
+@Composable
+private fun CurrentCycleCard(cycle: CycleSummary, estimate: PeriodEstimate?, today: LocalDate, excluded: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val day = cycle.dayOfCycle ?: 1
+    val expectedLength = estimate?.start?.let { java.time.temporal.ChronoUnit.DAYS.between(cycle.start, it).toInt() }?.takeIf { it > 0 } ?: day
+    val total = maxOf(expectedLength, day)
+    val periodDays = (cycle.menstruationDays ?: day).coerceAtMost(day)
+    LottieCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = stringResource(R.string.summary_open), onClick = onClick)
+                .semantics(mergeDescendants = true) {
+                    testTag = "history_cycle_${cycle.start}"
+                }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val description = cycleDescription(cycle, excluded)
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
+                Text(stringResource(R.string.history_current_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.history_since, formatCompactDate(cycle.start, today)), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(colors.surfaceContainerHighest).clearAndSetSemantics {},
+            ) {
+                Box(Modifier.weight(periodDays.toFloat().coerceAtLeast(0.01f)).fillMaxHeight().background(colors.primary))
+                if (day > periodDays) Box(Modifier.weight((day - periodDays).toFloat()).fillMaxHeight().background(colors.primaryContainer))
+                if (total > day) Box(Modifier.weight((total - day).toFloat()).fillMaxHeight())
+            }
+            Text(
+                estimate?.let { stringResource(R.string.history_current_next, day, formatCompactDate(it.start, today)) } ?: stringResource(R.string.stats_current_day, day),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+        }
+    }
+}
+
+/** What screen readers hear for a cycle: its dates, its day, its menstruation and whether it is excluded. */
+@Composable
+private fun cycleDescription(cycle: CycleSummary, excluded: Boolean): String {
     val start = formatShortDate(cycle.start)
-    val compactStart = formatCompactDate(cycle.start, today)
-    val dates = when {
-        cycle.end != null -> stringResource(R.string.history_range, compactStart, formatCompactDate(cycle.end, today))
-        else -> stringResource(R.string.history_since, compactStart)
-    }
-    val length = when {
-        cycle.lengthDays != null -> pluralStringResource(R.plurals.history_days, cycle.lengthDays, cycle.lengthDays)
-        cycle.dayOfCycle != null -> stringResource(R.string.stats_current_day, cycle.dayOfCycle)
-        else -> null
-    }
-    val description = listOfNotNull(
+    return listOfNotNull(
         when {
             !cycle.isCurrent -> pluralStringResource(
                 R.plurals.stats_past_cycle, cycle.lengthDays!!, start, formatShortDate(cycle.end!!), cycle.lengthDays,
@@ -243,6 +426,19 @@ private fun CycleRow(cycle: CycleSummary, today: LocalDate, longestDays: Int, me
         // Excluding deletes nothing: the cycle stays listed (PREDICTIONS §5.2).
         if (excluded) stringResource(R.string.stats_excluded) else null,
     ).joinToString(". ")
+}
+
+/**
+ * One completed cycle: dates and length, a thin bar as long as the cycle with its menstruation inside,
+ * and the menstruation days (STATISTICS §3). Screen readers hear the full sentences.
+ */
+@Composable
+private fun CycleRow(cycle: CycleSummary, today: LocalDate, longestDays: Int, excluded: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val compactStart = formatCompactDate(cycle.start, today)
+    val dates = cycle.end?.let { stringResource(R.string.history_range, compactStart, formatCompactDate(it, today)) } ?: stringResource(R.string.history_since, compactStart)
+    val length = cycle.lengthDays ?: 1
+    val description = cycleDescription(cycle, excluded)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -251,74 +447,32 @@ private fun CycleRow(cycle: CycleSummary, today: LocalDate, longestDays: Int, me
                 contentDescription = description
                 testTag = "history_cycle_${cycle.start}"
             }
-            .padding(vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .alpha(if (excluded) 0.5f else 1f),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text = dates, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(text = dates, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             if (excluded) Tag(stringResource(R.string.history_excluded_short))
-            length?.let { Text(text = it, style = MaterialTheme.typography.titleMedium) }
+            Text(text = pluralStringResource(R.plurals.history_days, length, length), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
         }
-        CycleBar(
-            cycleDays = cycle.lengthDays ?: cycle.dayOfCycle ?: 1,
-            // While the menstruation is in progress, only the days already lived are coloured.
-            menstruationDays = cycle.menstruationDays ?: cycle.dayOfCycle ?: 0,
-            showCount = cycle.menstruationDays != null,
-            longestDays = longestDays,
-            meanDays = meanDays,
-            dimmed = excluded,
-        )
-    }
-}
-
-/** Decorative: the row description already says the same for screen readers. */
-@Composable
-private fun CycleBar(cycleDays: Int, menstruationDays: Int, showCount: Boolean, longestDays: Int, meanDays: Int?, dimmed: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxWidth().height(22.dp).alpha(if (dimmed) 0.4f else 1f).clearAndSetSemantics {},
-    ) {
-        val dayWidth = maxWidth / longestDays
-        val menstruationWidth = dayWidth * menstruationDays.coerceAtMost(cycleDays)
-        Box(
+        Row(
             modifier = Modifier
-                .align(Alignment.CenterStart)
-                .width(dayWidth * cycleDays)
-                .height(18.dp)
-                .background(colors.surfaceVariant, CircleShape),
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .width(menstruationWidth)
-                .height(18.dp)
-                .background(colors.primary, CircleShape),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth(length.toFloat() / longestDays.coerceAtLeast(length))
+                .height(6.dp)
+                .clip(CircleShape)
+                .background(colors.surfaceContainerHighest)
+                .clearAndSetSemantics {},
         ) {
-            // The menstruation days inside their own segment, when it is wide enough to read.
-            if (showCount && menstruationWidth >= MIN_COUNT_WIDTH) {
-                Text(
-                    text = menstruationDays.toString(),
-                    // Centred in the bar and never clipped, also with a large font.
-                    style = MaterialTheme.typography.labelSmall.copy(lineHeight = MaterialTheme.typography.labelSmall.fontSize),
-                    color = colors.onPrimary,
-                    modifier = Modifier.wrapContentHeight(unbounded = true),
-                )
-            }
+            val period = (cycle.menstruationDays ?: 0).coerceIn(0, length)
+            if (period > 0) Box(Modifier.weight(period.toFloat()).fillMaxHeight().background(colors.primary))
+            if (length > period) Box(Modifier.weight((length - period).toFloat()).fillMaxHeight())
         }
-        if (meanDays != null) {
-            Box(
-                modifier = Modifier
-                    .offset(x = dayWidth * meanDays - 1.dp)
-                    .width(2.dp)
-                    .fillMaxHeight()
-                    .background(colors.onSurface),
-            )
+        cycle.menstruationDays?.let {
+            Text(pluralStringResource(R.plurals.history_row_period, it, it), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         }
     }
 }
-
-private val MIN_COUNT_WIDTH = 20.dp
 
 @Preview(showBackground = true)
 @Composable

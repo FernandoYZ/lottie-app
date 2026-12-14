@@ -1,5 +1,9 @@
 package com.fernandoyz.lottie.presentation.common
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.animation.animateColorAsState
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -64,6 +68,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.ui.theme.Plum
 import kotlin.math.roundToInt
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.DayMark
@@ -187,10 +192,25 @@ fun WeekStrip(
     val selectable = selectedDay != null || onDayLongClick != null
     val selectedIndex = if (selectable) days.indexOf(selectedDay ?: today) else -1
     val haptics = LocalHapticFeedback.current
+    // week-phase: the chosen day fills with its phase's strong colour, the same as the ring marker.
+    val selectedDate = days.getOrNull(selectedIndex)
+    val selectedColor = selectedDate?.let { date ->
+        when {
+            marks[date] == DayMark.Registered || marks[date] == DayMark.Upcoming -> MaterialTheme.colorScheme.primary
+            date in ovulationDays || date in fertileDays -> MaterialTheme.colorScheme.tertiary
+            else -> when (phases[date]) {
+                CyclePhase.Follicular -> MaterialTheme.colorScheme.secondary
+                CyclePhase.Ovulation -> MaterialTheme.colorScheme.tertiary
+                CyclePhase.Luteal -> Plum
+                CyclePhase.Menstrual, null -> MaterialTheme.colorScheme.primary
+            }
+        }
+    } ?: MaterialTheme.colorScheme.primary
+    val tileColor by animateColorAsState(selectedColor, label = "week selection")
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         WeekdayHeader()
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            if (selectedIndex >= 0) SelectionTile(index = selectedIndex, weekKey = days.first(), cellSize = maxWidth / days.size)
+            if (selectedIndex >= 0) SelectionTile(index = selectedIndex, weekKey = days.first(), cellSize = maxWidth / days.size, color = tileColor)
             Row(modifier = Modifier.fillMaxWidth()) {
                 days.forEach { date ->
                     Box(modifier = Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
@@ -222,7 +242,7 @@ fun WeekStrip(
  * from the previous day; a new week ([weekKey]) places it without sliding across.
  */
 @Composable
-private fun SelectionTile(index: Int, weekKey: LocalDate, cellSize: Dp) {
+private fun SelectionTile(index: Int, weekKey: LocalDate, cellSize: Dp, color: Color) {
     val position = remember(weekKey) { Animatable(index.toFloat()) }
     LaunchedEffect(weekKey, index) {
         position.animateTo(index.toFloat(), spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow))
@@ -231,7 +251,8 @@ private fun SelectionTile(index: Int, weekKey: LocalDate, cellSize: Dp) {
         modifier = Modifier
             .offset { IntOffset((position.value * cellSize.toPx()).roundToInt(), 0) }
             .size(cellSize)
-            .background(MaterialTheme.colorScheme.secondaryContainer, SelectedShape),
+            .padding(1.dp)
+            .background(color, CircleShape),
     )
 }
 
@@ -336,15 +357,19 @@ private fun DayCell(
     val fertileBackground = MaterialTheme.colorScheme.tertiaryContainer
     val detailLabel = stringResource(R.string.calendar_day_detail_action)
     val interactive = onClick != null || onLongClick != null
-    val textColor = when (mark) {
+    // week-phase: the chosen week day sits on the sliding tile, so it drops its own fills and turns white.
+    val onTile = isSelected == true
+    // calendar-redesign: today is a bold rose number (with "HOY" over it in the month), never a ring, so it never clashes with a fill.
+    val todayRing = false
+    val textColor = if (onTile) Color.White else when (mark) {
         DayMark.Registered -> MaterialTheme.colorScheme.onPrimary
         DayMark.Upcoming -> MaterialTheme.colorScheme.onPrimaryContainer
         // today-ring: today's number takes the brand rose, matching its ring.
         else -> if (isToday) primary else phase?.let { phaseColor(it) } ?: Color.Unspecified
     }
     // Badges sit on the day's own fill: light on a registered (filled) day, brand colours elsewhere.
-    val badgeTint = if (mark == DayMark.Registered) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.loggedDot
-    val ovulationTint = if (mark == DayMark.Registered) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.ovulationDot
+    val badgeTint = if (onTile || mark == DayMark.Registered) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.loggedDot
+    val ovulationTint = if (onTile || mark == DayMark.Registered) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.ovulationDot
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -384,10 +409,10 @@ private fun DayCell(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(1.dp)
-                            .then(if (isToday) Modifier.border(TODAY_RING_WIDTH, primary, CircleShape) else Modifier)
-                            .padding(if (isToday && (mark != null || isFertile)) TODAY_RING_WIDTH + TODAY_RING_GAP else 1.dp)
-                            .then(if (isFertile && mark == null) Modifier.background(fertileBackground, CircleShape) else Modifier)
-                            .dayMark(mark, primary, MaterialTheme.colorScheme.primaryContainer),
+                            .then(if (todayRing) Modifier.border(TODAY_RING_WIDTH, primary, CircleShape) else Modifier)
+                            .padding(if (todayRing && (mark != null || isFertile)) TODAY_RING_WIDTH + TODAY_RING_GAP else 1.dp)
+                            .then(if (isFertile && mark == null && !onTile) Modifier.background(fertileBackground, CircleShape) else Modifier)
+                            .then(if (onTile) Modifier else Modifier.dayMark(mark, primary, MaterialTheme.colorScheme.primaryContainer)),
                     ) {
                         Row(
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp),
@@ -410,7 +435,13 @@ private fun DayCell(
                 badge = {
                     // The cycle day: a small, light number above the date, inside the day's circle,
                     // in the date's own colour so it reads on a filled period day too.
-                    if (cycleDay != null) {
+                    if (isToday && isSelected == null) {
+                        Text(
+                            text = stringResource(R.string.calendar_today_short),
+                            color = if (mark == DayMark.Registered) MaterialTheme.colorScheme.onPrimary else primary,
+                            style = cycleDayStyle().copy(fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp),
+                        )
+                    } else if (cycleDay != null) {
                         Text(
                             text = cycleDay.toString(),
                             color = (if (textColor == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else textColor).copy(alpha = 0.7f),
@@ -465,12 +496,12 @@ internal fun DayCellLayout(
 internal fun cycleDayStyle(): ComposeTextStyle =
     MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp).tight()
 
-/** Day-number colour per phase (PHASE_COLORS §1); menstrual days keep their own mark. Theme colours until the design stage. */
+/** Day-number colour per phase (PHASE_COLORS §1); menstrual days keep their own mark. Each one passes 4.5:1 as text. */
 @Composable
 private fun phaseColor(phase: CyclePhase): Color = when (phase) {
-    CyclePhase.Follicular -> MaterialTheme.colorScheme.secondary
+    CyclePhase.Follicular -> MaterialTheme.colorScheme.onSecondaryContainer
     CyclePhase.Ovulation -> MaterialTheme.colorScheme.tertiary
-    CyclePhase.Luteal -> MaterialTheme.colorScheme.primary
+    CyclePhase.Luteal -> Plum
     CyclePhase.Menstrual -> Color.Unspecified
 }
 
@@ -503,6 +534,42 @@ private fun Modifier.dayMark(mark: DayMark?, primary: Color, primaryContainer: C
     DayMark.Upcoming -> background(primaryContainer, CircleShape).border(2.dp, primary, CircleShape)
     DayMark.Estimated -> border(2.dp, primary, CircleShape)
     null -> this
+}
+
+/** calendar-redesign: the legend as one short line of samples; [onClick] opens the full legend. */
+@Composable
+fun CalendarLegendLine(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(R.string.calendar_legend_action)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = label, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = label
+                role = Role.Button
+                onClick { onClick(); true }
+            }
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+    ) {
+        LegendSample(stringResource(R.string.calendar_legend_short_period)) { Box(Modifier.size(8.dp).background(colors.primary, CircleShape)) }
+        LegendSample(stringResource(R.string.calendar_legend_short_estimated)) { Box(Modifier.size(8.dp).border(1.5.dp, colors.primary, CircleShape)) }
+        LegendSample(stringResource(R.string.calendar_legend_short_fertile)) { Box(Modifier.size(8.dp).background(colors.tertiaryContainer, CircleShape).border(1.dp, colors.tertiary, CircleShape)) }
+        LegendSample(stringResource(R.string.calendar_legend_short_ovulation)) { Icon(painterResource(R.drawable.ic_day_ovulation), null, tint = colors.ovulationDot, modifier = Modifier.size(10.dp)) }
+        LegendSample(stringResource(R.string.calendar_legend_short_logs)) { Box(Modifier.size(5.dp).background(colors.loggedDot, CircleShape)) }
+    }
+}
+
+@Composable
+private fun LegendSample(text: String, sample: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        sample()
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
 }
 
 /** Legend for the marks the calendar can show. */

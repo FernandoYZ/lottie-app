@@ -57,12 +57,13 @@ class AboutScreenTest {
 
     // S9
     @Test
-    fun aboutIsTheLastRowOfSettingsAndOpensTheAboutScreen() {
+    /** settings-redesign: "Borrar todos los datos" closes the screen as red text, right after "Acerca de". */
+    fun aboutIsTheLastRowBeforeEraseAndOpensTheAboutScreen() {
         setSettings()
 
         val about = composeRule.onNodeWithText(text(R.string.about_title)).performScrollTo().getUnclippedBoundsInRoot().top
         val erase = composeRule.onNodeWithText(text(R.string.privacy_erase)).getUnclippedBoundsInRoot().top
-        assertTrue("about at $about, erase at $erase", about > erase)
+        assertTrue("about at $about, erase at $erase", about < erase)
 
         composeRule.onNodeWithText(text(R.string.about_title)).performClick()
         composeRule.onNodeWithText(text(R.string.about_privacy_body)).assertIsDisplayed()

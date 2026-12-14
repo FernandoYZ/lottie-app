@@ -2,41 +2,50 @@ package com.fernandoyz.lottie.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light-only brand palette: white base, pastel pink as the main tone, mauve as the complement.
-// Pastels are surfaces and containers; text and actions use the deeper shades (WCAG 4.5:1 on white).
+// Light-only palette: warm neutrals as the base, rose only for actions and the menstrual phase,
+// and one colour per cycle phase. Text colours keep WCAG 4.5:1 on the background and on white.
 
-// Pink: actions and highlighted text (deep), containers and selected states (pastel).
-val Rose = Color(0xFFA83D64)
+// Rose: actions, selection and the menstrual phase. #D63A62 is the brightest rose that keeps white text at 4.5:1.
+val Rose = Color(0xFFD63A62)
 val OnRose = Color(0xFFFFFFFF)
-val RosePastel = Color(0xFFFCE1EA)
-val OnRosePastel = Color(0xFF3E0A20)
+val RosePastel = Color(0xFFFBE4EB)
+val OnRosePastel = Color(0xFF6E1F3E)
 val RoseLight = Color(0xFFFFB0C8)
 
-// Mauve: secondary accents (fertile window, reminders).
-val Mauve = Color(0xFF7E5A6C)
-val OnMauve = Color(0xFFFFFFFF)
-val MauvePastel = Color(0xFFF1DCE8)
-val OnMauvePastel = Color(0xFF2F1724)
+// Dusty rose: the follicular phase. Too light for white text, so it carries dark text.
+val DustyRose = Color(0xFFA6627A)
+val OnDustyRose = Color(0xFFFFFFFF)
+val DustyRosePastel = Color(0xFFF7E6EB)
+val OnDustyRosePastel = Color(0xFF7A3A4E)
 
-// Deeper mauve for tertiary accents.
-val Plum = Color(0xFF85557A)
-val OnPlum = Color(0xFFFFFFFF)
-val PlumPastel = Color(0xFFF8D8EE)
-val OnPlumPastel = Color(0xFF36102D)
+// Sage: the fertile window and ovulation; a muted green that sits with the warm neutrals and never reads as a period day.
+val Sage = Color(0xFF557A69)
+val OnSage = Color(0xFFFFFFFF)
+val SagePastel = Color(0xFFDCE8E1)
+val OnSagePastel = Color(0xFF3E5E50)
 
-// White with a hint of pink, and its tonal surface steps.
-val Blush = Color(0xFFFFFBFC)
-val OnBlush = Color(0xFF22191C)
-val BlushVariant = Color(0xFFF4E4E9)
-val OnBlushVariant = Color(0xFF534347)
-val SurfaceLowest = Color(0xFFFFFFFF)
-val SurfaceLow = Color(0xFFFFF5F8)
-val SurfaceMid = Color(0xFFFCEFF3)
-val SurfaceHigh = Color(0xFFF8E9EE)
-val SurfaceHighest = Color(0xFFF2E3E8)
-val SurfaceDim = Color(0xFFE8D7DC)
+// Plum: the luteal phase. Not a Material role, so phase colours use it directly.
+val Plum = Color(0xFF7E5A8C)
+val PlumPastel = Color(0xFFEFE6F2)
+val OnPlumPastel = Color(0xFF4F3559)
 
-val Outline = Color(0xFF85737A)
-val OutlineVariant = Color(0xFFD8C2C8)
-val InverseSurface = Color(0xFF382E31)
-val InverseOnSurface = Color(0xFFFDEDF1)
+// Warm neutrals: grouped background, white cards and their steps.
+val Background = Color(0xFFF6F1EE)
+val OnBackground = Color(0xFF2B2326)
+val SurfaceWhite = Color(0xFFFFFFFF)
+val SurfaceLow = Color(0xFFFBF8F6)
+val Container = Color(0xFFF4EFEC)
+val ContainerHigh = Color(0xFFEFE8E4)
+val SurfaceDim = Color(0xFFE5DDD8)
+val SecondaryText = Color(0xFF6B5F63)
+
+val Outline = Color(0xFF857378)
+val OutlineVariant = Color(0xFFE5DDD8)
+val InverseSurface = Color(0xFF2B2326)
+val InverseOnSurface = Color(0xFFFBF8F6)
+
+// The cycle ring: soft tones of each phase, so the only strong colour on it is the day marker.
+val RingRose = Color(0xFFEDB9CA)
+val RingDustyRose = Color(0xFFF2D3DC)
+val RingSage = Color(0xFFC6DCD0)
+val RingPlum = Color(0xFFDCCBE2)

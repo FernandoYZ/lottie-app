@@ -91,7 +91,7 @@ class OnboardingFlowTest {
         composeRule.onNodeWithText(text(R.string.setup_instructions_short)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.setup_instructions_details)).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.calendar_legend_registered)).assertDoesNotExist()
-        composeRule.onNodeWithText(text(R.string.setup_save)).performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText(text(R.string.setup_save)).assertIsNotEnabled()
 
         composeRule.onNodeWithContentDescription(text(R.string.setup_info_action)).performClick()
         composeRule.onNodeWithText(text(R.string.setup_instructions_details)).assertIsDisplayed()
@@ -125,7 +125,7 @@ class OnboardingFlowTest {
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.calendar_day_registered, formatLongDate(LocalDate.of(2026, 11, 7))),
         ).assertExists()
-        composeRule.onNodeWithText(text(R.string.setup_save)).performScrollTo().assertIsEnabled().performClick()
+        composeRule.onNodeWithText(text(R.string.setup_save)).assertIsEnabled().performClick()
 
         assertHomeShowsTheEstimate()
     }
@@ -147,7 +147,7 @@ class OnboardingFlowTest {
         }
 
         composeRule.onNodeWithText(text(R.string.history_error_start_in_future)).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.setup_save)).performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText(text(R.string.setup_save)).assertIsNotEnabled()
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.common
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -11,31 +12,28 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.fernandoyz.lottie.R
+import androidx.compose.ui.unit.lerp
 
 /**
- * Lottie's own switch: a rounded track that fills with a rose-to-mauve gradient when on, and a white
- * thumb that slides with a light spring, stretches while pressed and shows a small heart when on.
+ * Lottie's own switch, in the iOS style (ios-controls): a pill track, light grey when off and solid rose
+ * when on, and a round white thumb with a soft shadow that keeps its size. The thumb slides with a light
+ * spring and, like iOS 26, widens into a pill while pressed.
  * With [onCheckedChange] null it only draws, and the row around it carries the toggle (as Material's
  * Switch with a null callback).
  */
@@ -51,8 +49,8 @@ fun LottieSwitch(
     val pressed by interaction.collectIsPressedAsState()
     val spring = spring<Float>(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)
     val position by animateFloatAsState(if (checked) 1f else 0f, spring, label = "switch thumb")
-    val thumbWidth by animateDpAsState(if (pressed) THUMB + 6.dp else THUMB, label = "switch press")
-    val offTrack by animateColorAsState(if (checked) colors.primary else colors.surfaceVariant, label = "switch track")
+    val stretch by animateDpAsState(if (pressed) STRETCH else 0.dp, label = "switch press")
+    val track by animateColorAsState(if (checked) colors.primary else colors.surfaceDim, label = "switch track")
 
     Box(
         contentAlignment = Alignment.CenterStart,
@@ -72,34 +70,25 @@ fun LottieSwitch(
             modifier = Modifier
                 .width(TRACK_WIDTH)
                 .height(TRACK_HEIGHT)
-                .background(offTrack, CircleShape)
-                // The gradient fades in over the plain track as the thumb travels.
-                .background(Brush.horizontalGradient(listOf(colors.primary, colors.secondary)), CircleShape, alpha = position)
-                .border(1.dp, colors.outlineVariant.copy(alpha = 1f - position), CircleShape),
+                .background(track, CircleShape),
         ) {
-            // Stretched while pressed, toward the side it will move to.
-            val travel = TRACK_WIDTH - PADDING * 2 - thumbWidth
+            // The thumb keeps its size and stretches toward the middle while pressed.
+            val size = THUMB
+            val width = size + stretch
+            val center = lerp(TRACK_HEIGHT / 2, TRACK_WIDTH - TRACK_HEIGHT / 2, position)
             Box(
-                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .offset(x = PADDING + travel * position, y = PADDING)
-                    .width(thumbWidth)
-                    .height(THUMB)
-                    .shadow(2.dp, CircleShape)
-                    .background(colors.surfaceContainerLowest, CircleShape),
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_switch_heart),
-                    contentDescription = null,
-                    tint = colors.primary,
-                    modifier = Modifier.size(12.dp).scale(position).alpha(position),
-                )
-            }
+                    .offset(x = center - size / 2 - stretch * position, y = (TRACK_HEIGHT - size) / 2)
+                    .width(width)
+                    .height(size)
+                    .shadow(3.dp, CircleShape)
+                    .background(Color.White, CircleShape),
+            )
         }
     }
 }
 
 private val TRACK_WIDTH = 52.dp
-private val TRACK_HEIGHT = 30.dp
-private val PADDING = 3.dp
-private val THUMB = 24.dp
+private val TRACK_HEIGHT = 32.dp
+private val THUMB = 28.dp
+private val STRETCH = 8.dp

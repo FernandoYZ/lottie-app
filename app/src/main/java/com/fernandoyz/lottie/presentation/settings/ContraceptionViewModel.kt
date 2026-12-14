@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import com.fernandoyz.lottie.domain.ContraceptionSettings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -30,6 +31,10 @@ data class ContraceptionUiState(
     val form: ContraceptionForm = ContraceptionForm(),
     /** Opened with no method and none chosen yet: no card is selected and "Siguiente" waits (home-actions S3). */
     val awaitingMethod: Boolean = false,
+    /** contraception-remove: a method is saved, so "Quitar método anticonceptivo" is offered. */
+    val hasStoredMethod: Boolean = false,
+    /** The saved method, named in the remove confirmation. */
+    val storedMethod: ContraceptiveMethod = ContraceptiveMethod.None,
     /** The "Anticonceptivo" reminder (Reminder.Pill). */
     val reminderOn: Boolean = false,
     val reminderTime: LocalTime = ReminderSettings.DEFAULT_TIME,
@@ -96,6 +101,8 @@ class ContraceptionViewModel(
                         isLoading = false,
                         form = ContraceptionForm.from(settings),
                         awaitingMethod = adding,
+                        hasStoredMethod = !adding,
+                        storedMethod = settings.method,
                         reminderOn = Reminder.Pill in reminders.enabled,
                         reminderTime = reminders.timeOf(Reminder.Pill),
                         reminderText = reminders.textOf(Reminder.Pill).orEmpty(),
@@ -173,6 +180,26 @@ class ContraceptionViewModel(
                     reminderRepository.setTime(Reminder.Pill, state.reminderTime)
                     reminderRepository.setText(Reminder.Pill, state.reminderText)
                 }
+                onRemindersChanged(reminderRepository.settings.first())
+                _uiState.update { it.copy(isSaving = false, saved = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Do not log the exception: it may reference personal data.
+                _uiState.update { it.copy(isSaving = false, saveFailed = true) }
+            }
+        }
+    }
+
+    /** contraception-remove: removes the saved method and turns its reminder off, as saving "Ninguno" does. */
+    fun onRemove() {
+        val state = _uiState.value
+        if (!state.hasStoredMethod || state.isSaving) return
+        _uiState.update { it.copy(isSaving = true, saveFailed = false) }
+        viewModelScope.launch {
+            try {
+                contraceptionRepository.save(ContraceptionSettings())
+                reminderRepository.setEnabled(Reminder.Pill, false)
                 onRemindersChanged(reminderRepository.settings.first())
                 _uiState.update { it.copy(isSaving = false, saved = true) }
             } catch (e: CancellationException) {

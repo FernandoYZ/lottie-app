@@ -1,5 +1,9 @@
 package com.fernandoyz.lottie.presentation.home
 
+import com.fernandoyz.lottie.presentation.common.LottiePrimaryButton
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.fernandoyz.lottie.presentation.common.SheetShape
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +23,7 @@ import com.fernandoyz.lottie.presentation.common.LottieChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -216,7 +220,13 @@ private fun ActionButton(
     if (primary) {
         Button(onClick, buttonModifier, enabled, shape = MaterialTheme.shapes.large, contentPadding = padding, content = content)
     } else {
-        OutlinedButton(onClick, buttonModifier, enabled, shape = MaterialTheme.shapes.large, contentPadding = padding, content = content)
+        Button(
+            onClick, buttonModifier, enabled,
+            shape = MaterialTheme.shapes.large,
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest, contentColor = MaterialTheme.colorScheme.onSurface),
+            contentPadding = padding,
+            content = content,
+        )
     }
 }
 
@@ -229,15 +239,19 @@ private fun QuickSheet(
     onToggle: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = SheetShape,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+    ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEachIndexed { index, (label, selected) ->
                     LottieChip(stringResource(label), selected, onClick = { onToggle(index) })
                 }
             }
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.home_quick_close)) }
+            LottiePrimaryButton(onClick = onDismiss, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.home_quick_close)) }
         }
     }
 }

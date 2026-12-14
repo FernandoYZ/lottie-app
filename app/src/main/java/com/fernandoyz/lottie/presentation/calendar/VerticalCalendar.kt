@@ -1,5 +1,10 @@
 package com.fernandoyz.lottie.presentation.calendar
 
+import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.text
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -82,14 +87,20 @@ fun MonthList(
         LazyColumn(
             state = state,
             verticalArrangement = Arrangement.spacedBy(24.dp),
-            contentPadding = PaddingValues(bottom = bottomPadding.dp),
+            contentPadding = PaddingValues(bottom = bottomPadding.dp + LocalNavBarSpace.current),
         ) {
             items(months, key = { it.toString() }) { month ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val title = monthTitle(month)
                     Text(
-                        text = monthTitle(month),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.semantics { heading() },
+                        text = buildAnnotatedString {
+                            append(title.substringBefore(" "))
+                            withStyle(MaterialTheme.typography.labelLarge.toSpanStyle().copy(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                                append("  " + month.year)
+                            }
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics { heading(); text = AnnotatedString(title) },
                     )
                     MonthGrid(
                         month = month,
@@ -133,7 +144,7 @@ fun YearList(
         state = state,
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(24.dp),
-        contentPadding = PaddingValues(bottom = 96.dp),
+        contentPadding = PaddingValues(bottom = 96.dp + LocalNavBarSpace.current),
     ) {
         items(years, key = { it }) { year ->
             Column(verticalArrangement = Arrangement.spacedBy(YEAR_GAP)) {

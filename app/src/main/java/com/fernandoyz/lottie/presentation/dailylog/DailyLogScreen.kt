@@ -1,5 +1,10 @@
 package com.fernandoyz.lottie.presentation.dailylog
 
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.TextField
+import com.fernandoyz.lottie.presentation.common.LottieFieldShape
+import com.fernandoyz.lottie.presentation.common.lottieFieldColors
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
@@ -32,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -175,24 +179,23 @@ fun DailyLogScreen(
 
 @Composable
 private fun DayHeader(uiState: DailyLogUiState, onPreviousDay: () -> Unit, onNextDay: () -> Unit) {
+    // daily-log-redesign: a large title on the left like the tabs, the cycle day under it, and the day
+    // arrows together on the right.
+    val isToday = uiState.date == uiState.today
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp),
+            .padding(start = 20.dp, end = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onPreviousDay, modifier = Modifier.testTag(DAILY_LOG_PREVIOUS_DAY_TAG)) {
-            Icon(painterResource(R.drawable.ic_solar_alt_arrow_left_linear), contentDescription = stringResource(R.string.daily_log_previous_day))
-        }
-        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = if (uiState.date == uiState.today) {
+                text = if (isToday) {
                     stringResource(R.string.daily_log_today)
                 } else {
                     formatLongDate(uiState.date).replaceFirstChar { it.uppercase() }
                 },
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
+                style = if (isToday) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() }.testTag(DAILY_LOG_DATE_TAG),
             )
             uiState.cycleDay?.let {
@@ -202,6 +205,9 @@ private fun DayHeader(uiState: DailyLogUiState, onPreviousDay: () -> Unit, onNex
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        IconButton(onClick = onPreviousDay, modifier = Modifier.testTag(DAILY_LOG_PREVIOUS_DAY_TAG)) {
+            Icon(painterResource(R.drawable.ic_solar_alt_arrow_left_linear), contentDescription = stringResource(R.string.daily_log_previous_day))
         }
         IconButton(onClick = onNextDay, enabled = uiState.canGoNext, modifier = Modifier.testTag(DAILY_LOG_NEXT_DAY_TAG)) {
             Icon(painterResource(R.drawable.ic_solar_alt_arrow_right_linear), contentDescription = stringResource(R.string.daily_log_next_day))
@@ -252,8 +258,9 @@ private fun Categories(
         items(uiState.shownCategories, key = { it }) { category -> CategoryContent(category, log, uiState.contraceptionEvent, onEdit) }
 
         item(key = "editCategories") {
-            OutlinedButton(onClick = onEditCategories, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.log_categories_title))
+            // daily-log-redesign: a quiet rose text action at the end, not a full width outlined button.
+            TextButton(onClick = onEditCategories, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.log_categories_title), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -263,7 +270,9 @@ private fun Categories(
 private fun SearchField(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    OutlinedTextField(
+    TextField(
+        shape = LottieFieldShape,
+        colors = lottieFieldColors(),
         value = query,
         onValueChange = onQueryChange,
         placeholder = { Text(stringResource(R.string.log_search_hint)) },
@@ -434,8 +443,10 @@ private fun LevelsCard(moodLevel: Int?, energyLevel: Int?, onMood: (Int) -> Unit
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )
-            LevelScale(R.string.daily_log_mood_level, stringArrayResource(R.array.mood_levels), moodLevel, onMood, icons = MoodFaces)
-            LevelScale(R.string.daily_log_energy_level, stringArrayResource(R.array.energy_levels), energyLevel, onEnergy)
+            // daily-log-redesign: grey discs, since white ones vanish on the white card.
+            val step = MaterialTheme.colorScheme.surfaceContainerHighest
+            LevelScale(R.string.daily_log_mood_level, stringArrayResource(R.array.mood_levels), moodLevel, onMood, icons = MoodFaces, stepColor = step)
+            LevelScale(R.string.daily_log_energy_level, stringArrayResource(R.array.energy_levels), energyLevel, onEnergy, stepColor = step)
         }
     }
 }
@@ -492,7 +503,9 @@ private fun NumberCard(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )
-            OutlinedTextField(
+            TextField(
+                shape = LottieFieldShape,
+                colors = lottieFieldColors(),
                 value = text,
                 onValueChange = { typed ->
                     text = typed
@@ -573,7 +586,9 @@ private fun JournalCard(storedTitle: String, storedNote: String, onTitleChange: 
                 modifier = Modifier.semantics { heading() },
             )
             // "Diario" (DAILY_LOG §11): an optional title above the text.
-            OutlinedTextField(
+            TextField(
+                shape = LottieFieldShape,
+                colors = lottieFieldColors(),
                 value = title,
                 onValueChange = {
                     title = it.replace('\n', ' ').take(DailyLogEditing.NOTE_TITLE_MAX_LENGTH)
@@ -584,7 +599,9 @@ private fun JournalCard(storedTitle: String, storedNote: String, onTitleChange: 
                 supportingText = counter(title.length, DailyLogEditing.NOTE_TITLE_MAX_LENGTH),
                 modifier = Modifier.fillMaxWidth().testTag(DAILY_LOG_NOTE_TITLE_TAG),
             )
-            OutlinedTextField(
+            TextField(
+                shape = LottieFieldShape,
+                colors = lottieFieldColors(),
                 value = text,
                 onValueChange = {
                     text = it.take(DailyLogEditing.NOTE_MAX_LENGTH)

@@ -1,5 +1,18 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import com.fernandoyz.lottie.presentation.common.exposeTestTags
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import com.fernandoyz.lottie.presentation.common.LottiePrimaryButton
+import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
+import androidx.compose.material3.TextField
+import com.fernandoyz.lottie.presentation.common.LottieFieldShape
+import com.fernandoyz.lottie.presentation.common.lottieFieldColors
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -22,7 +35,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,7 +43,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import com.fernandoyz.lottie.presentation.common.LottieSwitch
 import androidx.compose.material3.Text
@@ -109,6 +120,7 @@ fun ContraceptionRoute(viewModel: ContraceptionViewModel, onClose: () -> Unit, m
         onReminderTimeChanged = viewModel::onReminderTimeChanged,
         onReminderTextChanged = viewModel::onReminderTextChanged,
         onSave = viewModel::onSave,
+        onRemove = viewModel::onRemove,
         modifier = modifier,
     )
 }
@@ -129,6 +141,7 @@ fun ContraceptionScreen(
     onReminderTimeChanged: (LocalTime) -> Unit = {},
     onReminderTextChanged: (String) -> Unit = {},
     onSave: () -> Unit = {},
+    onRemove: () -> Unit = {},
 ) {
     var showInfo by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.contraception_title)
@@ -140,6 +153,7 @@ fun ContraceptionScreen(
             Text(
                 title,
                 style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             InfoButton(title) { showInfo = true }
@@ -151,13 +165,13 @@ fun ContraceptionScreen(
             }
             else -> StepContent(
                 uiState, onBack, onMethodChosen, onStartDateChosen, onPillTypeChosen, onYearsChanged, onIntervalChanged,
-                onNext, onReminderToggled, onReminderTimeChanged, onReminderTextChanged, onSave,
+                onNext, onReminderToggled, onReminderTimeChanged, onReminderTextChanged, onSave, onRemove,
             )
         }
     }
 
     if (showInfo) {
-        AlertDialog(
+        LottieAlertDialog(
             onDismissRequest = { showInfo = false },
             title = { Text(title) },
             text = { Text(stringResource(R.string.contraception_info)) },
@@ -180,8 +194,23 @@ private fun StepContent(
     onReminderTimeChanged: (LocalTime) -> Unit,
     onReminderTextChanged: (String) -> Unit,
     onSave: () -> Unit,
+    onRemove: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        // ios-wizard: one bar per step, the done and current ones in rose.
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clearAndSetSemantics {}) {
+            repeat(uiState.steps.size) { index ->
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .background(
+                            if (index < uiState.stepNumber) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                            RoundedCornerShape(percent = 50),
+                        ),
+                )
+            }
+        }
         Text(
             stringResource(R.string.contraception_step, uiState.stepNumber, uiState.steps.size),
             style = MaterialTheme.typography.labelLarge,
@@ -190,7 +219,7 @@ private fun StepContent(
         )
         Text(
             stringResource(uiState.step.titleRes()),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(top = 4.dp, bottom = 16.dp).semantics { heading() }.testTag("contraception_step_title"),
         )
         Column(
@@ -198,7 +227,10 @@ private fun StepContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (uiState.step) {
-                ContraceptionStep.Method -> MethodStep(uiState.selectedMethod, onMethodChosen)
+                ContraceptionStep.Method -> {
+                    MethodStep(uiState.selectedMethod, onMethodChosen)
+                    if (uiState.hasStoredMethod) RemoveMethod(uiState.storedMethod, enabled = !uiState.isSaving, onRemove = onRemove)
+                }
                 ContraceptionStep.Data -> DataStep(uiState.form, onStartDateChosen, onPillTypeChosen, onYearsChanged, onIntervalChanged)
                 ContraceptionStep.Reminder -> ReminderStep(uiState, onReminderToggled, onReminderTimeChanged, onReminderTextChanged)
             }
@@ -209,13 +241,18 @@ private fun StepContent(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (uiState.stepNumber > 1) {
-                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f).testTag("contraception_previous")) {
-                    Text(stringResource(R.string.contraception_previous))
+                Button(
+                    onClick = onBack,
+                    shape = RoundedCornerShape(percent = 50),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurface),
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp).testTag("contraception_previous"),
+                ) {
+                    Text(stringResource(R.string.contraception_previous), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Spacer(Modifier.weight(1f))
             }
-            Button(
+            LottiePrimaryButton(
                 onClick = if (uiState.isLastStep) onSave else onNext,
                 enabled = uiState.canGoNext,
                 // One button: "Siguiente", and "Guardar" on the last step.
@@ -230,33 +267,44 @@ private fun StepContent(
     }
 }
 
-/** One card per method, "Ninguno" last; none is selected until one is chosen when adding. */
+/** contraception-remove: a red text action under the list, confirmed in a dialog before anything is removed. */
+@Composable
+private fun RemoveMethod(method: ContraceptiveMethod, enabled: Boolean, onRemove: () -> Unit) {
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    TextButton(
+        onClick = { confirm = true },
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("contraception_remove"),
+    ) {
+        Text(stringResource(R.string.contraception_remove), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+    }
+    if (confirm) {
+        LottieAlertDialog(
+            onDismissRequest = { confirm = false },
+            destructive = true,
+            title = { Text(stringResource(R.string.contraception_remove_title, stringResource(method.labelRes()))) },
+            text = { Text(stringResource(R.string.contraception_remove_body)) },
+            confirmButton = {
+                TextButton(onClick = { confirm = false; onRemove() }, modifier = Modifier.testTag("contraception_remove_confirm")) {
+                    Text(stringResource(R.string.contraception_remove_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirm = false }, modifier = Modifier.testTag("contraception_remove_cancel")) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+            modifier = Modifier.exposeTestTags(),
+        )
+    }
+}
+
+/** One row per method in a grouped list, "Ninguno" last; none is selected until one is chosen when adding. */
 @Composable
 private fun MethodStep(selected: ContraceptiveMethod?, onMethodChosen: (ContraceptiveMethod) -> Unit) {
-    val methods = ContraceptiveMethod.entries.filter { it != ContraceptiveMethod.None } + ContraceptiveMethod.None
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        methods.forEach { method ->
-            val isSelected = method == selected
-            OutlinedCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onMethodChosen(method) })
-                    .testTag("contraception_method_${method.tagName()}"),
-                colors = CardDefaults.outlinedCardColors(
-                    containerColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
-                ),
-                border = BorderStroke(
-                    if (isSelected) 2.dp else 1.dp,
-                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                ),
-            ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = isSelected, onClick = null)
-                    Text(stringResource(method.labelRes()), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
-                }
-            }
-        }
-    }
+    // contraception-remove: "Ninguno" left the list; a saved method is removed with "Quitar método anticonceptivo".
+    val methods = ContraceptiveMethod.entries.filter { it != ContraceptiveMethod.None }
+    ChoiceList(methods, selected, { it.labelRes() }, { "contraception_method_${it.tagName()}" }, onMethodChosen)
 }
 
 /** Only the data the chosen method needs. */
@@ -346,7 +394,9 @@ private fun ReminderStep(
             Text(uiState.reminderTime.format(timeFormat), modifier = Modifier.testTag("contraception_reminder_time_value"))
         }
     }
-    OutlinedTextField(
+    TextField(
+        shape = LottieFieldShape,
+        colors = lottieFieldColors(),
         value = uiState.reminderText,
         onValueChange = onReminderTextChanged,
         label = { Text(stringResource(R.string.reminders_text)) },

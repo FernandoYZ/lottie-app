@@ -1,5 +1,22 @@
 package com.fernandoyz.lottie.presentation.calendar
 
+import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
+import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.heading
+import com.fernandoyz.lottie.presentation.common.CalendarLegendLine
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.scaleOut
@@ -15,7 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -194,16 +210,40 @@ fun CalendarScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         var showLegend by rememberSaveable { mutableStateOf(false) }
-        if (uiState.isEditing) {
-            Text(text = stringResource(R.string.calendar_edit_hint), style = MaterialTheme.typography.bodyMedium)
+        // calendar-redesign: the large title shares its row with "Editar", so no space is spent on a top bar.
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+            Text(
+                stringResource(R.string.calendar_title),
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() },
+            )
+            // Editing applies to days, so it lives in "Mes" (CALENDAR_VIEW §2). Spoken as "Editar menstruaciones".
+            if (!showYear) {
+                val editLabel = stringResource(if (uiState.isEditing) R.string.calendar_edit_done else R.string.calendar_edit)
+                TextButton(
+                    onClick = onEditToggled,
+                    // The tag goes before clearAndSetSemantics, which would otherwise drop it.
+                    modifier = Modifier
+                        .testTag(if (uiState.isEditing) CALENDAR_EDIT_DONE_TAG else CALENDAR_EDIT_TAG)
+                        .clearAndSetSemantics {
+                            text = AnnotatedString(editLabel)
+                            role = Role.Button
+                            onClick { onEditToggled(); true }
+                        },
+                ) {
+                    Text(
+                        stringResource(if (uiState.isEditing) R.string.calendar_edit_done else R.string.calendar_edit_short),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
         }
-
-        // tab-titles: no "Calendario" title, the bottom bar already says it; the legend sits next to Mes/Año.
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PillTabs(
                 labels = listOf(stringResource(R.string.calendar_tab_month), stringResource(R.string.calendar_tab_year)),
                 selectedIndex = if (showYear) 1 else 0,
@@ -213,10 +253,22 @@ fun CalendarScreen(
                         if (year) openYear() else openMonth(null)
                     }
                 },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
-            IconButton(onClick = { showLegend = true }) {
-                Icon(painterResource(R.drawable.ic_solar_info_circle_linear), contentDescription = stringResource(R.string.calendar_legend_action))
+            // One compact line; tapping it opens the full legend.
+            CalendarLegendLine(onClick = { showLegend = true })
+        }
+        if (uiState.isEditing) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_solar_pen_linear), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Text(text = stringResource(R.string.calendar_edit_hint), style = MaterialTheme.typography.bodyMedium)
             }
         }
 
@@ -274,22 +326,12 @@ fun CalendarScreen(
                         phasesFor = uiState::phasesFor,
                         modifier = Modifier.weight(1f),
                     )
-                    // Editing applies to days, so it lives in "Mes" (CALENDAR_VIEW §2).
-                    if (uiState.isEditing) {
-                        Button(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally).testTag(CALENDAR_EDIT_DONE_TAG)) {
-                            Text(stringResource(R.string.calendar_edit_done))
-                        }
-                    } else {
-                        OutlinedButton(onClick = onEditToggled, modifier = Modifier.align(Alignment.CenterHorizontally).testTag(CALENDAR_EDIT_TAG)) {
-                            Text(stringResource(R.string.calendar_edit))
-                        }
-                    }
                 }
             }
         }
 
         if (showLegend) {
-            AlertDialog(
+            LottieAlertDialog(
                 onDismissRequest = { showLegend = false },
                 title = { Text(stringResource(R.string.calendar_legend_title)) },
                 text = { CalendarLegend() },
@@ -297,7 +339,7 @@ fun CalendarScreen(
             )
         }
     }
-    UndoSnackbar(uiState.undo, onUndo, onUndoDismissed, Modifier.align(Alignment.BottomCenter))
+    UndoSnackbar(uiState.undo, onUndo, onUndoDismissed, Modifier.align(Alignment.BottomCenter).padding(bottom = LocalNavBarSpace.current))
     // "Hoy" only when the current month (or year) is off screen, pointing towards it (CALENDAR_VIEW §6.3).
     todayDirection?.let { direction ->
         val todayLabel = stringResource(R.string.calendar_today)
@@ -305,8 +347,11 @@ fun CalendarScreen(
         ExtendedFloatingActionButton(
             onClick = { scope.launch { activeState.animateScrollToItem(todayIndex) } },
             icon = { Icon(painterResource(if (direction == TodayDirection.Up) R.drawable.ic_solar_alt_arrow_up_linear else R.drawable.ic_solar_alt_arrow_down_linear), contentDescription = null) },
-            text = { Text(todayLabel) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp).padding(bottom = 48.dp)
+            text = { Text(todayLabel, fontWeight = FontWeight.Bold) },
+            shape = CircleShape,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalNavBarSpace.current)
                 .semantics { contentDescription = todayLabel }
                 .testTag(CALENDAR_TODAY_TAG),
         )

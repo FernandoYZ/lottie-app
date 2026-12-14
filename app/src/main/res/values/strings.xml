@@ -66,6 +66,8 @@
     <!-- PREDICTIONS §6 -->
     <string name="settings_period_label">Duración de la menstruación</string>
     <string name="settings_period_hint">Si lo dejas vacío, Lottie la calcula con tus registros.</string>
+    <string name="settings_value_auto">Calculada por Lottie</string>
+    <string name="settings_value_manual">Elegida por ti</string>
     <string name="settings_advanced">Avanzado</string>
     <string name="settings_luteal_label">Fase lútea</string>
     <string name="settings_luteal_hint">Días desde la ovulación hasta la siguiente menstruación. Si lo dejas vacío, se usan 14. Cámbiala solo si la conoces.</string>
@@ -158,6 +160,25 @@
     <string name="history_range">%1$s – %2$s</string>
     <string name="history_since">Desde %1$s</string>
     <string name="history_excluded_short">Excluido</string>
+    <string name="history_tile_spread">Variación</string>
+    <string name="history_tile_spread_info">Sobre la variación</string>
+    <plurals name="history_spread_sentence">
+        <item quantity="one">Tus ciclos suelen variar ±%d día de la media.</item>
+        <item quantity="other">Tus ciclos suelen variar ±%d días de la media.</item>
+    </plurals>
+    <string name="history_spread_missing">Hacen falta al menos dos ciclos completos para calcular la variación.</string>
+    <plurals name="history_chart_title">
+        <item quantity="one">Último ciclo</item>
+        <item quantity="other">Últimos %d ciclos</item>
+    </plurals>
+    <string name="history_chart_selected">%1$s · %2$d días</string>
+    <string name="history_chart_mean">media %d</string>
+    <string name="history_current_title">Ciclo actual</string>
+    <string name="history_current_next">Día %1$d · próxima menstruación hacia el %2$s</string>
+    <plurals name="history_row_period">
+        <item quantity="one">Menstruación %d día</item>
+        <item quantity="other">Menstruación %d días</item>
+    </plurals>
 
     <!-- Estimate (STAGE_3 §2-3, STAGE_4 §3) -->
     <string name="estimate_title">Próxima menstruación estimada</string>
@@ -167,7 +188,6 @@
     <string name="estimate_approximate">Aproximada: usa un ciclo de 28 días hasta que registres al menos 2 menstruaciones.</string>
 
     <!-- Calendar (STAGE_3 §3, STAGE_4 §2) -->
-    <string name="calendar_title">Calendario</string>
     <string name="calendar_edit">Editar menstruaciones</string>
     <string name="calendar_edit_done">Listo</string>
     <string name="calendar_edit_hint">Toca un día para marcar o terminar una menstruación. Toca su primer día para borrarla.</string>
@@ -178,6 +198,14 @@
     <string name="undo_changed">Menstruación actualizada</string>
     <string name="undo_deleted">Menstruación borrada</string>
     <string name="calendar_today">Hoy</string>
+    <string name="calendar_today_short">HOY</string>
+    <string name="calendar_title">Calendario</string>
+    <string name="calendar_edit_short">Editar</string>
+    <string name="calendar_legend_short_period">Menstruación</string>
+    <string name="calendar_legend_short_estimated">Prevista</string>
+    <string name="calendar_legend_short_fertile">Fértil</string>
+    <string name="calendar_legend_short_ovulation">Ovulación</string>
+    <string name="calendar_legend_short_logs">Registros</string>
     <string name="calendar_day_today">Hoy, %1$s</string>
     <string name="action_close">Cerrar</string>
     <string name="calendar_previous_month">Mes anterior</string>
@@ -249,6 +277,17 @@
     <string name="home_headline_ovulation_day">Ovulación estimada</string>
     <string name="home_headline_no_data">Sin datos de este día</string>
     <string name="home_focus_back_to_today">Volver a hoy</string>
+    <string name="home_focus_back_link">Hoy ›</string>
+    <string name="home_phase_days">Días %1$d–%2$d</string>
+    <string name="home_phase_desc_menstrual">Registra el flujo y cómo te sientes.</string>
+    <string name="home_phase_desc_follicular">Después de la menstruación; la energía suele subir.</string>
+    <string name="home_phase_desc_fertile">Estimación orientativa; no es un método anticonceptivo.</string>
+    <string name="home_phase_desc_luteal">Antes de la próxima menstruación; pueden aparecer síntomas premenstruales.</string>
+    <string name="home_today_title">Hoy</string>
+    <string name="home_ring_label_menstrual">Menstruación</string>
+    <string name="home_ring_label_follicular">Folicular</string>
+    <string name="home_ring_label_fertile">Fértil</string>
+    <string name="home_ring_label_luteal">Lútea</string>
     <string name="home_today_date">Hoy · %1$s</string>
     <plurals name="home_headline_ovulation_in">
         <item quantity="one">Ovulación en %d día</item>
@@ -525,6 +564,10 @@
     <string name="contraception_choose_method_hint">Elige tu método para recibir este recordatorio.</string>
     <string name="contraception_info">Los intervalos son referencias habituales y cambian según la marca: revisa el prospecto o consulta a tu profesional de salud. Lottie solo te recuerda las fechas; no es un método anticonceptivo ni da consejo médico.</string>
     <string name="contraception_none">Ninguno</string>
+    <string name="contraception_remove">Quitar método anticonceptivo</string>
+    <string name="contraception_remove_title">¿Quitar %1$s?</string>
+    <string name="contraception_remove_body">También se apaga su recordatorio. Lo que ya registraste en tu diario no cambia.</string>
+    <string name="contraception_remove_confirm">Quitar</string>
     <string name="contraception_combined_pill">Pastilla combinada</string>
     <string name="contraception_progestin_pill">Minipíldora</string>
     <string name="contraception_patch">Parche</string>

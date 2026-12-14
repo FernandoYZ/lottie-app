@@ -1,5 +1,18 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import androidx.compose.material3.Surface
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import com.fernandoyz.lottie.presentation.common.PickerDialogShape
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.TextField
+import com.fernandoyz.lottie.presentation.common.LottieFieldShape
+import com.fernandoyz.lottie.presentation.common.lottieFieldColors
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -13,7 +26,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -94,18 +106,40 @@ internal fun contraceptionSummary(settings: ContraceptionSettings): String {
 
 @Composable
 internal fun <T> RadioGroup(options: List<T>, selected: T, label: (T) -> Int, tag: (T) -> String, onSelect: (T) -> Unit) {
-    Column(Modifier.selectableGroup()) {
-        options.forEach { option ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(selected = option == selected, role = Role.RadioButton, onClick = { onSelect(option) })
-                    .testTag(tag(option))
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = option == selected, onClick = null)
-                Text(stringResource(label(option)), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+    ChoiceList(options, selected, label, tag, onSelect)
+}
+
+/**
+ * ios-lists: one choice from a list, as an iOS grouped list. A white card with a row per option split by
+ * thin lines, and a rose check on the chosen one. Each row is a radio button for TalkBack.
+ */
+@Composable
+internal fun <T> ChoiceList(options: List<T>, selected: T?, label: (T) -> Int, tag: (T) -> String, onSelect: (T) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.selectableGroup()) {
+            options.forEachIndexed { index, option ->
+                if (index > 0) HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = colors.outlineVariant.copy(alpha = 0.6f))
+                val isSelected = option == selected
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) })
+                        .testTag(tag(option))
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(label(option)),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (isSelected) {
+                        Icon(painterResource(R.drawable.ic_solar_check_circle_bold), contentDescription = null, tint = colors.primary, modifier = Modifier.size(24.dp))
+                    }
+                }
             }
         }
     }
@@ -140,7 +174,9 @@ internal fun NumberField(
     tag: String,
     onValueChange: (String) -> Unit,
 ) {
-    OutlinedTextField(
+    TextField(
+        shape = LottieFieldShape,
+        colors = lottieFieldColors(),
         value = value,
         onValueChange = { onValueChange(it.take(MAX_NUMBER_LENGTH)) },
         label = { Text(stringResource(label)) },
@@ -164,6 +200,8 @@ internal fun StartDateDialog(initial: LocalDate, onConfirm: (LocalDate) -> Unit,
     val state = rememberDatePickerState(initialSelectedDateMillis = initial.toEpochDay() * MILLIS_PER_DAY)
     DatePickerDialog(
         onDismissRequest = onDismiss,
+        shape = PickerDialogShape,
+        colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         confirmButton = {
             TextButton(
                 onClick = { state.selectedDateMillis?.let { onConfirm(LocalDate.ofEpochDay(Math.floorDiv(it, MILLIS_PER_DAY))) } },

@@ -45,11 +45,11 @@ class SettingsOrderTest {
     }
 
     @Test
-    fun theLutealPhaseOpensFromAdvanced() {
+    /** settings-cycle-rows: the luteal phase is a row like the others, no longer behind "Avanzado". */
+    fun theLutealPhaseIsAlwaysListed() {
         setSettings()
 
-        composeRule.onNodeWithText(text(R.string.settings_luteal_label)).assertDoesNotExist()
-        composeRule.onNodeWithText(text(R.string.settings_advanced)).performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.settings_advanced)).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.settings_luteal_label)).performScrollTo().assertIsDisplayed()
     }
 

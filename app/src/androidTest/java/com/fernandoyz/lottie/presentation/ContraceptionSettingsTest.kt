@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation
 
+import androidx.compose.ui.test.onNodeWithTag
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
@@ -68,19 +69,28 @@ class ContraceptionSettingsTest {
     private val chosenPills = mutableListOf<PillType>()
     private val toggles = mutableListOf<Boolean>()
     private var saves = 0
+    private var removes = 0
 
-    private fun setScreen(step: ContraceptionStep, form: ContraceptionForm, reminderOn: Boolean = false, awaitingMethod: Boolean = false) {
+    private fun setScreen(
+        step: ContraceptionStep,
+        form: ContraceptionForm,
+        reminderOn: Boolean = false,
+        awaitingMethod: Boolean = false,
+        storedMethod: ContraceptiveMethod = ContraceptiveMethod.None,
+    ) {
         composeRule.setContent {
             LottieTheme {
                 ContraceptionScreen(
                     uiState = ContraceptionUiState(
                         isLoading = false, step = step, form = form, awaitingMethod = awaitingMethod, reminderOn = reminderOn,
+                        hasStoredMethod = storedMethod != ContraceptiveMethod.None, storedMethod = storedMethod,
                     ),
                     onBack = {},
                     onMethodChosen = { chosenMethods += it },
                     onPillTypeChosen = { chosenPills += it },
                     onReminderToggled = { toggles += it },
                     onSave = { saves++ },
+                    onRemove = { removes++ },
                 )
             }
         }
@@ -130,7 +140,10 @@ class ContraceptionSettingsTest {
         setScreen(ContraceptionStep.Method, ContraceptionForm(), awaitingMethod = true)
 
         composeRule.onNodeWithText(text(R.string.contraception_step, 1, 3)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.contraception_none)).performScrollTo().assertIsNotSelected()
+        composeRule.onNodeWithText(text(R.string.contraception_patch)).performScrollTo().assertIsNotSelected()
+        // contraception-remove: "Ninguno" is not a method to choose, and there is nothing to remove yet.
+        composeRule.onNodeWithText(text(R.string.contraception_none)).assertDoesNotExist()
+        composeRule.onNodeWithTag("contraception_remove").assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.contraception_next)).assertIsNotEnabled()
     }
 
@@ -144,14 +157,21 @@ class ContraceptionSettingsTest {
         composeRule.onNodeWithText(text(R.string.reminder_pill)).assertIsDisplayed()
     }
 
+    /** contraception-remove: a saved method offers "Quitar", which asks first and removes only on confirm. */
     @Test
-    fun noneIsSavedFromTheFirstStep() {
-        setScreen(ContraceptionStep.Method, ContraceptionForm(ContraceptiveMethod.None))
+    fun removingASavedMethodAsksFirst() {
+        setScreen(ContraceptionStep.Method, ContraceptionForm(ContraceptiveMethod.Implant), storedMethod = ContraceptiveMethod.Implant)
 
-        composeRule.onNodeWithText(text(R.string.contraception_step, 1, 1)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.contraception_none)).performScrollTo().assertIsSelected()
-        composeRule.onNodeWithText(text(R.string.settings_save)).performClick()
-        assertEquals(1, saves)
+        composeRule.onNodeWithText(text(R.string.contraception_none)).assertDoesNotExist()
+        composeRule.onNodeWithTag("contraception_remove").performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.contraception_remove_title, text(R.string.contraception_implant))).assertIsDisplayed()
+        composeRule.onNodeWithTag("contraception_remove_cancel").performClick()
+        assertEquals(0, removes)
+
+        composeRule.onNodeWithTag("contraception_remove").performScrollTo().performClick()
+        composeRule.onNodeWithTag("contraception_remove_confirm").performClick()
+        assertEquals(1, removes)
+        assertEquals(0, saves)
     }
 
     @Test
