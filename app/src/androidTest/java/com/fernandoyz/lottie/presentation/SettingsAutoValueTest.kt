@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -27,6 +28,7 @@ class SettingsAutoValueTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private fun text(@StringRes id: Int, vararg args: Any) = context.getString(id, *args)
     private fun auto(days: Int) = context.resources.getQuantityString(R.plurals.settings_auto_value, days, days)
+    private fun days(n: Int) = context.resources.getQuantityString(R.plurals.history_days, n, n)
 
     private fun setSettings(state: SettingsUiState) {
         composeRule.setContent {
@@ -38,17 +40,22 @@ class SettingsAutoValueTest {
     fun eachFieldShowsTheValueInUseWithoutFocus() {
         setSettings(SettingsUiState(isLoading = false, learnedCycleLengthDays = 31, learnedIsDefault = false, learnedPeriodDays = 5))
 
-        composeRule.onNodeWithText(auto(31)).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(auto(5)).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.settings_advanced)).performScrollTo().performClick()
-        composeRule.onNodeWithText(auto(14)).performScrollTo().assertIsDisplayed()
+        // settings-cycle-rows: each row shows the value in use, calculated by Lottie.
+        composeRule.onNodeWithText(days(31)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(days(5)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(days(14)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_cycle_row").performScrollTo().performClick()
+        composeRule.onNodeWithText(auto(31)).assertIsDisplayed()
     }
 
     @Test
     fun theValueInUseStaysVisibleNextToAManualValue() {
         setSettings(SettingsUiState(isLoading = false, cycleLengthInput = "30", learnedCycleLengthDays = 31, learnedIsDefault = false))
 
-        composeRule.onNodeWithText(auto(31)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(days(30)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.settings_value_manual)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_cycle_row").performScrollTo().performClick()
+        composeRule.onNodeWithText(auto(31)).assertIsDisplayed()
     }
 
     @Test
@@ -58,14 +65,14 @@ class SettingsAutoValueTest {
         composeRule.onNodeWithText(text(R.string.setup_cycle_hint), substring = true).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.settings_luteal_hint)).assertDoesNotExist()
 
-        composeRule.onNodeWithText(text(R.string.settings_advanced)).performScrollTo().performClick()
-        composeRule.onNodeWithContentDescription(text(R.string.settings_info_action, text(R.string.settings_luteal_label)))
-            .performScrollTo().performClick()
+        composeRule.onNodeWithTag("settings_luteal_row").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.settings_info_action, text(R.string.settings_luteal_label))).performClick()
         composeRule.onNodeWithText(text(R.string.settings_luteal_hint)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.action_close)).performClick()
+        composeRule.onNodeWithText(text(R.string.action_cancel)).performClick()
 
-        composeRule.onNodeWithContentDescription(text(R.string.settings_info_action, text(R.string.setup_cycle_label)))
-            .performScrollTo().performClick()
+        composeRule.onNodeWithTag("settings_cycle_row").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.settings_info_action, text(R.string.setup_cycle_label))).performClick()
         composeRule.onNodeWithText(text(R.string.setup_cycle_hint), substring = true).assertIsDisplayed()
     }
 
@@ -73,6 +80,7 @@ class SettingsAutoValueTest {
     fun errorsStillShowBelowTheField() {
         setSettings(SettingsUiState(isLoading = false, periodLengthInput = "13"))
 
-        composeRule.onNodeWithText(text(R.string.settings_period_error_range), substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_period_row").performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.settings_period_error_range), substring = true).assertIsDisplayed()
     }
 }

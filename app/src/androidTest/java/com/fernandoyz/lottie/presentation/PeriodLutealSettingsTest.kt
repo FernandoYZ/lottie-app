@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,9 +45,12 @@ class PeriodLutealSettingsTest {
             }
         }
 
-        composeRule.onNodeWithText(text(R.string.settings_period_label)).performScrollTo().performTextInput("7")
-        composeRule.onNodeWithText(text(R.string.settings_advanced)).performScrollTo().performClick()
-        composeRule.onNodeWithText(text(R.string.settings_luteal_label)).performScrollTo().performTextInput("12")
+        // settings-cycle-rows: each length opens its field in a dialog from its row.
+        composeRule.onNodeWithTag("settings_period_row").performScrollTo().performClick()
+        composeRule.onNodeWithTag("settings_period_length").performTextInput("7")
+        composeRule.onNodeWithTag("settings_cycle_save").performClick()
+        composeRule.onNodeWithTag("settings_luteal_row").performScrollTo().performClick()
+        composeRule.onNodeWithTag("settings_luteal_length").performTextInput("12")
 
         assertEquals("7", state.periodLengthInput)
         assertEquals("12", state.lutealLengthInput)
@@ -63,7 +67,10 @@ class PeriodLutealSettingsTest {
             }
         }
 
-        composeRule.onNodeWithText(text(R.string.settings_period_error_range), substring = true).performScrollTo().assertExists()
-        composeRule.onNodeWithText(text(R.string.settings_luteal_error_range), substring = true).performScrollTo().assertExists()
+        composeRule.onNodeWithTag("settings_period_row").performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.settings_period_error_range), substring = true).assertExists()
+        composeRule.onNodeWithText(text(R.string.action_cancel)).performClick()
+        composeRule.onNodeWithTag("settings_luteal_row").performScrollTo().performClick()
+        composeRule.onNodeWithText(text(R.string.settings_luteal_error_range), substring = true).assertExists()
     }
 }

@@ -34,7 +34,8 @@ class TabTitlesTest {
     private val records = listOf(MenstruationRecord(1, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 5)))
 
     @Test
-    fun calendarHasNoTitleButKeepsTheLegend() {
+    /** settings-redesign: every tab has its large title again, like Home's "Hoy". */
+    fun calendarHasItsTitleAndTheLegend() {
         composeRule.setContent {
             LottieTheme {
                 CalendarScreen(
@@ -44,26 +45,26 @@ class TabTitlesTest {
             }
         }
 
-        composeRule.onNodeWithText(text(R.string.calendar_title)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.calendar_title)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(text(R.string.calendar_legend_action)).assertIsDisplayed()
     }
 
     @Test
-    fun historyHasNoTitle() {
+    fun historyHasItsTitle() {
         composeRule.setContent {
             LottieTheme { HistoryScreen(uiState = HistoryUiState(today = today, isLoading = false, records = records), onRetry = {}) }
         }
 
-        composeRule.onNodeWithText(text(R.string.history_section)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.history_section)).assertIsDisplayed()
     }
 
     @Test
-    fun settingsHasNoTitle() {
+    fun settingsHasItsTitle() {
         composeRule.setContent {
             LottieTheme { SettingsScreen(uiState = SettingsUiState(isLoading = false), onCycleLengthChanged = {}, onSave = {}) }
         }
 
-        composeRule.onNodeWithText(text(R.string.settings_title)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.settings_title)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.reminders_title)).assertIsDisplayed()
     }
 }
