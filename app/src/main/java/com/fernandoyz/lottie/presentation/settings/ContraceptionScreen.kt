@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import com.fernandoyz.lottie.presentation.common.exposeTestTags
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -119,6 +120,7 @@ fun ContraceptionRoute(viewModel: ContraceptionViewModel, onClose: () -> Unit, m
         onReminderTimeChanged = viewModel::onReminderTimeChanged,
         onReminderTextChanged = viewModel::onReminderTextChanged,
         onSave = viewModel::onSave,
+        onRemove = viewModel::onRemove,
         modifier = modifier,
     )
 }
@@ -139,6 +141,7 @@ fun ContraceptionScreen(
     onReminderTimeChanged: (LocalTime) -> Unit = {},
     onReminderTextChanged: (String) -> Unit = {},
     onSave: () -> Unit = {},
+    onRemove: () -> Unit = {},
 ) {
     var showInfo by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.contraception_title)
@@ -162,7 +165,7 @@ fun ContraceptionScreen(
             }
             else -> StepContent(
                 uiState, onBack, onMethodChosen, onStartDateChosen, onPillTypeChosen, onYearsChanged, onIntervalChanged,
-                onNext, onReminderToggled, onReminderTimeChanged, onReminderTextChanged, onSave,
+                onNext, onReminderToggled, onReminderTimeChanged, onReminderTextChanged, onSave, onRemove,
             )
         }
     }
@@ -191,6 +194,7 @@ private fun StepContent(
     onReminderTimeChanged: (LocalTime) -> Unit,
     onReminderTextChanged: (String) -> Unit,
     onSave: () -> Unit,
+    onRemove: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         // ios-wizard: one bar per step, the done and current ones in rose.
@@ -223,7 +227,10 @@ private fun StepContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (uiState.step) {
-                ContraceptionStep.Method -> MethodStep(uiState.selectedMethod, onMethodChosen)
+                ContraceptionStep.Method -> {
+                    MethodStep(uiState.selectedMethod, onMethodChosen)
+                    if (uiState.hasStoredMethod) RemoveMethod(uiState.storedMethod, enabled = !uiState.isSaving, onRemove = onRemove)
+                }
                 ContraceptionStep.Data -> DataStep(uiState.form, onStartDateChosen, onPillTypeChosen, onYearsChanged, onIntervalChanged)
                 ContraceptionStep.Reminder -> ReminderStep(uiState, onReminderToggled, onReminderTimeChanged, onReminderTextChanged)
             }
@@ -260,10 +267,43 @@ private fun StepContent(
     }
 }
 
+/** contraception-remove: a red text action under the list, confirmed in a dialog before anything is removed. */
+@Composable
+private fun RemoveMethod(method: ContraceptiveMethod, enabled: Boolean, onRemove: () -> Unit) {
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    TextButton(
+        onClick = { confirm = true },
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("contraception_remove"),
+    ) {
+        Text(stringResource(R.string.contraception_remove), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+    }
+    if (confirm) {
+        LottieAlertDialog(
+            onDismissRequest = { confirm = false },
+            destructive = true,
+            title = { Text(stringResource(R.string.contraception_remove_title, stringResource(method.labelRes()))) },
+            text = { Text(stringResource(R.string.contraception_remove_body)) },
+            confirmButton = {
+                TextButton(onClick = { confirm = false; onRemove() }, modifier = Modifier.testTag("contraception_remove_confirm")) {
+                    Text(stringResource(R.string.contraception_remove_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirm = false }, modifier = Modifier.testTag("contraception_remove_cancel")) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+            modifier = Modifier.exposeTestTags(),
+        )
+    }
+}
+
 /** One row per method in a grouped list, "Ninguno" last; none is selected until one is chosen when adding. */
 @Composable
 private fun MethodStep(selected: ContraceptiveMethod?, onMethodChosen: (ContraceptiveMethod) -> Unit) {
-    val methods = ContraceptiveMethod.entries.filter { it != ContraceptiveMethod.None } + ContraceptiveMethod.None
+    // contraception-remove: "Ninguno" left the list; a saved method is removed with "Quitar método anticonceptivo".
+    val methods = ContraceptiveMethod.entries.filter { it != ContraceptiveMethod.None }
     ChoiceList(methods, selected, { it.labelRes() }, { "contraception_method_${it.tagName()}" }, onMethodChosen)
 }
 

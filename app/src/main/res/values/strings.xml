@@ -564,6 +564,10 @@
     <string name="contraception_choose_method_hint">Elige tu método para recibir este recordatorio.</string>
     <string name="contraception_info">Los intervalos son referencias habituales y cambian según la marca: revisa el prospecto o consulta a tu profesional de salud. Lottie solo te recuerda las fechas; no es un método anticonceptivo ni da consejo médico.</string>
     <string name="contraception_none">Ninguno</string>
+    <string name="contraception_remove">Quitar método anticonceptivo</string>
+    <string name="contraception_remove_title">¿Quitar %1$s?</string>
+    <string name="contraception_remove_body">También se apaga su recordatorio. Lo que ya registraste en tu diario no cambia.</string>
+    <string name="contraception_remove_confirm">Quitar</string>
     <string name="contraception_combined_pill">Pastilla combinada</string>
     <string name="contraception_progestin_pill">Minipíldora</string>
     <string name="contraception_patch">Parche</string>

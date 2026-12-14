@@ -147,6 +147,47 @@ class ContraceptionViewModelTest {
         assertEquals(1, scheduled.size)
     }
 
+    /** contraception-remove: "Quitar método anticonceptivo" removes a stored method and its reminder at once. */
+    @Test
+    fun `removing a stored method clears it and turns the reminder off`() = runTest {
+        contraception.save(ContraceptionSettings(ContraceptiveMethod.Implant, start, durationYears = 3))
+        reminders.setEnabled(Reminder.Pill, true)
+        val vm = viewModel()
+        assertTrue(vm.uiState.value.hasStoredMethod)
+
+        vm.onRemove()
+
+        assertEquals(ContraceptionSettings(), contraception.settings.first())
+        assertFalse(Reminder.Pill in reminders.settings.first().enabled)
+        assertEquals(1, scheduled.size)
+        assertTrue(vm.uiState.value.saved)
+    }
+
+    @Test
+    fun `without a stored method there is nothing to remove`() = runTest {
+        val vm = viewModel()
+        assertFalse(vm.uiState.value.hasStoredMethod)
+
+        vm.onRemove()
+
+        assertFalse(vm.uiState.value.saved)
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test
+    fun `a failed remove shows the error and stays`() = runTest {
+        contraception.save(ContraceptionSettings(ContraceptiveMethod.ProgestinPill))
+        // The reminder write fails, as onSave's does when storage is full.
+        val failingReminders = ReminderRepository(FailingDataStore(failWrites = true))
+        val vm = ContraceptionViewModel(contraception, failingReminders, scheduled::add)
+
+        vm.onRemove()
+
+        assertTrue(vm.uiState.value.saveFailed)
+        assertFalse(vm.uiState.value.saved)
+        assertTrue(scheduled.isEmpty())
+    }
+
     @Test
     fun `save is ignored before the last step`() = runTest {
         val vm = viewModel()
