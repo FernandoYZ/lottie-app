@@ -1,5 +1,7 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.painterResource
 import com.fernandoyz.lottie.reminders.ExactAlarms
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -277,9 +279,14 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 16.dp)
             .testTag("settings_screen"),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        // tab-titles: no "Ajustes" title, the bottom bar already says it.
+        // settings-redesign: a large title, like the other tabs.
+        Text(
+            stringResource(R.string.settings_title),
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
+        )
         // settings-order: reminders are what people change most, so they come first.
         RemindersSection(uiState, remindersMayBeLate, onAllowExactAlarms, onReminderToggled, onReminderTimeChanged, onReminderTextChanged, onOpenContraception)
         SettingsSection(stringResource(R.string.settings_cycle_title), R.drawable.ic_solar_calendar_linear) {
@@ -299,6 +306,7 @@ fun SettingsScreen(
             )
         }
         if (showAbout) AboutDialog(onClose = { showAbout = false })
+        EraseButton(uiState, onEraseRequested)
     }
 
     if (uiState.exportDialogOpen) ExportPasswordDialog(uiState.exportPasswordError, onExportPasswordsEntered, onExportDismissed)
@@ -516,16 +524,20 @@ private fun PrivacySection(
         }
     }
 
-    // SECURITY §2: the erase action in its own card, apart from everything else.
-    SettingsSection(title = null, icon = null) {
-        ActionRow(
-            stringResource(R.string.privacy_erase),
-            R.drawable.ic_solar_trash_bin_trash_linear,
-            tag = "settings_erase",
-            enabled = !uiState.isErasing,
-            danger = true,
+}
+
+/** settings-redesign: the erase action last, as plain red text. */
+@Composable
+private fun EraseButton(uiState: SettingsUiState, onEraseRequested: () -> Unit) {
+    // SECURITY §2: the erase action apart from everything else; settings-redesign: plain red text, no card.
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        TextButton(
             onClick = onEraseRequested,
-        )
+            enabled = !uiState.isErasing,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_erase"),
+        ) {
+            Text(stringResource(R.string.privacy_erase), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        }
         if (uiState.eraseFailed) ErrorText(stringResource(R.string.privacy_erase_error), CardTextPadding)
     }
 }
@@ -538,8 +550,8 @@ private fun ActionRow(text: String, @DrawableRes icon: Int, tag: String, enabled
         title = text,
         icon = icon,
         titleColor = if (danger) colors.error else Color.Unspecified,
-        iconTint = if (danger) colors.error else colors.primary,
-        iconBackground = if (danger) colors.errorContainer else colors.primaryContainer,
+        iconTint = if (danger) colors.error else colors.onSurface,
+        showIcon = true,
         modifier = Modifier
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
