@@ -1,5 +1,8 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import androidx.compose.material3.TextField
+import com.fernandoyz.lottie.presentation.common.LottieFieldShape
+import com.fernandoyz.lottie.presentation.common.lottieFieldColors
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -31,7 +34,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import com.fernandoyz.lottie.presentation.common.LottieSwitch
 import androidx.compose.material3.Text
@@ -346,7 +348,9 @@ private fun ReminderStep(
             Text(uiState.reminderTime.format(timeFormat), modifier = Modifier.testTag("contraception_reminder_time_value"))
         }
     }
-    OutlinedTextField(
+    TextField(
+        shape = LottieFieldShape,
+        colors = lottieFieldColors(),
         value = uiState.reminderText,
         onValueChange = onReminderTextChanged,
         label = { Text(stringResource(R.string.reminders_text)) },

@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.common
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -30,9 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 
 /**
- * Lottie's own switch, flat and without icons. Off: a neutral track with an outline and a small grey
- * thumb (4.5:1 against white, so the control is visible). On: a solid rose track and a larger white
- * thumb. The thumb slides with a light spring and stretches while pressed.
+ * Lottie's own switch, in the iOS style (ios-controls): a pill track, light grey when off and solid rose
+ * when on, and a round white thumb with a soft shadow that keeps its size. The thumb slides with a light
+ * spring and, like iOS 26, widens into a pill while pressed.
  * With [onCheckedChange] null it only draws, and the row around it carries the toggle (as Material's
  * Switch with a null callback).
  */
@@ -49,7 +50,7 @@ fun LottieSwitch(
     val spring = spring<Float>(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)
     val position by animateFloatAsState(if (checked) 1f else 0f, spring, label = "switch thumb")
     val stretch by animateDpAsState(if (pressed) STRETCH else 0.dp, label = "switch press")
-    val track by animateColorAsState(if (checked) colors.primary else colors.surfaceContainer, label = "switch track")
+    val track by animateColorAsState(if (checked) colors.primary else colors.surfaceDim, label = "switch track")
 
     Box(
         contentAlignment = Alignment.CenterStart,
@@ -69,11 +70,10 @@ fun LottieSwitch(
             modifier = Modifier
                 .width(TRACK_WIDTH)
                 .height(TRACK_HEIGHT)
-                .background(track, CircleShape)
-                .border(OUTLINE, colors.outline.copy(alpha = 1f - position), CircleShape),
+                .background(track, CircleShape),
         ) {
-            // The thumb grows from 16 to 24 dp as it travels, and stretches toward its side while pressed.
-            val size = lerp(THUMB_OFF, THUMB_ON, position)
+            // The thumb keeps its size and stretches toward the middle while pressed.
+            val size = THUMB
             val width = size + stretch
             val center = lerp(TRACK_HEIGHT / 2, TRACK_WIDTH - TRACK_HEIGHT / 2, position)
             Box(
@@ -81,8 +81,8 @@ fun LottieSwitch(
                     .offset(x = center - size / 2 - stretch * position, y = (TRACK_HEIGHT - size) / 2)
                     .width(width)
                     .height(size)
-                    .shadow(2.dp * position, CircleShape)
-                    .background(lerp(colors.outline, colors.surfaceContainerLowest, position), CircleShape),
+                    .shadow(3.dp, CircleShape)
+                    .background(Color.White, CircleShape),
             )
         }
     }
@@ -90,7 +90,5 @@ fun LottieSwitch(
 
 private val TRACK_WIDTH = 52.dp
 private val TRACK_HEIGHT = 32.dp
-private val OUTLINE = 2.dp
-private val THUMB_OFF = 16.dp
-private val THUMB_ON = 24.dp
-private val STRETCH = 6.dp
+private val THUMB = 28.dp
+private val STRETCH = 8.dp

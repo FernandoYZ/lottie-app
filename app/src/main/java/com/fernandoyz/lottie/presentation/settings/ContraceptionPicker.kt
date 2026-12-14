@@ -1,5 +1,8 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import androidx.compose.material3.TextField
+import com.fernandoyz.lottie.presentation.common.LottieFieldShape
+import com.fernandoyz.lottie.presentation.common.lottieFieldColors
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -13,7 +16,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -140,7 +142,9 @@ internal fun NumberField(
     tag: String,
     onValueChange: (String) -> Unit,
 ) {
-    OutlinedTextField(
+    TextField(
+        shape = LottieFieldShape,
+        colors = lottieFieldColors(),
         value = value,
         onValueChange = { onValueChange(it.take(MAX_NUMBER_LENGTH)) },
         label = { Text(stringResource(label)) },

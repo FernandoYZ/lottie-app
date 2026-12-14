@@ -1,5 +1,8 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import androidx.compose.material3.TextField
+import com.fernandoyz.lottie.presentation.common.LottieFieldShape
+import com.fernandoyz.lottie.presentation.common.lottieFieldColors
 import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.heightIn
@@ -54,7 +57,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import com.fernandoyz.lottie.presentation.common.LottieSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -697,7 +699,9 @@ private fun ReminderDetailDialog(
                     Text(stringResource(R.string.reminders_time), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     TextButton(onClick = { showTimePicker = true }) { Text(time.format(timeFormat)) }
                 }
-                OutlinedTextField(
+                TextField(
+                    shape = LottieFieldShape,
+                    colors = lottieFieldColors(),
                     value = text,
                     onValueChange = { text = it.take(ReminderSettings.MAX_TEXT_LENGTH) },
                     label = { Text(stringResource(R.string.reminders_text)) },
@@ -788,7 +792,9 @@ private fun InfoText(text: String, modifier: Modifier = Modifier) {
 /** Passwords are kept only in this dialog's memory, never in saved state. */
 @Composable
 private fun PasswordField(value: String, @StringRes label: Int, tag: String, onValueChange: (String) -> Unit) {
-    OutlinedTextField(
+    TextField(
+        shape = LottieFieldShape,
+        colors = lottieFieldColors(),
         value = value,
         onValueChange = onValueChange,
         label = { Text(stringResource(label)) },
@@ -898,7 +904,9 @@ private fun LengthField(
         LengthValidation.NotShorterThanCycle -> stringResource(R.string.settings_period_error_cycle)
         is LengthValidation.Valid, null -> null
     }
-    OutlinedTextField(
+    TextField(
+        shape = LottieFieldShape,
+        colors = lottieFieldColors(),
         value = input,
         onValueChange = onValueChange,
         label = { Text(stringResource(label)) },

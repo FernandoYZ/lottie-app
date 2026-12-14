@@ -1,10 +1,10 @@
 package com.fernandoyz.lottie.presentation.common
 
+import androidx.compose.material3.TextField
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -49,7 +49,11 @@ fun CycleLengthField(
     val supportingText = listOfNotNull(message, valueInUse, hint).joinToString("\n")
     val label = stringResource(R.string.setup_cycle_label)
 
-    OutlinedTextField(
+    TextField(
+
+        shape = LottieFieldShape,
+
+        colors = lottieFieldColors(),
         value = input,
         onValueChange = onValueChange,
         label = { Text(label) },

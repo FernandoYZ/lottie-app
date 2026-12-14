@@ -1,5 +1,8 @@
 package com.fernandoyz.lottie.presentation.dailylog
 
+import androidx.compose.material3.TextField
+import com.fernandoyz.lottie.presentation.common.LottieFieldShape
+import com.fernandoyz.lottie.presentation.common.lottieFieldColors
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
@@ -32,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -263,7 +265,9 @@ private fun Categories(
 private fun SearchField(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    OutlinedTextField(
+    TextField(
+        shape = LottieFieldShape,
+        colors = lottieFieldColors(),
         value = query,
         onValueChange = onQueryChange,
         placeholder = { Text(stringResource(R.string.log_search_hint)) },
@@ -492,7 +496,9 @@ private fun NumberCard(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )
-            OutlinedTextField(
+            TextField(
+                shape = LottieFieldShape,
+                colors = lottieFieldColors(),
                 value = text,
                 onValueChange = { typed ->
                     text = typed
@@ -573,7 +579,9 @@ private fun JournalCard(storedTitle: String, storedNote: String, onTitleChange: 
                 modifier = Modifier.semantics { heading() },
             )
             // "Diario" (DAILY_LOG §11): an optional title above the text.
-            OutlinedTextField(
+            TextField(
+                shape = LottieFieldShape,
+                colors = lottieFieldColors(),
                 value = title,
                 onValueChange = {
                     title = it.replace('\n', ' ').take(DailyLogEditing.NOTE_TITLE_MAX_LENGTH)
@@ -584,7 +592,9 @@ private fun JournalCard(storedTitle: String, storedNote: String, onTitleChange: 
                 supportingText = counter(title.length, DailyLogEditing.NOTE_TITLE_MAX_LENGTH),
                 modifier = Modifier.fillMaxWidth().testTag(DAILY_LOG_NOTE_TITLE_TAG),
             )
-            OutlinedTextField(
+            TextField(
+                shape = LottieFieldShape,
+                colors = lottieFieldColors(),
                 value = text,
                 onValueChange = {
                     text = it.take(DailyLogEditing.NOTE_MAX_LENGTH)
