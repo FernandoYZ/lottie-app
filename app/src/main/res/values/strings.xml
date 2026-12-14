@@ -66,6 +66,8 @@
     <!-- PREDICTIONS §6 -->
     <string name="settings_period_label">Duración de la menstruación</string>
     <string name="settings_period_hint">Si lo dejas vacío, Lottie la calcula con tus registros.</string>
+    <string name="settings_value_auto">Calculada por Lottie</string>
+    <string name="settings_value_manual">Elegida por ti</string>
     <string name="settings_advanced">Avanzado</string>
     <string name="settings_luteal_label">Fase lútea</string>
     <string name="settings_luteal_hint">Días desde la ovulación hasta la siguiente menstruación. Si lo dejas vacío, se usan 14. Cámbiala solo si la conoces.</string>

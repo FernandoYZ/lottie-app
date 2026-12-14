@@ -352,97 +352,112 @@ private fun CycleCard(
     onCancelCycleEdits: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // settings-day-detail S1: the value Lottie uses is always visible; the explanations open from ⓘ.
-        var info by rememberSaveable { mutableStateOf<Int?>(null) }
-        CycleLengthField(
-            input = uiState.cycleLengthInput,
-            error = uiState.cycleLengthError,
-            showWarning = uiState.showReferenceRangeWarning,
-            onValueChange = onCycleLengthChanged,
-            placeholder = uiState.learnedCycleLengthDays.toString(),
-            valueInUse = autoValue(uiState.learnedCycleLengthDays),
-            onInfo = { info = R.string.setup_cycle_label },
+    // settings-cycle-rows: each length is a row with the value in use; tapping it opens its field in a dialog.
+    var editing by rememberSaveable { mutableStateOf<Int?>(null) }
+    var info by rememberSaveable { mutableStateOf<Int?>(null) }
+    LengthRow(R.string.setup_cycle_label, uiState.cycleLengthInput, uiState.learnedCycleLengthDays, "settings_cycle_row") { editing = R.string.setup_cycle_label }
+    CardDivider()
+    LengthRow(R.string.settings_period_label, uiState.periodLengthInput, uiState.learnedPeriodDays, "settings_period_row") { editing = R.string.settings_period_label }
+    CardDivider()
+    LengthRow(R.string.settings_luteal_label, uiState.lutealLengthInput, DEFAULT_LUTEAL_DAYS, "settings_luteal_row") { editing = R.string.settings_luteal_label }
+    if (uiState.isSaved) {
+        Text(
+            text = stringResource(R.string.settings_saved),
+            color = MaterialTheme.colorScheme.primary,
+            modifier = CardTextPadding.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        // PREDICTIONS §6: same behaviour as the cycle length, empty is calculated.
-        LengthField(
-            input = uiState.periodLengthInput,
-            label = R.string.settings_period_label,
-            tag = "settings_period_length",
-            placeholder = uiState.learnedPeriodDays.toString(),
-            valueInUse = autoValue(uiState.learnedPeriodDays),
-            error = uiState.periodLengthError,
-            rangeError = R.string.settings_period_error_range,
-            onValueChange = onPeriodLengthChanged,
-            onInfo = { info = R.string.settings_period_label },
-        )
-        // settings-order: few people know their luteal phase, so it waits under "Avanzado" unless it holds a value.
-        var advanced by rememberSaveable { mutableStateOf(false) }
-        if (advanced || uiState.lutealLengthInput.isNotEmpty() || uiState.lutealLengthError != null) {
-            LengthField(
-                input = uiState.lutealLengthInput,
-                label = R.string.settings_luteal_label,
-                tag = "settings_luteal_length",
-                placeholder = "14",
-                valueInUse = autoValue(DEFAULT_LUTEAL_DAYS),
-                error = uiState.lutealLengthError,
-                rangeError = R.string.settings_luteal_error_range,
-                onValueChange = onLutealLengthChanged,
-                onInfo = { info = R.string.settings_luteal_label },
-            )
-        } else {
-            TextButton(onClick = { advanced = true }) {
-                Text(stringResource(R.string.settings_advanced))
-                Icon(painterResource(R.drawable.ic_solar_alt_arrow_down_linear), contentDescription = null)
-            }
-        }
-        info?.let { label ->
-            val body = when (label) {
-                R.string.setup_cycle_label -> stringResource(R.string.setup_cycle_hint) + "\n\n" + if (uiState.learnedIsDefault) {
-                    pluralStringResource(R.plurals.settings_cycle_learned_default, uiState.learnedCycleLengthDays, uiState.learnedCycleLengthDays)
-                } else {
-                    stringResource(R.string.settings_cycle_empty_learned)
-                }
-                R.string.settings_period_label -> stringResource(R.string.settings_period_hint)
-                else -> stringResource(R.string.settings_luteal_hint)
-            }
-            AlertDialog(
-                onDismissRequest = { info = null },
-                title = { Text(stringResource(label)) },
-                text = { Text(body) },
-                confirmButton = { TextButton(onClick = { info = null }) { Text(stringResource(R.string.action_close)) } },
-            )
-        }
-
-        if (uiState.isSaved) {
-            Text(
-                text = stringResource(R.string.settings_saved),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
-
-        if (uiState.saveFailed) ErrorText(stringResource(R.string.settings_save_error))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            if (uiState.hasUnsavedChanges && !uiState.isSaving) {
-                OutlinedButton(onClick = { focusManager.clearFocus(); onCancelCycleEdits() }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-            Button(
-                onClick = { focusManager.clearFocus(); onSave() },
-                enabled = uiState.canSave,
-                modifier = Modifier.weight(1f).testTag("settings_cycle_save"),
-            ) {
-                if (uiState.isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(stringResource(R.string.settings_save))
-                }
-            }
-        }
     }
+    if (uiState.saveFailed) ErrorText(stringResource(R.string.settings_save_error), CardTextPadding)
+
+    editing?.let { label ->
+        val close = { focusManager.clearFocus(); editing = null }
+        AlertDialog(
+            onDismissRequest = { close(); onCancelCycleEdits() },
+            title = { Text(stringResource(label)) },
+            text = {
+                when (label) {
+                    R.string.setup_cycle_label -> CycleLengthField(
+                        input = uiState.cycleLengthInput,
+                        error = uiState.cycleLengthError,
+                        showWarning = uiState.showReferenceRangeWarning,
+                        onValueChange = onCycleLengthChanged,
+                        placeholder = uiState.learnedCycleLengthDays.toString(),
+                        valueInUse = autoValue(uiState.learnedCycleLengthDays),
+                        onInfo = { info = label },
+                    )
+                    // PREDICTIONS §6: same behaviour as the cycle length, empty is calculated.
+                    R.string.settings_period_label -> LengthField(
+                        input = uiState.periodLengthInput,
+                        label = label,
+                        tag = "settings_period_length",
+                        placeholder = uiState.learnedPeriodDays.toString(),
+                        valueInUse = autoValue(uiState.learnedPeriodDays),
+                        error = uiState.periodLengthError,
+                        rangeError = R.string.settings_period_error_range,
+                        onValueChange = onPeriodLengthChanged,
+                        onInfo = { info = label },
+                    )
+                    else -> LengthField(
+                        input = uiState.lutealLengthInput,
+                        label = label,
+                        tag = "settings_luteal_length",
+                        placeholder = DEFAULT_LUTEAL_DAYS.toString(),
+                        valueInUse = autoValue(DEFAULT_LUTEAL_DAYS),
+                        error = uiState.lutealLengthError,
+                        rangeError = R.string.settings_luteal_error_range,
+                        onValueChange = onLutealLengthChanged,
+                        onInfo = { info = label },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { close(); if (uiState.hasUnsavedChanges) onSave() },
+                    enabled = uiState.canSave || !uiState.hasUnsavedChanges,
+                    modifier = Modifier.testTag("settings_cycle_save"),
+                ) { Text(stringResource(R.string.settings_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { close(); onCancelCycleEdits() }) { Text(stringResource(R.string.action_cancel)) }
+            },
+            modifier = Modifier.exposeTestTags(),
+        )
+    }
+
+    // settings-day-detail S1: the explanations open from ⓘ.
+    info?.let { label ->
+        val body = when (label) {
+            R.string.setup_cycle_label -> stringResource(R.string.setup_cycle_hint) + "\n\n" + if (uiState.learnedIsDefault) {
+                pluralStringResource(R.plurals.settings_cycle_learned_default, uiState.learnedCycleLengthDays, uiState.learnedCycleLengthDays)
+            } else {
+                stringResource(R.string.settings_cycle_empty_learned)
+            }
+            R.string.settings_period_label -> stringResource(R.string.settings_period_hint)
+            else -> stringResource(R.string.settings_luteal_hint)
+        }
+        AlertDialog(
+            onDismissRequest = { info = null },
+            title = { Text(stringResource(label)) },
+            text = { Text(body) },
+            confirmButton = { TextButton(onClick = { info = null }) { Text(stringResource(R.string.action_close)) } },
+        )
+    }
+}
+
+/** One length: its name, whether Lottie calculates it or you set it, the value in use and a chevron. */
+@Composable
+private fun LengthRow(@StringRes label: Int, input: String, autoDays: Int, tag: String, onClick: () -> Unit) {
+    val manual = input.toIntOrNull()
+    val days = manual ?: autoDays
+    SettingsRow(
+        title = stringResource(label),
+        subtitle = stringResource(if (manual != null) R.string.settings_value_manual else R.string.settings_value_auto),
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick).testTag(tag),
+        trailing = {
+            Text(pluralStringResource(R.plurals.history_days, days, days), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Chevron()
+        },
+    )
 }
 
 /** "Privacidad" (SECURITY §1-§2). */
