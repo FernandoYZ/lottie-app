@@ -1,5 +1,25 @@
 package com.fernandoyz.lottie.core.navigation
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 import androidx.navigation.NavBackStackEntry
@@ -319,26 +339,54 @@ fun LottieNavHost(
     }
 }
 
+/**
+ * floating-nav: the tabs on a white pill that floats over the page with a soft shadow, inset from the
+ * edges; the chosen tab turns rose and bold. Each tab is a selectable with the Tab role.
+ */
 @Composable
 private fun BottomBar(navController: NavController, currentRoute: String?) {
-    NavigationBar(windowInsets = WindowInsets(0)) {
-        Tab.entries.forEach { tab ->
-            val selected = tab.route == currentRoute
-            NavigationBarItem(
-                selected = selected,
-                // e2e: "nav_tab_home", "nav_tab_calendar", "nav_tab_history", "nav_tab_settings".
-                modifier = Modifier.testTag("nav_tab_" + tab.name.lowercase()),
-                onClick = {
-                    navController.navigate(tab.route) {
-                        // Home is always the root after the onboarding: keep one copy of each tab.
-                        popUpTo(LottieDestinations.HOME) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
+    val colors = MaterialTheme.colorScheme
+    Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp)) {
+        Surface(
+            shape = RoundedCornerShape(percent = 50),
+            color = colors.surfaceContainerLowest,
+            shadowElevation = 10.dp,
+            border = BorderStroke(0.5.dp, colors.onSurface.copy(alpha = 0.08f)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+                Tab.entries.forEach { tab ->
+                    val selected = tab.route == currentRoute
+                    val tint by animateColorAsState(if (selected) colors.primary else colors.onSurfaceVariant, label = "tab colour")
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 64.dp)
+                            .clip(RoundedCornerShape(percent = 50))
+                            .selectable(
+                                selected = selected,
+                                role = Role.Tab,
+                                onClick = {
+                                    navController.navigate(tab.route) {
+                                        // Home is always the root after the onboarding: keep one copy of each tab.
+                                        popUpTo(LottieDestinations.HOME) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                            )
+                            // e2e: "nav_tab_home", "nav_tab_calendar", "nav_tab_history", "nav_tab_settings".
+                            .testTag("nav_tab_" + tab.name.lowercase()),
+                    ) {
+                        Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                        ProvideTextStyle(MaterialTheme.typography.labelSmall.copy(color = tint, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold)) {
+                            NavBarLabel(stringResource(tab.label))
+                        }
                     }
-                },
-                icon = { Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null) },
-                label = { NavBarLabel(stringResource(tab.label)) },
-            )
+                }
+            }
         }
     }
 }
