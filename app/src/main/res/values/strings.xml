@@ -158,6 +158,25 @@
     <string name="history_range">%1$s – %2$s</string>
     <string name="history_since">Desde %1$s</string>
     <string name="history_excluded_short">Excluido</string>
+    <string name="history_tile_spread">Variación</string>
+    <string name="history_tile_spread_info">Sobre la variación</string>
+    <plurals name="history_spread_sentence">
+        <item quantity="one">Tus ciclos suelen variar ±%d día de la media.</item>
+        <item quantity="other">Tus ciclos suelen variar ±%d días de la media.</item>
+    </plurals>
+    <string name="history_spread_missing">Hacen falta al menos dos ciclos completos para calcular la variación.</string>
+    <plurals name="history_chart_title">
+        <item quantity="one">Último ciclo</item>
+        <item quantity="other">Últimos %d ciclos</item>
+    </plurals>
+    <string name="history_chart_selected">%1$s · %2$d días</string>
+    <string name="history_chart_mean">media %d</string>
+    <string name="history_current_title">Ciclo actual</string>
+    <string name="history_current_next">Día %1$d · próxima menstruación hacia el %2$s</string>
+    <plurals name="history_row_period">
+        <item quantity="one">Menstruación %d día</item>
+        <item quantity="other">Menstruación %d días</item>
+    </plurals>
 
     <!-- Estimate (STAGE_3 §2-3, STAGE_4 §3) -->
     <string name="estimate_title">Próxima menstruación estimada</string>
