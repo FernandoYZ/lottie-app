@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.calendar
 
+import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.AnnotatedString
@@ -86,7 +87,7 @@ fun MonthList(
         LazyColumn(
             state = state,
             verticalArrangement = Arrangement.spacedBy(24.dp),
-            contentPadding = PaddingValues(bottom = bottomPadding.dp),
+            contentPadding = PaddingValues(bottom = bottomPadding.dp + LocalNavBarSpace.current),
         ) {
             items(months, key = { it.toString() }) { month ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -143,7 +144,7 @@ fun YearList(
         state = state,
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(24.dp),
-        contentPadding = PaddingValues(bottom = 96.dp),
+        contentPadding = PaddingValues(bottom = 96.dp + LocalNavBarSpace.current),
     ) {
         items(years, key = { it }) { year ->
             Column(verticalArrangement = Arrangement.spacedBy(YEAR_GAP)) {

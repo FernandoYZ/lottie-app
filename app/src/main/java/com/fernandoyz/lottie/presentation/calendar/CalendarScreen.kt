@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.calendar
 
+import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -337,7 +338,7 @@ fun CalendarScreen(
             )
         }
     }
-    UndoSnackbar(uiState.undo, onUndo, onUndoDismissed, Modifier.align(Alignment.BottomCenter))
+    UndoSnackbar(uiState.undo, onUndo, onUndoDismissed, Modifier.align(Alignment.BottomCenter).padding(bottom = LocalNavBarSpace.current))
     // "Hoy" only when the current month (or year) is off screen, pointing towards it (CALENDAR_VIEW §6.3).
     todayDirection?.let { direction ->
         val todayLabel = stringResource(R.string.calendar_today)
@@ -349,7 +350,7 @@ fun CalendarScreen(
             shape = CircleShape,
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+            modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalNavBarSpace.current)
                 .semantics { contentDescription = todayLabel }
                 .testTag(CALENDAR_TODAY_TAG),
         )

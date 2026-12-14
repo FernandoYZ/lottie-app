@@ -1,5 +1,9 @@
 package com.fernandoyz.lottie.core.navigation
 
+import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
+import com.fernandoyz.lottie.presentation.common.NavBarSpace
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -190,17 +194,14 @@ fun LottieNavHost(
     val currentRoute = backStackEntry?.destination?.route?.substringBefore('?')
 
     // The outer Scaffold in LottieApp already applies the system insets.
-    Scaffold(
-        modifier = modifier,
-        contentWindowInsets = WindowInsets(0),
-        bottomBar = {
-            if (Tab.entries.any { it.route == currentRoute }) BottomBar(navController, currentRoute)
-        },
-    ) { innerPadding ->
+    // floating-nav: the bar is drawn over the screens, which scroll behind it and add LocalNavBarSpace at their end.
+    val onTab = Tab.entries.any { it.route == currentRoute }
+    Box(modifier = modifier.fillMaxSize()) {
+      CompositionLocalProvider(LocalNavBarSpace provides NavBarSpace) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             // tab-transitions: tabs are siblings, so a quick fade; a screen opened on top slides in from the
             // side and back out, so it reads as one level deeper. The default was a slow 700 ms fade.
             enterTransition = {
@@ -336,6 +337,8 @@ fun LottieNavHost(
                 }
             }
         }
+      }
+        if (onTab) BottomBar(navController, currentRoute, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -344,9 +347,9 @@ fun LottieNavHost(
  * edges; the chosen tab turns rose and bold. Each tab is a selectable with the Tab role.
  */
 @Composable
-private fun BottomBar(navController: NavController, currentRoute: String?) {
+private fun BottomBar(navController: NavController, currentRoute: String?, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp)) {
+    Box(modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp)) {
         Surface(
             shape = RoundedCornerShape(percent = 50),
             color = colors.surfaceContainerLowest,

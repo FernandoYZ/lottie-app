@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.settings
 
+import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.painterResource
@@ -277,7 +278,7 @@ fun SettingsScreen(
             .imePadding()
             .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalNavBarSpace.current)
             .testTag("settings_screen"),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {

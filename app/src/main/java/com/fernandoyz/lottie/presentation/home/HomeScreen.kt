@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.home
 
+import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
 import androidx.compose.ui.res.painterResource
 import com.fernandoyz.lottie.presentation.calendar.shortLabelRes
 import androidx.compose.ui.res.stringArrayResource
@@ -198,7 +199,7 @@ fun HomeScreen(
         else -> Box(modifier.fillMaxSize()) {
             HomeContent(uiState, onMainAction, onOpenDailyLog, onEditMenstruations, onDayTapped, onDelayToTomorrow, onDayFocused, onFocusToday, onOpenDailyLogFor, onTodayMood, quickActions)
             // "Empezó/Terminó mi menstruación" can be undone (undo-snackbars S1).
-            UndoSnackbar(uiState.undo, onUndo, onUndoDismissed, Modifier.align(Alignment.BottomCenter))
+            UndoSnackbar(uiState.undo, onUndo, onUndoDismissed, Modifier.align(Alignment.BottomCenter).padding(bottom = LocalNavBarSpace.current))
         }
     }
 
@@ -238,7 +239,7 @@ private fun HomeContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 24.dp + LocalNavBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

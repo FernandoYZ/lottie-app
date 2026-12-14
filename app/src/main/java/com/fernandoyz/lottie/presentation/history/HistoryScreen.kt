@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.history
 
+import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -142,7 +143,7 @@ fun HistoryScreen(
             val included = past.filter { it.start !in uiState.excludedStarts }.mapNotNull { it.lengthDays }
             LazyColumn(
                 modifier = modifier.fillMaxSize().testTag("history_list"),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp + LocalNavBarSpace.current),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
