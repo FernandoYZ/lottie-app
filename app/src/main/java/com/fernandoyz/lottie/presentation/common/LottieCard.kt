@@ -32,8 +32,8 @@ fun LottieCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
 }
 
 /**
- * A filter chip in the brand colours: a soft rose border when off; pastel rose with a deep rose
- * border, text and a check when on, so the choice does not rely on colour alone.
+ * A filter chip in the iOS style (ios-controls): a soft grey capsule without border when off; solid rose
+ * with white text and a check when on, so the choice does not rely on colour alone.
  */
 @Composable
 fun LottieChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -50,18 +50,12 @@ fun LottieChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
             null
         },
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = colors.surfaceContainerLowest,
+            containerColor = colors.surfaceContainerHighest,
             labelColor = colors.onSurface,
-            selectedContainerColor = colors.primaryContainer,
-            selectedLabelColor = colors.onPrimaryContainer,
-            selectedLeadingIconColor = colors.primary,
+            selectedContainerColor = colors.primary,
+            selectedLabelColor = colors.onPrimary,
+            selectedLeadingIconColor = colors.onPrimary,
         ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = colors.outlineVariant,
-            selectedBorderColor = colors.primary,
-            selectedBorderWidth = 1.dp,
-        ),
+        border = null,
     )
 }

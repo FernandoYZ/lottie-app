@@ -1,5 +1,6 @@
 package com.fernandoyz.lottie.presentation.common
 
+import androidx.compose.ui.graphics.Color
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -52,7 +53,8 @@ val MoodFaces: List<Int> = listOf(R.drawable.ic_mood_1, R.drawable.ic_mood_2, R.
  * levels-scale: 5 steps from "Muy bajo" to "Muy alto"; only the chosen step is named, next to the title.
  * Tapping the chosen step again clears it. Each step is spoken as "Ánimo: Bueno".
  * With [icons] each step is a face on a pastel disc; without, a dot that grows with the level. The
- * chosen step fills with rose and pops on a spring.
+ * chosen step fills with rose and pops on a spring. [stepColor] is the disc of the other steps: white on
+ * the page, grey inside a white card so they stay visible.
  */
 @Composable
 fun LevelScale(
@@ -61,6 +63,7 @@ fun LevelScale(
     selected: Int?,
     onSelect: (Int) -> Unit,
     icons: List<Int>? = null,
+    stepColor: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
 ) {
     val name = stringResource(title)
     // e2e: each step is "<title resource>_<level>", such as "daily_log_mood_level_3".
@@ -100,6 +103,7 @@ fun LevelScale(
                         selected = isSelected,
                         size = if (face != null) FACE_SIZE else LEVEL_DOT_BASE + LEVEL_DOT_STEP * level,
                         icon = face,
+                        stepColor = stepColor,
                     )
                 }
             }
@@ -108,7 +112,7 @@ fun LevelScale(
 }
 
 @Composable
-private fun LevelStep(selected: Boolean, size: Dp, @DrawableRes icon: Int?) {
+private fun LevelStep(selected: Boolean, size: Dp, @DrawableRes icon: Int?, stepColor: Color) {
     val colors = MaterialTheme.colorScheme
     val scale by animateFloatAsState(
         if (selected) 1.15f else 1f,
@@ -119,7 +123,7 @@ private fun LevelStep(selected: Boolean, size: Dp, @DrawableRes icon: Int?) {
     val fill = if (selected) {
         SolidColor(colors.primary)
     } else {
-        SolidColor(colors.surfaceContainerLowest)
+        SolidColor(stepColor)
     }
     Box(
         contentAlignment = Alignment.Center,
