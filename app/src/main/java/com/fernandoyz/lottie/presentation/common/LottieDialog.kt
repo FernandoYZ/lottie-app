@@ -16,6 +16,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,7 +69,9 @@ fun LottieAlertDialog(
                     }
                 }
                 if (text != null) {
-                    ProvideTextStyle(MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.Center, color = colors.onSurfaceVariant)) {
+                    // The grey goes through LocalContentColor, not the style, so buttons inside keep their own colour.
+                    CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) {
+                    ProvideTextStyle(MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.Center)) {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
@@ -76,6 +80,7 @@ fun LottieAlertDialog(
                                 .verticalScroll(rememberScrollState())
                                 .padding(top = if (title != null) 10.dp else 4.dp, start = 4.dp, end = 4.dp),
                         ) { text() }
+                    }
                     }
                 }
                 Row(
