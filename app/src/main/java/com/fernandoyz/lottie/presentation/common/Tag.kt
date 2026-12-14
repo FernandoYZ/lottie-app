@@ -12,11 +12,12 @@ import androidx.compose.ui.unit.dp
 /** A short read-only label, like a chip that is not a button (settings-day-detail S2). */
 @Composable
 fun Tag(text: String, modifier: Modifier = Modifier) {
-    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = modifier) {
+    // ios-controls: a soft grey capsule, like the unchosen chips, so it reads as information, not a button.
+    Surface(shape = RoundedCornerShape(percent = 50), color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = modifier) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }

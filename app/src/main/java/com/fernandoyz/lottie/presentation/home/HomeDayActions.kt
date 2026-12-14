@@ -1,5 +1,8 @@
 package com.fernandoyz.lottie.presentation.home
 
+import com.fernandoyz.lottie.presentation.common.LottiePrimaryButton
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.fernandoyz.lottie.presentation.common.SheetShape
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -242,13 +245,13 @@ private fun QuickSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEachIndexed { index, (label, selected) ->
                     LottieChip(stringResource(label), selected, onClick = { onToggle(index) })
                 }
             }
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.home_quick_close)) }
+            LottiePrimaryButton(onClick = onDismiss, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.home_quick_close)) }
         }
     }
 }

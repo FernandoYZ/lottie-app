@@ -1,5 +1,7 @@
 package com.fernandoyz.lottie.presentation.calendar
 
+import com.fernandoyz.lottie.presentation.common.LottiePrimaryButton
+import com.fernandoyz.lottie.presentation.common.LottieSecondaryButton
 import com.fernandoyz.lottie.presentation.common.SheetShape
 import com.fernandoyz.lottie.presentation.common.LottieAlertDialog
 import androidx.annotation.StringRes
@@ -110,7 +112,7 @@ fun DayDetailContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = formatLongDate(date).replaceFirstChar { it.uppercase() },
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (info != null) {
@@ -149,14 +151,14 @@ fun DayDetailContent(
         if (actions.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 actions.forEach { action ->
-                    OutlinedButton(onClick = { onAction(action) }, modifier = Modifier.weight(1f).testTag(action.testTag())) {
+                    LottieSecondaryButton(onClick = { onAction(action) }, modifier = Modifier.weight(1f).testTag(action.testTag())) {
                         Text(stringResource(action.labelRes()))
                     }
                 }
             }
         }
         onOpenDailyLog?.let { open ->
-            Button(onClick = open, modifier = Modifier.fillMaxWidth().testTag(DAY_DETAIL_LOG_TAG)) {
+            LottiePrimaryButton(onClick = open, modifier = Modifier.testTag(DAY_DETAIL_LOG_TAG)) {
                 Text(stringResource(R.string.day_detail_log_action))
             }
         }
