@@ -26,6 +26,7 @@ import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.core.navigation.LottieDestinations
 import com.fernandoyz.lottie.core.navigation.LottieNavHost
 import com.fernandoyz.lottie.data.backup.BackupService
+import com.fernandoyz.lottie.data.updates.UpdateRepository
 import com.fernandoyz.lottie.presentation.common.LocalHideSexualContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -56,6 +57,7 @@ fun LottieApp(
     dataEraser: DataEraser,
     authenticator: DeviceAuthenticator? = null,
     backup: BackupService? = null,
+    updates: UpdateRepository? = null,
 ) {
     val startViewModel: StartViewModel = viewModel(factory = StartViewModel.factory(setupRepository))
     val startState by startViewModel.startState.collectAsStateWithLifecycle()
@@ -97,6 +99,7 @@ fun LottieApp(
                 authenticator = authenticator,
                 clock = clock,
                 backup = backup,
+                updates = updates,
                 modifier = navModifier,
                 bottomInset = bottomInset,
             )
@@ -115,6 +118,7 @@ fun LottieApp(
                 authenticator = authenticator,
                 clock = clock,
                 backup = backup,
+                updates = updates,
                 openDailyLogToday = openDailyLogToday,
                 modifier = navModifier,
                 bottomInset = bottomInset,

@@ -63,6 +63,7 @@ private val permissionReasons = listOf(
     R.string.about_permission_alarms,
     R.string.about_permission_boot,
     R.string.about_permission_lock,
+    R.string.about_permission_internet,
 )
 
 /** v01-readiness S9: "Acerca de" as a full-screen dialog over Settings, so it needs no navigation route. */
@@ -136,7 +137,7 @@ private fun SectionTitle(@StringRes text: Int) {
 }
 
 /** The installed versionName; empty if the package cannot be read, which does not happen for the app itself. */
-private fun appVersionName(context: Context): String = try {
+internal fun appVersionName(context: Context): String = try {
     val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
     } else {

@@ -97,6 +97,7 @@ class MainActivity : FragmentActivity() {
                                 dataEraser = app.dataEraser,
                                 authenticator = authenticator,
                                 backup = app.backupService,
+                                updates = app.updateRepository,
                             )
                         }
                     }

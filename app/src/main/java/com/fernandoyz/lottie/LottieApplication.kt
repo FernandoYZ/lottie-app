@@ -22,9 +22,14 @@ import com.fernandoyz.lottie.data.privacy.PrivacyRepository
 import com.fernandoyz.lottie.data.reminders.ReminderCheck
 import com.fernandoyz.lottie.data.reminders.ReminderRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
+import com.fernandoyz.lottie.data.updates.GitHubReleaseSource
+import com.fernandoyz.lottie.data.updates.UpdateRepository
+import com.fernandoyz.lottie.domain.AppVersion
 import com.fernandoyz.lottie.domain.ReminderSettings
+import com.fernandoyz.lottie.presentation.about.appVersionName
 import com.fernandoyz.lottie.reminders.ReminderScheduler
 import com.fernandoyz.lottie.security.AppLock
+import com.fernandoyz.lottie.updates.UpdateScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -67,6 +72,13 @@ class LottieApplication : Application() {
     /** contraception S1: the contraceptive method and its schedule. */
     val contraceptionRepository: ContraceptionRepository by lazy { ContraceptionRepository(settingsDataStore) }
 
+    private val updateScheduler: UpdateScheduler by lazy { UpdateScheduler(this) }
+
+    /** app-updates: the monthly check for a new version, Lottie's only connection. */
+    val updateRepository: UpdateRepository by lazy {
+        UpdateRepository(settingsDataStore, AppVersion.parse(appVersionName(this)), GitHubReleaseSource(), updateScheduler::schedule)
+    }
+
     /** "Borrar todos los datos" (SECURITY §2). Room clears its tables off the main thread. */
     val dataEraser: DataEraser by lazy {
         DataEraser(
@@ -76,6 +88,8 @@ class LottieApplication : Application() {
                 reminderScheduler.schedule(ReminderSettings(), ReminderScheduler.Mode.Replace)
                 // A reminder already on screen would still show after the erase.
                 NotificationManagerCompat.from(this).cancelAll()
+                // As in a fresh install, the check is on again.
+                updateScheduler.schedule(enabled = true)
             },
         )
     }
@@ -109,6 +123,11 @@ class LottieApplication : Application() {
                 reminderScheduler.schedule(reminderRepository.settings.first(), ReminderScheduler.Mode.KeepPending)
             } catch (e: Exception) {
                 // Do not log: settings are personal data. The next start tries again.
+            }
+            try {
+                updateScheduler.schedule(updateRepository.enabled.first())
+            } catch (e: Exception) {
+                // The next start tries again.
             }
         }
     }

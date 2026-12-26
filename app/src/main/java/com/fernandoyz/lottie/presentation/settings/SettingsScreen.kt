@@ -95,11 +95,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.security.DeviceAuthenticator
+import com.fernandoyz.lottie.domain.AppVersion
 import com.fernandoyz.lottie.domain.Reminder
 import com.fernandoyz.lottie.domain.ReminderSettings
 import com.fernandoyz.lottie.reminders.ReminderNotifier
 import com.fernandoyz.lottie.presentation.common.CycleLengthField
 import com.fernandoyz.lottie.ui.theme.LottieTheme
+import com.fernandoyz.lottie.updates.UpdateNotifier
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -207,6 +209,14 @@ fun SettingsRoute(
         onPeriodLengthChanged = viewModel::onPeriodLengthChanged,
         onLutealLengthChanged = viewModel::onLutealLengthChanged,
         onOpenContraception = onOpenContraception,
+        onUpdateCheckChanged = viewModel::onUpdateCheckChanged,
+        onOpenUpdate = { version ->
+            try {
+                context.startActivity(UpdateNotifier.downloadIntent(version))
+            } catch (e: ActivityNotFoundException) {
+                // No browser: there is nothing to open.
+            }
+        },
         modifier = modifier,
     )
 }
@@ -260,6 +270,8 @@ fun SettingsScreen(
     remindersMayBeLate: Boolean = false,
     onAllowExactAlarms: () -> Unit = {},
     onOpenContraception: () -> Unit = {},
+    onUpdateCheckChanged: (Boolean) -> Unit = {},
+    onOpenUpdate: (AppVersion) -> Unit = {},
 ) {
     if (uiState.isLoading) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -290,6 +302,19 @@ fun SettingsScreen(
             style = MaterialTheme.typography.headlineLarge,
             modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
         )
+        // app-updates: first, because it is only here while there is something to do.
+        uiState.availableUpdate?.let { version ->
+            SettingsSection(title = null, icon = null) {
+                SettingsRow(
+                    title = stringResource(R.string.updates_available),
+                    subtitle = stringResource(R.string.updates_available_detail, version.toString()),
+                    icon = R.drawable.ic_solar_download_minimalistic_linear,
+                    showIcon = true,
+                    modifier = Modifier.clickable(role = Role.Button) { onOpenUpdate(version) }.testTag("settings_update_available"),
+                    trailing = { Chevron() },
+                )
+            }
+        }
         // settings-order: reminders are what people change most, so they come first.
         RemindersSection(uiState, remindersMayBeLate, onAllowExactAlarms, onReminderToggled, onReminderTimeChanged, onReminderTextChanged, onOpenContraception)
         SettingsSection(stringResource(R.string.settings_cycle_title), R.drawable.ic_solar_calendar_linear) {
@@ -299,6 +324,16 @@ fun SettingsScreen(
         // v01-readiness S9: version, privacy note and licences, last because it is rarely opened.
         var showAbout by rememberSaveable { mutableStateOf(false) }
         SettingsSection(title = null, icon = null) {
+            SettingsRow(
+                title = stringResource(R.string.updates_check),
+                subtitle = stringResource(R.string.updates_check_hint),
+                modifier = Modifier
+                    .toggleable(value = uiState.updateCheckEnabled, role = Role.Switch, onValueChange = onUpdateCheckChanged)
+                    .testTag("settings_update_check"),
+                trailing = { LottieSwitch(checked = uiState.updateCheckEnabled, onCheckedChange = null) },
+            )
+            if (uiState.updateCheckSaveFailed) ErrorText(stringResource(R.string.settings_save_error), CardTextPadding)
+            CardDivider()
             SettingsRow(
                 title = stringResource(R.string.about_title),
                 icon = R.drawable.ic_solar_info_circle_linear,

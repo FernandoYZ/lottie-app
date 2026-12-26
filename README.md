@@ -1,6 +1,6 @@
 # Lottie
 
-App Android para registrar el ciclo menstrual. Todo se guarda en el teléfono: sin cuentas, sin servidor y sin conexión a internet.
+App Android para registrar el ciclo menstrual. Todo se guarda en el teléfono: sin cuentas y sin servidor. Solo se conecta a internet una vez al mes para buscar versiones nuevas en GitHub, sin enviar datos personales, y se puede desactivar.
 
 ## Qué hace
 
@@ -9,6 +9,7 @@ App Android para registrar el ciclo menstrual. Todo se guarda en el teléfono: s
 - Registro diario: flujo, estado de ánimo, síntomas, flujo vaginal, digestión, sexo, pruebas de embarazo y ovulación, agua, peso, temperatura basal y notas.
 - Historial con la duración media del ciclo y de la menstruación.
 - Recordatorios locales.
+- Aviso cuando hay una versión nueva.
 - Bloqueo con la huella o el PIN del teléfono, y opción para borrar todos los datos.
 
 Las estimaciones son orientativas: no son un diagnóstico ni un método anticonceptivo.

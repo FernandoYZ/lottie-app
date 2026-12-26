@@ -67,6 +67,7 @@ import androidx.compose.runtime.remember
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.fernandoyz.lottie.data.backup.BackupService
+import com.fernandoyz.lottie.data.updates.UpdateRepository
 import com.fernandoyz.lottie.data.contraception.ContraceptionRepository
 import com.fernandoyz.lottie.data.dailylog.DailyLogRepository
 import com.fernandoyz.lottie.data.dailylog.LogLayoutRepository
@@ -167,6 +168,7 @@ fun LottieNavHost(
     bottomInset: Dp = 0.dp,
     openDailyLogToday: Boolean = false,
     backup: BackupService? = null,
+    updates: UpdateRepository? = null,
     // contraception S1: the app's own repository unless a caller passes one.
     contraceptionRepository: ContraceptionRepository? =
         (LocalContext.current.applicationContext as? LottieApplication)?.contraceptionRepository,
@@ -323,6 +325,7 @@ fun LottieNavHost(
                             onRemindersChanged,
                             backup,
                             contraceptionRepository,
+                            updates,
                         ),
                     ),
                 )

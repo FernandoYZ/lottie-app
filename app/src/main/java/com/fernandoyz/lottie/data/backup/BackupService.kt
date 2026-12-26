@@ -68,7 +68,8 @@ class BackupService(
     }
 
     private fun isDeviceOnly(name: String): Boolean =
-        name == APP_LOCK || name == HIDE_SEXUAL_CONTENT || name == LEGACY_LAST_RUN || name.startsWith(LAST_RUN_PREFIX)
+        name == APP_LOCK || name == HIDE_SEXUAL_CONTENT || name == LEGACY_LAST_RUN ||
+            name.startsWith(LAST_RUN_PREFIX) || name.startsWith(UPDATE_PREFIX)
 
     @Suppress("UNCHECKED_CAST")
     private fun MutablePreferences.put(name: String, value: Any) {
@@ -84,10 +85,11 @@ class BackupService(
     }
 
     private companion object {
-        // Keep in sync with PrivacyRepository and ReminderRepository.
+        // Keep in sync with PrivacyRepository, ReminderRepository and UpdateRepository.
         const val APP_LOCK = "app_lock_enabled"
         const val HIDE_SEXUAL_CONTENT = "hide_sexual_content"
         const val LEGACY_LAST_RUN = "reminders_last_run_epoch_day"
         const val LAST_RUN_PREFIX = "reminder_last_run_epoch_day_"
+        const val UPDATE_PREFIX = "update_"
     }
 }

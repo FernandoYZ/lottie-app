@@ -15,6 +15,8 @@ import com.fernandoyz.lottie.data.privacy.PrivacyRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
 import com.fernandoyz.lottie.data.reminders.ReminderRepository
 import com.fernandoyz.lottie.data.contraception.ContraceptionRepository
+import com.fernandoyz.lottie.data.updates.UpdateRepository
+import com.fernandoyz.lottie.domain.AppVersion
 import com.fernandoyz.lottie.domain.ContraceptionSettings
 import com.fernandoyz.lottie.domain.Reminder
 import com.fernandoyz.lottie.domain.ReminderSettings
@@ -83,6 +85,10 @@ data class SettingsUiState(
     val backupMessage: BackupMessage? = null,
     /** contraception S1: the method and its data, shown in one line under the reminders; edited in its own screen. */
     val contraception: ContraceptionSettings = ContraceptionSettings(),
+    /** app-updates: the monthly check, and the newer version it found, if any. */
+    val updateCheckEnabled: Boolean = true,
+    val updateCheckSaveFailed: Boolean = false,
+    val availableUpdate: AppVersion? = null,
 ) {
     /** Null when the field is empty: the cycle length is learned automatically. */
     private val validation: CycleLengthValidation? =
@@ -135,6 +141,7 @@ class SettingsViewModel(
     private val onRemindersChanged: (ReminderSettings) -> Unit,
     private val backup: BackupService? = null,
     private val contraceptionRepository: ContraceptionRepository? = null,
+    private val updates: UpdateRepository? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -166,6 +173,19 @@ class SettingsViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, loadFailed = true) }
+            }
+        }
+        updates?.let { updates ->
+            viewModelScope.launch {
+                try {
+                    combine(updates.enabled, updates.available, ::Pair).collect { (enabled, available) ->
+                        _uiState.update { it.copy(updateCheckEnabled = enabled, availableUpdate = available) }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _uiState.update { it.copy(updateCheckSaveFailed = true) }
+                }
             }
         }
         contraceptionRepository?.let { contraception ->
@@ -269,6 +289,20 @@ class SettingsViewModel(
 
     /** At most 100 characters; empty goes back to the original text (REMINDERS §6.1). */
     fun onReminderTextChanged(reminder: Reminder, text: String) = saveReminders { reminderRepository.setText(reminder, text) }
+
+    /** app-updates: off, Lottie never connects. */
+    fun onUpdateCheckChanged(enabled: Boolean) {
+        _uiState.update { it.copy(updateCheckSaveFailed = false) }
+        viewModelScope.launch {
+            try {
+                updates?.setEnabled(enabled)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(updateCheckSaveFailed = true) }
+            }
+        }
+    }
 
     /** The switch stays off and the reason is shown (REMINDERS §2). */
     fun onNotificationPermissionDenied() {
@@ -449,9 +483,10 @@ class SettingsViewModel(
             onRemindersChanged: (ReminderSettings) -> Unit,
             backup: BackupService? = null,
             contraceptionRepository: ContraceptionRepository? = null,
+            updates: UpdateRepository? = null,
         ): ViewModelProvider.Factory =
             viewModelFactory {
-                initializer { SettingsViewModel(repository, historyRepository, reminderRepository, privacyRepository, dataEraser, onRemindersChanged, backup, contraceptionRepository) }
+                initializer { SettingsViewModel(repository, historyRepository, reminderRepository, privacyRepository, dataEraser, onRemindersChanged, backup, contraceptionRepository, updates) }
             }
     }
 }

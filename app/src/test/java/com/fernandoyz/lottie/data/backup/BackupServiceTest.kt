@@ -99,8 +99,9 @@ class BackupServiceTest {
 
     @Test
     fun `device-only settings neither travel nor get replaced`() = runTest {
-        val from = source()
-        val to = Phone().apply { dataStore.edit { it[lastRun] = 20_700 } }
+        val updateCheck = booleanPreferencesKey("update_check_enabled")
+        val from = source().apply { dataStore.edit { it[updateCheck] = true } }
+        val to = Phone().apply { dataStore.edit { it[lastRun] = 20_700; it[updateCheck] = false } }
 
         to.service.import(from.service.export(password), password)
 
@@ -108,6 +109,7 @@ class BackupServiceTest {
         assertNull(settings[appLock])
         assertNull(settings[booleanPreferencesKey("hide_sexual_content")])
         assertEquals(20_700L, settings[lastRun])
+        assertEquals(false, settings[updateCheck])
     }
 
     @Test
