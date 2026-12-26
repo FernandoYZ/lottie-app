@@ -1,16 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder mood face 5 of 5 (very low to very good); the designer's SVG replaces this file under the same name. -->
+<!-- Mood face 5 of 5: very good. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="#FF000000"
-        android:pathData="M8.5,8.3a1.4,1.4 0,1 0,0.01 0zM15.5,8.3a1.4,1.4 0,1 0,0.01 0z" />
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:pathData="M5.33 9.7Q7.63 6.25 9.93 9.7" />
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.8"
+        android:strokeWidth="1.9"
         android:strokeLineCap="round"
-        android:pathData="M7,13.5Q12,20 17,13.5" />
+        android:pathData="M14.07 9.7Q16.37 6.25 18.67 9.7" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M6.94 13.38L17.06 13.38C17.75 13.38 18.21 13.95 18.09 14.64C17.52 17.75 14.99 19.93 12 19.93C9.01 19.93 6.48 17.75 5.91 14.64C5.79 13.95 6.25 13.38 6.94 13.38Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.4"
+        android:pathData="M2 13.38A1.49 1.49 0 1 1 4.99 13.38A1.49 1.49 0 1 1 2 13.38Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.4"
+        android:pathData="M19.02 13.38A1.49 1.49 0 1 1 22 13.38A1.49 1.49 0 1 1 19.02 13.38Z" />
 </vector>

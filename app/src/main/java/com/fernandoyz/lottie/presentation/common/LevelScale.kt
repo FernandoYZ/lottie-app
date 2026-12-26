@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.DailyLogEditing
 
-/** Faces for the mood scale, from "Muy bajo" to "Muy bueno". Placeholders for the designer's SVGs. */
+/** Faces for the mood scale, from "Muy bajo" to "Muy bueno". */
 val MoodFaces: List<Int> = listOf(R.drawable.ic_mood_1, R.drawable.ic_mood_2, R.drawable.ic_mood_3, R.drawable.ic_mood_4, R.drawable.ic_mood_5)
 
 /**
