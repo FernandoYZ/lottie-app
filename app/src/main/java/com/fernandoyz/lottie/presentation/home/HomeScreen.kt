@@ -5,7 +5,6 @@ import com.fernandoyz.lottie.presentation.common.LocalNavBarSpace
 import androidx.compose.ui.res.painterResource
 import com.fernandoyz.lottie.presentation.calendar.shortLabelRes
 import androidx.compose.ui.res.stringArrayResource
-import com.fernandoyz.lottie.presentation.common.rememberLogBadges
 import com.fernandoyz.lottie.presentation.common.LevelScale
 import com.fernandoyz.lottie.presentation.common.formatCompactDate
 import androidx.compose.ui.unit.sp
@@ -309,7 +308,7 @@ private fun HomeContent(
             onDayLongClick = onDayTapped,
             ovulationDaysFor = uiState::ovulationDaysFor,
             fertileDaysFor = uiState::fertileDaysFor,
-            logBadges = rememberLogBadges(uiState.logs),
+            logs = uiState.logs,
             phasesFor = uiState::phasesFor,
             modifier = Modifier.fillMaxWidth(),
         )

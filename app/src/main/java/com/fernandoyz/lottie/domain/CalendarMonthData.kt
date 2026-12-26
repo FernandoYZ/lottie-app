@@ -11,8 +11,6 @@ import java.time.YearMonth
 data class CalendarMonthData(
     val marks: Map<LocalDate, DayMark>,
     val phases: Map<LocalDate, CyclePhase>,
-    /** Cycle day of each day with cycle data, same calculation as the day detail (CALENDAR_VIEW §4). */
-    val cycleDays: Map<LocalDate, Int>,
     val ovulationDays: Set<LocalDate>,
     val fertileDays: Set<LocalDate>,
 ) {
@@ -35,7 +33,6 @@ data class CalendarMonthData(
                 CalendarMonthData(
                     marks = CalendarMarks.marksFor(month, records, estimate, today, upcoming),
                     phases = infos.mapNotNull { (date, info) -> info.phase?.let { date to it } }.toMap(),
-                    cycleDays = infos.associate { (date, info) -> date to info.cycleDay },
                     ovulationDays = ovulationByMonth[month].orEmpty().toSet(),
                     fertileDays = fertileByMonth[month].orEmpty().toSet(),
                 )

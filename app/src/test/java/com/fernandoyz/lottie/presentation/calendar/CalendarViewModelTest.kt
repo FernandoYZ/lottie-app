@@ -9,6 +9,10 @@ import com.fernandoyz.lottie.data.history.HistoryRepository
 import com.fernandoyz.lottie.data.repository.SetupRepository
 import com.fernandoyz.lottie.domain.HistoryChange
 import com.fernandoyz.lottie.domain.CalendarMarks
+import com.fernandoyz.lottie.domain.ContraceptionMark
+import com.fernandoyz.lottie.domain.ContraceptionSettings
+import com.fernandoyz.lottie.domain.ContraceptiveEvent
+import com.fernandoyz.lottie.domain.ContraceptiveMethod
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.DayMark
 import com.fernandoyz.lottie.domain.HistoryValidationError
@@ -60,6 +64,23 @@ class CalendarViewModelTest {
         assertEquals(setOf(day), vm.uiState.value.logs.keys)
         assertEquals(setOf(Mood.Calm), vm.uiState.value.selectedDayLog?.moods)
     }
+
+    // contraception-calendar: the settings and the logs reach the calendar state.
+    @Test
+    fun `the contraceptive marks follow the method and the logs`() = runTest {
+        val method = ContraceptiveMethod.MonthlyInjection
+        val settings = MutableStateFlow(ContraceptionSettings(method, today.minusDays(30)))
+        val vm = CalendarViewModel(historyRepository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main, settings)
+        val injection = ContraceptionMark.Due(method, ContraceptiveEvent.Injection)
+        assertEquals(mapOf(today to injection), vm.uiState.value.contraceptionMarks)
+
+        dailyLogRepository.save(DailyLog(today, contraception = true))
+        assertEquals(mapOf(today to ContraceptionMark.Done, today.plusDays(30) to injection), vm.uiState.value.contraceptionMarks)
+
+        settings.value = ContraceptionSettings()
+        assertEquals(emptyMap<LocalDate, ContraceptionMark>(), vm.uiState.value.contraceptionMarks)
+    }
+
     private suspend fun stored(): List<MenstruationRecord> = historyRepository.records.first()
 
     // smooth-ui S2: every month the calendar can show, the whole years of the "Año" view included, is ready.
@@ -288,18 +309,6 @@ class CalendarViewModelTest {
     }
 
     @Test
-    fun `each day with cycle data knows its cycle day`() = runTest {
-        historyRepository.add(day(6, 1), day(6, 4), today)
-        val vm = viewModel()
-
-        val cycleDays = vm.uiState.value.cycleDaysFor(YearMonth.of(2026, 6))
-
-        assertEquals(1, cycleDays[day(6, 1)])
-        assertEquals(15, cycleDays[day(6, 15)])
-        assertNull(vm.uiState.value.cycleDaysFor(YearMonth.of(2026, 5))[day(5, 31)])
-    }
-
-    @Test
     fun `today follows a date change while the screen is open`() = runTest {
         historyRepository.add(day(6, 1), day(6, 4), today)
         val vm = viewModel()
@@ -307,6 +316,5 @@ class CalendarViewModelTest {
         todayFlow.value = day(6, 16)
 
         assertEquals(day(6, 16), vm.uiState.value.today)
-        assertEquals(16, vm.uiState.value.cycleDaysFor(YearMonth.of(2026, 6))[day(6, 16)])
     }
 }

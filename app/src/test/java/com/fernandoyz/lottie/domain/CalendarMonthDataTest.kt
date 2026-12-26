@@ -22,13 +22,9 @@ class CalendarMonthDataTest {
 
         assertEquals(months.toSet(), data.keys)
         months.forEach { month ->
-            val expectedCycleDays = (1..month.lengthOfMonth()).map(month::atDay)
-                .mapNotNull { date -> CyclePhases.dayInfo(date, records, estimate, today)?.let { date to it.cycleDay } }
-                .toMap()
             val month_ = data.getValue(month)
             assertEquals("marks $month", CalendarMarks.marksFor(month, records, estimate, today), month_.marks)
             assertEquals("phases $month", CyclePhases.phasesFor(month, records, estimate, today), month_.phases)
-            assertEquals("cycle days $month", expectedCycleDays, month_.cycleDays)
             assertEquals("ovulation $month", CyclePhases.ovulationDays(month, records, estimate, today), month_.ovulationDays)
             assertEquals("fertile $month", CyclePhases.fertileDays(month, records, estimate, today), month_.fertileDays)
         }

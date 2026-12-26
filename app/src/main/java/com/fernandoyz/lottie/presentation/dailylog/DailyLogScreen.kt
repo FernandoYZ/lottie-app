@@ -85,6 +85,7 @@ import com.fernandoyz.lottie.domain.model.Symptom
 import com.fernandoyz.lottie.presentation.common.LevelScale
 import com.fernandoyz.lottie.presentation.common.MoodFaces
 import com.fernandoyz.lottie.presentation.common.formatLongDate
+import com.fernandoyz.lottie.presentation.common.iconRes
 
 const val DAILY_LOG_BACK_TAG = "daily_log_back"
 const val DAILY_LOG_PREVIOUS_DAY_TAG = "daily_log_previous_day"
@@ -315,7 +316,7 @@ private fun SearchResults(
             if (group.wholeCategory) {
                 CategoryContent(group.category, log, contraceptionEvent, onEdit)
             } else {
-                CategoryCard(group.category.titleRes()) { OptionChips(group.options, log, onEdit) }
+                CategoryCard(group.category) { OptionChips(group.options, log, onEdit) }
             }
         }
     }
@@ -356,33 +357,33 @@ private fun CategoryContent(
             onMood = { level -> onEdit { DailyLogEditing.toggleMoodLevel(it, level) } },
             onEnergy = { level -> onEdit { DailyLogEditing.toggleEnergyLevel(it, level) } },
         )
-        LogCategory.Flow -> CategoryCard(R.string.daily_log_flow) {
+        LogCategory.Flow -> CategoryCard(category) {
             MenstrualFlow.entries.forEach { flow ->
                 OptionChip(flow.labelRes(), log.flow == flow) { onEdit { DailyLogEditing.toggleFlow(it, flow) } }
             }
             OptionChip(R.string.flow_clots, log.clots) { onEdit(DailyLogEditing::toggleClots) }
         }
-        LogCategory.Mood -> CategoryCard(R.string.daily_log_mood) {
+        LogCategory.Mood -> CategoryCard(category) {
             Mood.entries.forEach { mood ->
                 OptionChip(mood.labelRes(), mood in log.moods) { onEdit { DailyLogEditing.toggleMood(it, mood) } }
             }
         }
-        LogCategory.Symptoms -> CategoryCard(R.string.daily_log_symptoms) {
+        LogCategory.Symptoms -> CategoryCard(category) {
             Symptom.entries.forEach { symptom ->
                 OptionChip(symptom.labelRes(), symptom in log.symptoms) { onEdit { DailyLogEditing.toggleSymptom(it, symptom) } }
             }
         }
-        LogCategory.Discharge -> CategoryCard(R.string.daily_log_discharge) {
+        LogCategory.Discharge -> CategoryCard(category) {
             Discharge.entries.forEach { discharge ->
                 OptionChip(discharge.labelRes(), discharge in log.discharge) { onEdit { DailyLogEditing.toggleDischarge(it, discharge) } }
             }
         }
-        LogCategory.Digestion -> CategoryCard(R.string.daily_log_digestion) {
+        LogCategory.Digestion -> CategoryCard(category) {
             Digestion.entries.forEach { digestion ->
                 OptionChip(digestion.labelRes(), digestion in log.digestion) { onEdit { DailyLogEditing.toggleDigestion(it, digestion) } }
             }
         }
-        LogCategory.Sex -> CategoryCard(R.string.daily_log_sex) {
+        LogCategory.Sex -> CategoryCard(category) {
             SexActivity.entries.forEach { activity ->
                 OptionChip(activity.labelRes(), activity in log.sex) { onEdit { DailyLogEditing.toggleSex(it, activity) } }
             }
@@ -391,19 +392,19 @@ private fun CategoryContent(
             }
         }
         // DAILY_LOG §8.
-        LogCategory.PregnancyTest -> CategoryCard(R.string.daily_log_pregnancy_test) {
+        LogCategory.PregnancyTest -> CategoryCard(category) {
             PregnancyTest.entries.forEach { test ->
                 OptionChip(test.labelRes(), log.pregnancyTest == test) { onEdit { DailyLogEditing.togglePregnancyTest(it, test) } }
             }
         }
-        LogCategory.OvulationTest -> CategoryCard(R.string.daily_log_ovulation_test) {
+        LogCategory.OvulationTest -> CategoryCard(category) {
             OvulationTest.entries.forEach { test ->
                 OptionChip(test.labelRes(), log.ovulationTest == test) { onEdit { DailyLogEditing.toggleOvulationTest(it, test) } }
             }
         }
         LogCategory.Water -> WaterCard(log.waterMl, onRemove = { onEdit(DailyLogEditing::removeWater) }, onAdd = { onEdit(DailyLogEditing::addWater) })
         LogCategory.Weight -> NumberCard(
-            title = R.string.daily_log_weight,
+            category = category,
             stored = log.weightTenthsKg?.let { formatDecimal(it, 1) }.orEmpty(),
             suffix = "kg",
             error = R.string.daily_log_weight_error,
@@ -411,7 +412,7 @@ private fun CategoryContent(
             onValid = { value -> onEdit { it.copy(weightTenthsKg = value) } },
         )
         LogCategory.Temperature -> NumberCard(
-            title = R.string.daily_log_temperature,
+            category = category,
             stored = log.temperatureHundredthsC?.let { formatDecimal(it, 2) }.orEmpty(),
             suffix = "°C",
             error = R.string.daily_log_temperature_error,
@@ -438,11 +439,7 @@ private fun CategoryContent(
 private fun LevelsCard(moodLevel: Int?, energyLevel: Int?, onMood: (Int) -> Unit, onEnergy: (Int) -> Unit) {
     LottieCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = stringResource(R.string.daily_log_levels),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
+            CategoryTitle(LogCategory.Levels)
             // daily-log-redesign: grey discs, since white ones vanish on the white card.
             val step = MaterialTheme.colorScheme.surfaceContainerHighest
             LevelScale(R.string.daily_log_mood_level, stringArrayResource(R.array.mood_levels), moodLevel, onMood, icons = MoodFaces, stepColor = step)
@@ -457,11 +454,7 @@ private fun WaterCard(waterMl: Int, onRemove: () -> Unit, onAdd: () -> Unit) {
     LottieCard(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.daily_log_water),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
+                CategoryTitle(LogCategory.Water)
                 Text(
                     text = stringResource(R.string.daily_log_water_amount, formatDecimal(waterMl, 3)),
                     style = MaterialTheme.typography.bodyLarge,
@@ -487,7 +480,7 @@ private fun WaterCard(waterMl: Int, onRemove: () -> Unit, onAdd: () -> Unit) {
  */
 @Composable
 private fun NumberCard(
-    @StringRes title: Int,
+    category: LogCategory,
     stored: String,
     suffix: String,
     @StringRes error: Int,
@@ -498,11 +491,7 @@ private fun NumberCard(
     val invalid = parse(text) == ParsedValue.Invalid
     LottieCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
+            CategoryTitle(category)
             TextField(
                 shape = LottieFieldShape,
                 colors = lottieFieldColors(),
@@ -527,11 +516,7 @@ private fun NumberCard(
 private fun ContraceptionCard(@StringRes question: Int, done: Boolean, onToggle: () -> Unit) {
     LottieCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(R.string.daily_log_contraception),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
+            CategoryTitle(LogCategory.Contraception)
             // The whole row is the switch, so TalkBack reads the question with its state.
             Row(
                 modifier = Modifier
@@ -551,16 +536,25 @@ private fun ContraceptionCard(@StringRes question: Int, done: Boolean, onToggle:
     }
 }
 
+/** A card's icon and name; only the name is spoken. The icon is grey, so rose stays for the chosen options. */
+@Composable
+private fun CategoryTitle(category: LogCategory) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(painterResource(category.iconRes()), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Text(
+            text = stringResource(category.titleRes()),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CategoryCard(@StringRes title: Int, content: @Composable () -> Unit) {
+private fun CategoryCard(category: LogCategory, content: @Composable () -> Unit) {
     LottieCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
+            CategoryTitle(category)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
         }
     }
@@ -580,11 +574,7 @@ private fun JournalCard(storedTitle: String, storedNote: String, onTitleChange: 
     var text by remember { mutableStateOf(storedNote) }
     LottieCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(R.string.daily_log_note),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
+            CategoryTitle(LogCategory.Note)
             // "Diario" (DAILY_LOG §11): an optional title above the text.
             TextField(
                 shape = LottieFieldShape,

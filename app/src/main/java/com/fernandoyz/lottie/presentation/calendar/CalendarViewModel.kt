@@ -12,6 +12,8 @@ import com.fernandoyz.lottie.domain.CalendarEditing
 import com.fernandoyz.lottie.domain.CalendarMarks
 import com.fernandoyz.lottie.domain.CalendarMonthData
 import com.fernandoyz.lottie.domain.CalendarNavigation
+import com.fernandoyz.lottie.domain.ContraceptionCalendar
+import com.fernandoyz.lottie.domain.ContraceptionMark
 import com.fernandoyz.lottie.domain.ContraceptionSettings
 import com.fernandoyz.lottie.domain.CycleDayInfo
 import com.fernandoyz.lottie.domain.CyclePhase
@@ -61,6 +63,8 @@ data class CalendarUiState(
     val selectedDay: LocalDate? = null,
     /** Daily logs by date (DAILY_LOG §5). */
     val logs: Map<LocalDate, DailyLog> = emptyMap(),
+    /** contraception-calendar: what is due and what was logged as done, by date. */
+    val contraceptionMarks: Map<LocalDate, ContraceptionMark> = emptyMap(),
     /** Taps edit menstruations only in edit mode (CALENDAR_VIEW §2). */
     val isEditing: Boolean = false,
     /** Every calendar month, computed once per data change off the main thread (smooth-ui S2). */
@@ -86,12 +90,6 @@ data class CalendarUiState(
     fun fertileDaysFor(month: YearMonth): Set<LocalDate> = monthData[month]?.fertileDays ?: CyclePhases.fertileDays(month, records, estimate, today)
 
     fun phasesFor(month: YearMonth): Map<LocalDate, CyclePhase> = monthData[month]?.phases ?: CyclePhases.phasesFor(month, records, estimate, today)
-
-    /** Cycle day of each day with cycle data, same calculation as the day detail (CALENDAR_VIEW §4). */
-    fun cycleDaysFor(month: YearMonth): Map<LocalDate, Int> = monthData[month]?.cycleDays ?: (1..month.lengthOfMonth())
-        .map(month::atDay)
-        .mapNotNull { date -> CyclePhases.dayInfo(date, records, estimate, today)?.let { date to it.cycleDay } }
-        .toMap()
 
     /** Marks for any month, so the neighbour pages show them while swiping. */
     fun marksFor(month: YearMonth): Map<LocalDate, DayMark> = monthData[month]?.marks ?: CalendarMarks.marksFor(month, records, estimate, today)
@@ -131,6 +129,7 @@ class CalendarViewModel(
                     val estimate = PeriodEstimation.estimate(records, manual, today, adjustments)
                         ?.copy(ovulationEstimated = !contraception.method.suppressesOvulation)
                     val monthData = CalendarMonthData.build(calendarMonths(records, today, from), records, estimate, today)
+                    val contraceptionMarks = ContraceptionCalendar.marks(contraception, logs, today)
                     val apply: (CalendarUiState) -> CalendarUiState = { state ->
                         state.copy(
                             isLoading = false,
@@ -142,6 +141,7 @@ class CalendarViewModel(
                             excludedRecordIds = adjustments.excludedRecordIds,
                             manualPeriodDays = adjustments.periodDays,
                             logs = logs,
+                            contraceptionMarks = contraceptionMarks,
                         )
                     }
                     apply

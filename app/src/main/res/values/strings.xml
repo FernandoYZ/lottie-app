@@ -198,7 +198,6 @@
     <string name="undo_changed">Menstruación actualizada</string>
     <string name="undo_deleted">Menstruación borrada</string>
     <string name="calendar_today">Hoy</string>
-    <string name="calendar_today_short">HOY</string>
     <string name="calendar_title">Calendario</string>
     <string name="calendar_edit_short">Editar</string>
     <string name="calendar_legend_short_period">Menstruación</string>
@@ -226,10 +225,6 @@
     <string name="calendar_legend_follicular">Fase folicular</string>
     <string name="calendar_legend_luteal">Fase lútea</string>
     <string name="calendar_day_phase">%1$s, fase %2$s</string>
-    <string name="calendar_legend_logged">Día con otro registro</string>
-    <string name="calendar_legend_sex">Relación sexual registrada</string>
-    <string name="calendar_legend_mood">Ánimo registrado</string>
-    <string name="calendar_legend_several">Varios registros ese día</string>
     <string name="calendar_day_logged">%1$s, con registro diario</string>
     <string name="day_detail_log_action">Registrar este día</string>
     <string name="day_detail_started_here">Empezó aquí</string>
@@ -547,6 +542,23 @@
     <string name="reminder_contraception_replacement_soon">En un mes toca el recambio de tu anticonceptivo.</string>
     <string name="reminder_contraception_replacement">Hoy toca el recambio de tu anticonceptivo.</string>
     <string name="reminder_contraception_custom">Hoy toca tu anticonceptivo.</string>
+    <!-- contraception-calendar: what the calendar marks on a day, in the day detail and for screen readers. -->
+    <string name="contraception_mark_done">Anticonceptivo registrado</string>
+    <string name="contraception_mark_new_pack">Toca empezar un blíster nuevo</string>
+    <string name="contraception_mark_new_patch">Toca poner un parche nuevo</string>
+    <string name="contraception_mark_change_patch">Toca cambiar el parche</string>
+    <string name="contraception_mark_remove_patch">Toca quitar el parche</string>
+    <string name="contraception_mark_insert_ring">Toca colocar un anillo nuevo</string>
+    <string name="contraception_mark_remove_ring">Toca quitar el anillo</string>
+    <string name="contraception_mark_injection">Toca la inyección</string>
+    <string name="contraception_mark_replacement">Toca el recambio del anticonceptivo</string>
+    <string name="contraception_mark_custom">Toca el anticonceptivo</string>
+    <string name="contraception_mark_injection_overdue">Inyección atrasada o sin registrar</string>
+    <string name="contraception_mark_replacement_overdue">Recambio del anticonceptivo atrasado o sin registrar</string>
+    <string name="contraception_mark_custom_overdue">Anticonceptivo atrasado o sin registrar</string>
+    <string name="calendar_day_contraception">%1$s, %2$s</string>
+    <string name="calendar_legend_contraception_due">Próxima fecha de tu anticonceptivo</string>
+    <string name="calendar_legend_contraception_overdue">Anticonceptivo atrasado o sin registrar</string>
     <string name="contraception_ovulation_hidden">Con un anticonceptivo hormonal la ovulación no se puede estimar con fechas, así que Lottie no la muestra.</string>
     <string name="reminders_period_start">Inicio de la menstruación</string>
     <string name="reminders_period_end">Fin de la menstruación</string>

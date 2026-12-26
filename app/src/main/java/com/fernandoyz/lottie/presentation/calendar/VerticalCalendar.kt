@@ -50,10 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.CalendarNavigation
+import com.fernandoyz.lottie.domain.ContraceptionMark
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.DayMark
 import com.fernandoyz.lottie.presentation.common.CappedFontScale
-import com.fernandoyz.lottie.presentation.common.DayLogBadge
+import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.presentation.common.ovulationDot
 import com.fernandoyz.lottie.presentation.common.MonthGrid
 import com.fernandoyz.lottie.presentation.common.WeekdayHeader
@@ -76,11 +77,11 @@ fun MonthList(
     onDayLongClick: (LocalDate) -> Unit,
     ovulationDaysFor: (YearMonth) -> Set<LocalDate>,
     fertileDaysFor: (YearMonth) -> Set<LocalDate>,
-    logBadges: Map<LocalDate, DayLogBadge>,
-    cycleDaysFor: (YearMonth) -> Map<LocalDate, Int>,
+    logs: Map<LocalDate, DailyLog>,
     phasesFor: (YearMonth) -> Map<LocalDate, CyclePhase>,
     modifier: Modifier = Modifier,
     bottomPadding: Int = 96,
+    contraceptionMarks: Map<LocalDate, ContraceptionMark> = emptyMap(),
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         WeekdayHeader()
@@ -107,12 +108,12 @@ fun MonthList(
                         marks = marksFor(month),
                         ovulationDays = ovulationDaysFor(month),
                         fertileDays = fertileDaysFor(month),
-                        logBadges = logBadges,
+                        logs = logs,
                         today = today,
-                        cycleDays = cycleDaysFor(month),
                         phases = phasesFor(month),
                         onDayClick = onDayClick,
                         onDayLongClick = onDayLongClick,
+                        contraceptionMarks = contraceptionMarks,
                     )
                 }
             }

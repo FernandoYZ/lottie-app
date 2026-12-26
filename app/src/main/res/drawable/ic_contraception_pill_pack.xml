@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calendar corner badge: a new pill pack starts. Drawn at 10dp, so keep the shape simple. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M6,2L18,2A4,4 0,0 1,22 6L22,18A4,4 0,0 1,18 22L6,22A4,4 0,0 1,2 18L2,6A4,4 0,0 1,6 2ZM5.5,8A2.5,2.5 0,1 1,10.5 8A2.5,2.5 0,1 1,5.5 8ZM5.5,16A2.5,2.5 0,1 1,10.5 16A2.5,2.5 0,1 1,5.5 16ZM13.5,8A2.5,2.5 0,1 1,18.5 8A2.5,2.5 0,1 1,13.5 8ZM13.5,16A2.5,2.5 0,1 1,18.5 16A2.5,2.5 0,1 1,13.5 16Z" />
+</vector>

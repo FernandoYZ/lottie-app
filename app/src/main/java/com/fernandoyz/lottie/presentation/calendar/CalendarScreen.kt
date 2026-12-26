@@ -65,7 +65,6 @@ import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.PeriodEstimate
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import com.fernandoyz.lottie.presentation.common.PillTabs
-import com.fernandoyz.lottie.presentation.common.rememberLogBadges
 import com.fernandoyz.lottie.presentation.common.CalendarLegend
 import com.fernandoyz.lottie.domain.CalendarNavigation
 import com.fernandoyz.lottie.domain.DayAction
@@ -321,8 +320,8 @@ fun CalendarScreen(
                         onDayLongClick = onDayLongPressed,
                         ovulationDaysFor = uiState::ovulationDaysFor,
                         fertileDaysFor = uiState::fertileDaysFor,
-                        logBadges = rememberLogBadges(uiState.logs),
-                        cycleDaysFor = uiState::cycleDaysFor,
+                        logs = uiState.logs,
+                        contraceptionMarks = uiState.contraceptionMarks,
                         phasesFor = uiState::phasesFor,
                         modifier = Modifier.weight(1f),
                     )
@@ -334,7 +333,7 @@ fun CalendarScreen(
             LottieAlertDialog(
                 onDismissRequest = { showLegend = false },
                 title = { Text(stringResource(R.string.calendar_legend_title)) },
-                text = { CalendarLegend() },
+                text = { CalendarLegend(contraceptionMarks = uiState.contraceptionMarks.values, logs = uiState.logs.values) },
                 confirmButton = { TextButton(onClick = { showLegend = false }) { Text(stringResource(R.string.action_close)) } },
             )
         }
@@ -368,6 +367,7 @@ fun CalendarScreen(
             onDismiss = onDismissDayDetail,
             actions = uiState.selectedDayActions,
             onAction = onDetailAction,
+            contraception = uiState.contraceptionMarks[date],
         )
     }
 }

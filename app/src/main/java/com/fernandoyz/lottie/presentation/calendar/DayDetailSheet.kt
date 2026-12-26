@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.fernandoyz.lottie.R
+import com.fernandoyz.lottie.domain.ContraceptionMark
 import com.fernandoyz.lottie.domain.CycleDayInfo
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.PregnancyChance
@@ -46,6 +48,9 @@ import com.fernandoyz.lottie.domain.withoutSexualContent
 import com.fernandoyz.lottie.presentation.common.LocalHideSexualContent
 import com.fernandoyz.lottie.presentation.common.Tag
 import com.fernandoyz.lottie.presentation.common.formatLongDate
+import com.fernandoyz.lottie.presentation.common.iconRes
+import com.fernandoyz.lottie.presentation.common.textRes
+import com.fernandoyz.lottie.presentation.common.tint
 import com.fernandoyz.lottie.presentation.dailylog.DailyLogSummary
 import java.time.LocalDate
 
@@ -64,6 +69,7 @@ fun DayDetailSheet(
     onDismiss: () -> Unit,
     actions: List<DayAction> = emptyList(),
     onAction: (DayAction) -> Unit = {},
+    contraception: ContraceptionMark? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -80,6 +86,7 @@ fun DayDetailSheet(
             onOpenDailyLog = onOpenDailyLog,
             actions = actions,
             onAction = onAction,
+            contraception = contraception,
             modifier = Modifier.semantics { testTagsAsResourceId = true },
         )
     }
@@ -99,6 +106,7 @@ fun DayDetailContent(
     onOpenDailyLog: (() -> Unit)? = null,
     actions: List<DayAction> = emptyList(),
     onAction: (DayAction) -> Unit = {},
+    contraception: ContraceptionMark? = null,
 ) {
     var showInfo by rememberSaveable { mutableStateOf(false) }
     val estimated = info != null && info.basedOnEstimate && info.phase != null && info.phase != CyclePhase.Menstrual
@@ -143,6 +151,13 @@ fun DayDetailContent(
         }
         if (info == null) {
             Text(text = stringResource(R.string.day_detail_no_cycle), style = MaterialTheme.typography.bodyMedium)
+        }
+
+        contraception?.let { mark ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(painterResource(mark.iconRes()), contentDescription = null, tint = mark.tint(), modifier = Modifier.size(20.dp))
+                Text(text = stringResource(mark.textRes()), style = MaterialTheme.typography.bodyLarge)
+            }
         }
 
         val hideSexualContent = LocalHideSexualContent.current
