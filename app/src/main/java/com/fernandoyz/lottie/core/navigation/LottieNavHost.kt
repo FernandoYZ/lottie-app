@@ -33,7 +33,11 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
@@ -367,6 +371,9 @@ private fun BottomBar(navController: NavController, currentRoute: String?, modif
                 Tab.entries.forEach { tab ->
                     val selected = tab.route == currentRoute
                     val tint by animateColorAsState(if (selected) colors.primary else colors.onSurfaceVariant, label = "tab colour")
+                    val interactions = remember { MutableInteractionSource() }
+                    val pressed by interactions.collectIsPressedAsState()
+                    val scale by animateFloatAsState(if (pressed) 0.92f else 1f, label = "tab press")
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
@@ -376,6 +383,9 @@ private fun BottomBar(navController: NavController, currentRoute: String?, modif
                             .clip(RoundedCornerShape(percent = 50))
                             .selectable(
                                 selected = selected,
+                                interactionSource = interactions,
+                                // No grey ripple: the colour and the press are the feedback.
+                                indication = null,
                                 role = Role.Tab,
                                 onClick = {
                                     navController.navigate(tab.route) {
@@ -387,7 +397,8 @@ private fun BottomBar(navController: NavController, currentRoute: String?, modif
                                 },
                             )
                             // e2e: "nav_tab_home", "nav_tab_calendar", "nav_tab_history", "nav_tab_settings".
-                            .testTag("nav_tab_" + tab.name.lowercase()),
+                            .testTag("nav_tab_" + tab.name.lowercase())
+                            .graphicsLayer { scaleX = scale; scaleY = scale },
                     ) {
                         Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
                         ProvideTextStyle(MaterialTheme.typography.labelSmall.copy(color = tint, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold)) {

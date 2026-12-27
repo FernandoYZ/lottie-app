@@ -26,8 +26,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
+import com.fernandoyz.lottie.presentation.common.ScrollablePillTabs
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -142,11 +141,12 @@ fun CycleSummaryScreen(
             onNext = cycles.getOrNull(index - 1)?.let { newer -> { onCycleChanged(newer.start) } },
         )
         LoggedDays(whole.loggedDays, whole.days.size)
-        PrimaryScrollableTabRow(selectedTabIndex = range.ordinal, edgePadding = 16.dp) {
-            SummaryRange.entries.forEach { option ->
-                Tab(selected = option == range, onClick = { onRangeChanged(option) }, text = { Text(stringResource(option.labelRes())) })
-            }
-        }
+        ScrollablePillTabs(
+            labels = SummaryRange.entries.map { stringResource(it.labelRes()) },
+            selectedIndex = range.ordinal,
+            onSelect = { onRangeChanged(SummaryRange.entries[it]) },
+            modifier = Modifier.padding(top = 8.dp),
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
