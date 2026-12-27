@@ -9,13 +9,17 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
@@ -41,6 +45,7 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.DayAction
 import com.fernandoyz.lottie.domain.MenstruationButton
@@ -64,6 +69,9 @@ const val HOME_MENSTRUATION_BUTTON_TAG = "home_menstruation_button"
 const val HOME_LOG_DAY_BUTTON_TAG = "home_log_day_button"
 const val HOME_QUICK_BUTTON_TAG = "home_quick_button"
 
+/** Small enough for "Anticonceptivo" in one of the three columns at the largest system font. */
+private val ACTION_MIN_FONT = 6.sp
+
 /**
  * home-actions S1, S2: three buttons in three columns ("Menstruación", "¿Cómo me siento?" and "Sexo", or
  * "Anticonceptivo"/"Síntomas" with sexual content hidden), the mood scale and "¿Retraso?". They act on
@@ -84,7 +92,8 @@ internal fun DayActions(
     val log = uiState.actionDayLog
     val haptics = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        // The three are as tall as the tallest one, also when a large font wraps only some of them.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             val button = uiState.menstruationButton
             ActionButton(
                 icon = R.drawable.ic_solar_waterdrop_linear,
@@ -204,7 +213,20 @@ private fun ActionButton(
     val content: @Composable RowScope.() -> Unit = {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(22.dp))
-            Text(stringResource(title), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+            val word = stringResource(title)
+            val style = MaterialTheme.typography.labelLarge
+            if (' ' in word) {
+                Text(word, style = style, textAlign = TextAlign.Center)
+            } else {
+                // A single word has nowhere to wrap: with a large font it shrinks to fit instead of breaking.
+                Text(
+                    word,
+                    style = style,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = ACTION_MIN_FONT, maxFontSize = style.fontSize),
+                )
+            }
             detail?.let {
                 Text(
                     stringResource(it),
@@ -216,7 +238,7 @@ private fun ActionButton(
         }
     }
     val padding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-    val buttonModifier = modifier.heightIn(min = 72.dp).testTag(tag)
+    val buttonModifier = modifier.fillMaxHeight().heightIn(min = 72.dp).testTag(tag)
     if (primary) {
         Button(onClick, buttonModifier, enabled, shape = MaterialTheme.shapes.large, contentPadding = padding, content = content)
     } else {

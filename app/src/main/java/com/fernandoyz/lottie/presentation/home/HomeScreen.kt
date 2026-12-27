@@ -746,11 +746,11 @@ internal fun DelayButton(enabled: Boolean, onDelayToTomorrow: () -> Unit, onEdit
             confirmButton = {
                 TextButton(onClick = { open = false; onDelayToTomorrow() }) { Text(stringResource(R.string.home_delay_move)) }
             },
+            alternativeButton = {
+                TextButton(onClick = { open = false; onEditMenstruations() }) { Text(stringResource(R.string.home_delay_register)) }
+            },
             dismissButton = {
-                Row {
-                    TextButton(onClick = { open = false }) { Text(stringResource(R.string.action_cancel)) }
-                    TextButton(onClick = { open = false; onEditMenstruations() }) { Text(stringResource(R.string.home_delay_register)) }
-                }
+                TextButton(onClick = { open = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }

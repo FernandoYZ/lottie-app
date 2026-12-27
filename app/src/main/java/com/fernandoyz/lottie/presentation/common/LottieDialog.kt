@@ -36,6 +36,7 @@ import androidx.compose.ui.window.DialogProperties
  * It takes the same slots as Material's AlertDialog, so the buttons stay the callers' TextButtons with their
  * tags: each capsule stretches its button to fill it, and recolours it through the theme (the rose and red
  * a button reads become white on the filled capsule, and dark grey on the Cancel one).
+ * With an [alternativeButton] there are three actions, too many for one row: they stack, each at full width.
  * [wide] gives a time or date picker the room it needs.
  */
 @Composable
@@ -44,6 +45,7 @@ fun LottieAlertDialog(
     confirmButton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     dismissButton: (@Composable () -> Unit)? = null,
+    alternativeButton: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
     destructive: Boolean = false,
@@ -83,19 +85,29 @@ fun LottieAlertDialog(
                     }
                     }
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp, start = if (wide) 8.dp else 0.dp, end = if (wide) 8.dp else 0.dp),
-                ) {
-                    if (dismissButton != null) {
-                        Capsule(background = colors.surfaceContainerHighest, content = colors.onSurface, modifier = Modifier.weight(1f), slot = dismissButton)
-                    }
+                val confirm: @Composable (Modifier) -> Unit = {
                     Capsule(
                         background = if (destructive) colors.error else colors.primary,
                         content = if (destructive) colors.onError else colors.onPrimary,
-                        modifier = Modifier.weight(1f),
+                        modifier = it,
                         slot = confirmButton,
                     )
+                }
+                val grey: @Composable (Modifier, @Composable () -> Unit) -> Unit = { capsule, slot ->
+                    Capsule(background = colors.surfaceContainerHighest, content = colors.onSurface, modifier = capsule, slot = slot)
+                }
+                val actions = Modifier.fillMaxWidth().padding(top = 20.dp, start = if (wide) 8.dp else 0.dp, end = if (wide) 8.dp else 0.dp)
+                if (alternativeButton != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = actions) {
+                        confirm(Modifier.fillMaxWidth())
+                        grey(Modifier.fillMaxWidth(), alternativeButton)
+                        dismissButton?.let { grey(Modifier.fillMaxWidth(), it) }
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = actions) {
+                        dismissButton?.let { grey(Modifier.weight(1f), it) }
+                        confirm(Modifier.weight(1f))
+                    }
                 }
             }
         }
