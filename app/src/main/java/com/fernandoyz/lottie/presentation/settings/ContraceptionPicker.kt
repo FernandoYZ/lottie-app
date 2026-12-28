@@ -15,7 +15,13 @@ import com.fernandoyz.lottie.presentation.common.LottieFieldShape
 import com.fernandoyz.lottie.presentation.common.lottieFieldColors
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,7 +29,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -31,15 +37,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.ContraceptionSettings
 import com.fernandoyz.lottie.domain.ContraceptiveMethod
@@ -193,33 +203,65 @@ private const val MAX_NUMBER_LENGTH = 3
 
 private const val MILLIS_PER_DAY = 86_400_000L
 
-/** The Material date picker works in UTC milliseconds; the day is kept as a [LocalDate]. */
+/**
+ * The Material date picker works in UTC milliseconds; the day is kept as a [LocalDate].
+ * Material's own DatePickerDialog is always 360 dp wide and is cropped on narrower screens, so this
+ * dialog draws the same card and [StartDateCard] shrinks it to fit.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StartDateDialog(initial: LocalDate, onConfirm: (LocalDate) -> Unit, onDismiss: () -> Unit) {
-    val state = rememberDatePickerState(initialSelectedDateMillis = initial.toEpochDay() * MILLIS_PER_DAY)
-    DatePickerDialog(
+    BasicAlertDialog(
         onDismissRequest = onDismiss,
-        shape = PickerDialogShape,
-        colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        confirmButton = {
-            TextButton(
-                onClick = { state.selectedDateMillis?.let { onConfirm(LocalDate.ofEpochDay(Math.floorDiv(it, MILLIS_PER_DAY))) } },
-                enabled = state.selectedDateMillis != null,
-                modifier = Modifier.testTag("contraception_date_ok"),
-            ) { Text(stringResource(R.string.contraception_date_ok)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag("contraception_date_cancel")) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         // A dialog is its own window: it repeats the setting that exposes the tags.
-        modifier = Modifier.exposeTestTags(),
+        modifier = Modifier.wrapContentHeight().exposeTestTags(),
     ) {
-        DatePicker(state = state)
+        StartDateCard(initial, onConfirm, onDismiss)
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun StartDateCard(initial: LocalDate, onConfirm: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    val state = rememberDatePickerState(initialSelectedDateMillis = initial.toEpochDay() * MILLIS_PER_DAY)
+    val containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val density = LocalDensity.current
+        val scale = (maxWidth / DATE_CARD_WIDTH).coerceAtMost(1f)
+        CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+            Surface(
+                shape = PickerDialogShape,
+                color = containerColor,
+                modifier = Modifier.requiredWidth(DATE_CARD_WIDTH).heightIn(max = DATE_CARD_MAX_HEIGHT).testTag("contraception_date_card"),
+            ) {
+                Column {
+                    // The calendar gives way first, so the buttons stay in view on short screens.
+                    Box(Modifier.weight(1f, fill = false)) {
+                        DatePicker(state = state, colors = DatePickerDefaults.colors(containerColor = containerColor))
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.align(Alignment.End).padding(bottom = 8.dp, end = 6.dp),
+                    ) {
+                        TextButton(onClick = onDismiss, modifier = Modifier.testTag("contraception_date_cancel")) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                        TextButton(
+                            onClick = { state.selectedDateMillis?.let { onConfirm(LocalDate.ofEpochDay(Math.floorDiv(it, MILLIS_PER_DAY))) } },
+                            enabled = state.selectedDateMillis != null,
+                            modifier = Modifier.testTag("contraception_date_ok"),
+                        ) { Text(stringResource(R.string.contraception_date_ok)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The size of Material's date picker dialog; the calendar inside does not go narrower. */
+private val DATE_CARD_WIDTH = 360.dp
+private val DATE_CARD_MAX_HEIGHT = 568.dp
 
 @StringRes
 internal fun ContraceptiveMethod.labelRes(): Int = when (this) {
