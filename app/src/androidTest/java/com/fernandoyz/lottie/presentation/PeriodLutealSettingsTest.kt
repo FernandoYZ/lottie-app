@@ -1,6 +1,7 @@
 package com.fernandoyz.lottie.presentation
 
 import androidx.compose.ui.test.onNodeWithTag
+import android.os.ParcelFileDescriptor
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,11 @@ class PeriodLutealSettingsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private fun text(@StringRes id: Int) = context.getString(id)
 
+    private fun keyboardShown(): Boolean {
+        val dump = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("dumpsys input_method")
+        return ParcelFileDescriptor.AutoCloseInputStream(dump).bufferedReader().use { "mInputShown=true" in it.readText() }
+    }
+
     @Test
     fun bothFieldsTakeAValue() {
         // Holds the text like the view model does, so moving focus does not clear the first field.
@@ -49,6 +55,8 @@ class PeriodLutealSettingsTest {
         composeRule.onNodeWithTag("settings_period_row").performScrollTo().performClick()
         composeRule.onNodeWithTag("settings_period_length").performTextInput("7")
         composeRule.onNodeWithTag("settings_cycle_save").performClick()
+        // The keyboard is still closing here and moves the list, so a tap could miss the row.
+        composeRule.waitUntil(5_000) { !keyboardShown() }
         composeRule.onNodeWithTag("settings_luteal_row").performScrollTo().performClick()
         composeRule.onNodeWithTag("settings_luteal_length").performTextInput("12")
 
