@@ -30,3 +30,14 @@ Las estimaciones son orientativas: no son un diagnóstico ni un método anticonc
 ## Tecnologías
 
 Kotlin, Jetpack Compose (Material 3), Room, DataStore, WorkManager y androidx.biometric.
+
+## Licencia
+
+Copyright (C) 2026 Fernando Yovera
+
+El código de Lottie es software libre bajo la [GNU GPL, versión 3](LICENSE) (`GPL-3.0-only`): puedes usarlo, modificarlo y distribuirlo, pero si distribuyes una versión modificada debes ofrecer su código con la misma licencia. Se ofrece sin ninguna garantía.
+
+Estos recursos conservan su propia licencia:
+
+- Íconos Solar, de 480 Design: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), convertidos al formato vectorial de Android.
+- Tipografías Fraunces (The Fraunces Project Authors) y Nunito (The Nunito Project Authors): [SIL Open Font License 1.1](https://openfontlicense.org).
