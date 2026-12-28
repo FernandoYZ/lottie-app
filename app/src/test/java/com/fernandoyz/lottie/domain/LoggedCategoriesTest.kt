@@ -67,4 +67,26 @@ class LoggedCategoriesTest {
         assertEquals(listOf(LogCategory.Note), empty.copy(noteTitle = "x").categories())
         assertEquals(listOf(LogCategory.Contraception), empty.copy(contraception = true).categories())
     }
+
+    @Test
+    fun `the calendar shows one symbol and sex wins`() {
+        val log = empty.copy(sex = setOf(SexActivity.Protected), flow = MenstrualFlow.entries.first(), note = "x")
+        assertEquals(DaySymbol.Heart, log.daySymbol(hideSexualContent = false))
+        assertEquals(DaySymbol.Dot, log.daySymbol(hideSexualContent = true))
+        assertEquals(DaySymbol.Dot, empty.copy(note = "x").daySymbol(hideSexualContent = false))
+    }
+
+    @Test
+    fun `hidden sex, no sex and an empty day have no symbol`() {
+        assertEquals(null, empty.daySymbol(hideSexualContent = false))
+        assertEquals(null, empty.copy(sex = setOf(SexActivity.None)).daySymbol(hideSexualContent = false))
+        assertEquals(null, empty.copy(sex = setOf(SexActivity.Protected)).daySymbol(hideSexualContent = true))
+    }
+
+    @Test
+    fun `sex drive alone is a dot, never a heart`() {
+        val log = empty.copy(sexDrive = SexDrive.High)
+        assertEquals(DaySymbol.Dot, log.daySymbol(hideSexualContent = false))
+        assertEquals(null, log.daySymbol(hideSexualContent = true))
+    }
 }

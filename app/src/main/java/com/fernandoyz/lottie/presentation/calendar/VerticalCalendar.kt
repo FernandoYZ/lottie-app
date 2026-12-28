@@ -57,6 +57,7 @@ import com.fernandoyz.lottie.presentation.common.CappedFontScale
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.presentation.common.ovulationDot
 import com.fernandoyz.lottie.presentation.common.MonthGrid
+import com.fernandoyz.lottie.presentation.common.drawDashedCircle
 import com.fernandoyz.lottie.presentation.common.WeekdayHeader
 import com.fernandoyz.lottie.presentation.common.monthTitle
 import java.time.LocalDate
@@ -302,7 +303,7 @@ private fun MiniWeeks(
                     val mark = marks[date]
                     val registered = mark == DayMark.Registered || mark == DayMark.Upcoming
                     if (registered) drawCircle(colors.primary, radius, centre)
-                    if (mark == DayMark.Estimated) drawCircle(colors.primary, ringRadius, centre, style = stroke)
+                    if (mark == DayMark.Estimated) drawDashedCircle(colors.primary, ringRadius, centre, stroke.width)
                     if (date == today) drawCircle(colors.primary, ringRadius, centre, style = stroke)
                     val text = days[day - 1]
                     drawText(

@@ -32,3 +32,16 @@ fun DailyLog.loggedCategories(hideSexualContent: Boolean): List<LogCategory> = D
         LogCategory.Contraception -> contraception
     }
 }
+
+/** calendar-one-symbol: what the month calendar shows under a day. */
+enum class DaySymbol { Heart, Dot }
+
+/**
+ * calendar-one-symbol: a single symbol per day, so the month stays quiet. Sex wins over everything else; sex
+ * drive alone is not sex, so it is a dot like any other entry. With sexual content hidden there is no heart.
+ */
+fun DailyLog.daySymbol(hideSexualContent: Boolean): DaySymbol? = when {
+    !hideSexualContent && (sex - SexActivity.None).isNotEmpty() -> DaySymbol.Heart
+    loggedCategories(hideSexualContent).isNotEmpty() -> DaySymbol.Dot
+    else -> null
+}

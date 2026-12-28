@@ -81,6 +81,20 @@ class CalendarViewModelTest {
         assertEquals(emptyMap<LocalDate, ContraceptionMark>(), vm.uiState.value.contraceptionMarks)
     }
 
+    // calendar-one-symbol: known from the method alone, with no menstruation registered yet.
+    @Test
+    fun `the legend hides the ovulation only while the method suppresses it`() = runTest {
+        val settings = MutableStateFlow(ContraceptionSettings(ContraceptiveMethod.QuarterlyInjection, today))
+        val vm = CalendarViewModel(historyRepository, setupRepository, dailyLogRepository, todayFlow, Dispatchers.Main, settings)
+        assertEquals(true, vm.uiState.value.ovulationHidden)
+
+        settings.value = ContraceptionSettings(ContraceptiveMethod.Iud, today, durationYears = 5)
+        assertEquals(false, vm.uiState.value.ovulationHidden)
+
+        settings.value = ContraceptionSettings()
+        assertEquals(false, vm.uiState.value.ovulationHidden)
+    }
+
     private suspend fun stored(): List<MenstruationRecord> = historyRepository.records.first()
 
     // smooth-ui S2: every month the calendar can show, the whole years of the "Año" view included, is ready.

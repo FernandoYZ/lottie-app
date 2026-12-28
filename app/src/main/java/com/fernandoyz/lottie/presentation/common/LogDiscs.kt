@@ -101,10 +101,6 @@ private fun Disc(content: @Composable () -> Unit) {
     ) { content() }
 }
 
-/** One disc for the calendar's one-line legend. */
-@Composable
-internal fun LogDiscSample() = Disc { DiscIcon(R.drawable.ic_log_symptoms, covered = false) }
-
 internal val LOG_DISC_SIZE = 16.dp
 private const val MAX_DISCS = 3
 private val DISC_OVERLAP = 6.dp

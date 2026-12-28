@@ -65,6 +65,8 @@ data class CalendarUiState(
     val logs: Map<LocalDate, DailyLog> = emptyMap(),
     /** contraception-calendar: what is due and what was logged as done, by date. */
     val contraceptionMarks: Map<LocalDate, ContraceptionMark> = emptyMap(),
+    /** contraception S4: the method suppresses ovulation, so the legend leaves its marks out and says why. */
+    val ovulationHidden: Boolean = false,
     /** Taps edit menstruations only in edit mode (CALENDAR_VIEW §2). */
     val isEditing: Boolean = false,
     /** Every calendar month, computed once per data change off the main thread (smooth-ui S2). */
@@ -142,6 +144,7 @@ class CalendarViewModel(
                             manualPeriodDays = adjustments.periodDays,
                             logs = logs,
                             contraceptionMarks = contraceptionMarks,
+                            ovulationHidden = contraception.method.suppressesOvulation,
                         )
                     }
                     apply

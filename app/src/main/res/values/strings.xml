@@ -212,6 +212,8 @@
     <string name="calendar_legend_short_fertile">Fértil</string>
     <string name="calendar_legend_short_ovulation">Ovulación</string>
     <string name="calendar_legend_short_logs">Registros</string>
+    <string name="calendar_legend_sex">Sexo</string>
+    <string name="calendar_legend_logs">Otros registros del día</string>
     <string name="calendar_day_today">Hoy, %1$s</string>
     <string name="action_close">Cerrar</string>
     <string name="calendar_previous_month">Mes anterior</string>

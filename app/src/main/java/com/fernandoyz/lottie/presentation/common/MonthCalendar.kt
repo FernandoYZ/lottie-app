@@ -70,10 +70,10 @@ import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.ui.theme.Plum
 import kotlin.math.roundToInt
 import com.fernandoyz.lottie.domain.ContraceptionMark
-import com.fernandoyz.lottie.presentation.dailylog.titleRes
-import com.fernandoyz.lottie.domain.LogCategory
 import com.fernandoyz.lottie.domain.CyclePhase
 import com.fernandoyz.lottie.domain.DayMark
+import com.fernandoyz.lottie.domain.DaySymbol
+import com.fernandoyz.lottie.domain.daySymbol
 import com.fernandoyz.lottie.domain.loggedCategories
 import com.fernandoyz.lottie.domain.model.DailyLog
 import com.fernandoyz.lottie.presentation.calendar.nameRes
@@ -230,7 +230,7 @@ fun WeekStrip(
                             },
                             onLongClick = onDayLongClick?.let { { it(date) } },
                             isSelected = if (selectable) date == (selectedDay ?: today) else null,
-                            discs = { LogDiscs(logs[date]) },
+                            underDay = { LogDiscs(logs[date]) },
                             hasLog = logs[date]?.loggedCategories(LocalHideSexualContent.current)?.isNotEmpty() == true,
                         )
                     }
@@ -300,7 +300,7 @@ internal fun MonthGrid(
                             val contraception = contraceptionMarks[date]
                             // Its own chip already shows a contraceptive logged as done.
                             val log = logs[date]?.let { if (contraception == ContraceptionMark.Done) it.copy(contraception = false) else it }
-                            val hasLog = log?.loggedCategories(hideSexualContent)?.isNotEmpty() == true
+                            val symbol = log?.daySymbol(hideSexualContent)
                             DayCell(
                                 date = date,
                                 mark = marks[date],
@@ -311,8 +311,8 @@ internal fun MonthGrid(
                                 onClick = onDayClick?.let { click -> { click(date) } },
                                 onLongClick = onDayLongClick?.let { longClick -> { longClick(date) } },
                                 contraception = contraception,
-                                hasLog = hasLog,
-                                discs = { LogDiscs(log) },
+                                hasLog = symbol != null,
+                                underDay = { symbol?.let { DaySymbolMark(it) } },
                             )
                             // On the circle's upper right edge, outside the cell, which clips its content.
                             contraception?.let { ContraceptionBadge(it, Modifier.align(Alignment.TopCenter).offset(x = 14.dp, y = (-3).dp)) }
@@ -346,8 +346,8 @@ private fun DayCell(
     /** contraception-calendar: only described here; the grid draws its chip. */
     contraception: ContraceptionMark? = null,
     hasLog: Boolean = false,
-    /** week-discs: shown under the day's circle; the whole column is the button. */
-    discs: @Composable () -> Unit,
+    /** Shown under the day's circle: Home's discs or the month's symbol. The whole column is the button. */
+    underDay: @Composable () -> Unit,
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val markDescription = when (mark) {
@@ -445,7 +445,7 @@ private fun DayCell(
                 }
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter)) { discs() }
+        Box(Modifier.align(Alignment.BottomCenter)) { underDay() }
     }
 }
 
@@ -475,19 +475,22 @@ private fun LegendIcon(@DrawableRes icon: Int, tint: Color) {
 
 private fun Modifier.dayMark(mark: DayMark?, primary: Color, primaryContainer: Color): Modifier = when (mark) {
     DayMark.Registered -> background(primary, CircleShape)
-    DayMark.Upcoming -> background(primaryContainer, CircleShape).border(2.dp, primary, CircleShape)
-    DayMark.Estimated -> border(2.dp, primary, CircleShape)
+    DayMark.Upcoming -> background(primaryContainer, CircleShape).dashedCircle(primary, 1.5.dp)
+    DayMark.Estimated -> dashedCircle(primary, 1.5.dp)
     null -> this
 }
 
-/** calendar-redesign: the legend as one short line of samples; [onClick] opens the full legend. */
+/**
+ * calendar-redesign: the legend as one short line of samples; [onClick] opens the full legend.
+ * With [ovulationHidden] the calendar has no fertile or ovulation days, so their samples go too.
+ */
 @Composable
-fun CalendarLegendLine(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun CalendarLegendLine(onClick: () -> Unit, modifier: Modifier = Modifier, ovulationHidden: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val label = stringResource(R.string.calendar_legend_action)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
@@ -501,10 +504,15 @@ fun CalendarLegendLine(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .padding(horizontal = 4.dp, vertical = 6.dp),
     ) {
         LegendSample(stringResource(R.string.calendar_legend_short_period)) { Box(Modifier.size(8.dp).background(colors.primary, CircleShape)) }
-        LegendSample(stringResource(R.string.calendar_legend_short_estimated)) { Box(Modifier.size(8.dp).border(1.5.dp, colors.primary, CircleShape)) }
-        LegendSample(stringResource(R.string.calendar_legend_short_fertile)) { Box(Modifier.size(8.dp).background(colors.tertiaryContainer, CircleShape).border(1.dp, colors.tertiary, CircleShape)) }
-        LegendSample(stringResource(R.string.calendar_legend_short_ovulation)) { Icon(painterResource(R.drawable.ic_day_ovulation), null, tint = colors.ovulationDot, modifier = Modifier.size(10.dp)) }
-        LegendSample(stringResource(R.string.calendar_legend_short_logs)) { LogDiscSample() }
+        LegendSample(stringResource(R.string.calendar_legend_short_estimated)) { Box(Modifier.size(10.dp).dashedCircle(colors.primary, 1.5.dp)) }
+        if (!ovulationHidden) {
+            LegendSample(stringResource(R.string.calendar_legend_short_fertile)) { Box(Modifier.size(8.dp).background(colors.tertiaryContainer, CircleShape).border(1.dp, colors.tertiary, CircleShape)) }
+            LegendSample(stringResource(R.string.calendar_legend_short_ovulation)) { Icon(painterResource(R.drawable.ic_day_ovulation), null, tint = colors.ovulationDot, modifier = Modifier.size(10.dp)) }
+        }
+        if (!LocalHideSexualContent.current) {
+            LegendSample(stringResource(R.string.calendar_legend_sex)) { Icon(painterResource(R.drawable.ic_day_sex), null, tint = colors.loggedDot, modifier = Modifier.size(10.dp)) }
+        }
+        LegendSample(stringResource(R.string.calendar_legend_short_logs)) { Box(Modifier.size(5.dp).background(colors.secondary, CircleShape)) }
     }
 }
 
@@ -516,38 +524,58 @@ private fun LegendSample(text: String, sample: @Composable () -> Unit) {
     }
 }
 
-/** Legend for the marks the calendar can show. */
+/** Legend for the marks the calendar can show; with [ovulationHidden], why the phases and the ovulation are missing. */
 @Composable
-fun CalendarLegend(modifier: Modifier = Modifier, showEstimated: Boolean = true, contraceptionMarks: Collection<ContraceptionMark> = emptyList(), logs: Collection<DailyLog> = emptyList()) {
+fun CalendarLegend(
+    modifier: Modifier = Modifier,
+    showEstimated: Boolean = true,
+    contraceptionMarks: Collection<ContraceptionMark> = emptyList(),
+    logs: Collection<DailyLog> = emptyList(),
+    ovulationHidden: Boolean = false,
+) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         LegendRow(mark = DayMark.Registered, label = stringResource(R.string.calendar_legend_registered))
         LegendRow(mark = DayMark.Upcoming, label = stringResource(R.string.calendar_legend_upcoming))
         if (showEstimated) {
             LegendRow(mark = DayMark.Estimated, label = stringResource(R.string.calendar_legend_estimated))
-            PhaseLegendRow(CyclePhase.Follicular, stringResource(R.string.calendar_legend_follicular))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LegendIcon(R.drawable.ic_day_ovulation, MaterialTheme.colorScheme.ovulationDot)
-                Text(text = stringResource(R.string.calendar_legend_ovulation), style = MaterialTheme.typography.bodyMedium)
-            }
-            PhaseLegendRow(CyclePhase.Luteal, stringResource(R.string.calendar_legend_luteal))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(modifier = Modifier.size(18.dp).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape))
-                Text(text = stringResource(R.string.calendar_legend_fertile), style = MaterialTheme.typography.bodyMedium)
-            }
-            // One row per kind of entry this calendar has; sex is left out while sexual content is hidden.
-            val hideSexualContent = LocalHideSexualContent.current
-            val logged = remember(logs, hideSexualContent) { logs.flatMapTo(mutableSetOf()) { it.loggedCategories(hideSexualContent) } }
-            LogCategory.entries.filter { it in logged }.forEach { category ->
+            if (!ovulationHidden) {
+                PhaseLegendRow(CyclePhase.Follicular, stringResource(R.string.calendar_legend_follicular))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LegendIcon(category.iconRes(), MaterialTheme.colorScheme.loggedDot)
-                    Text(text = stringResource(category.titleRes()), style = MaterialTheme.typography.bodyMedium)
+                    LegendIcon(R.drawable.ic_day_ovulation, MaterialTheme.colorScheme.ovulationDot)
+                    Text(text = stringResource(R.string.calendar_legend_ovulation), style = MaterialTheme.typography.bodyMedium)
+                }
+                PhaseLegendRow(CyclePhase.Luteal, stringResource(R.string.calendar_legend_luteal))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(modifier = Modifier.size(18.dp).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape))
+                    Text(text = stringResource(R.string.calendar_legend_fertile), style = MaterialTheme.typography.bodyMedium)
                 }
             }
+            // Only the symbols this calendar shows; there is no heart while sexual content is hidden.
+            val hideSexualContent = LocalHideSexualContent.current
+            val symbols = remember(logs, hideSexualContent) { logs.mapNotNullTo(mutableSetOf()) { it.daySymbol(hideSexualContent) } }
+            if (DaySymbol.Heart in symbols) SymbolLegendRow(DaySymbol.Heart, stringResource(R.string.calendar_legend_sex))
+            if (DaySymbol.Dot in symbols) SymbolLegendRow(DaySymbol.Dot, stringResource(R.string.calendar_legend_logs))
             // contraception-calendar: only the marks this calendar has.
             contraceptionMarks.firstOrNull { it is ContraceptionMark.Due }?.let { ContraceptionLegendRow(it, R.string.calendar_legend_contraception_due) }
             contraceptionMarks.firstOrNull { it is ContraceptionMark.Overdue }?.let { ContraceptionLegendRow(it, R.string.calendar_legend_contraception_overdue) }
             contraceptionMarks.firstOrNull { it is ContraceptionMark.Done }?.let { ContraceptionLegendRow(it, R.string.contraception_mark_done) }
+            if (ovulationHidden) {
+                Text(
+                    text = stringResource(R.string.contraception_ovulation_hidden),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun SymbolLegendRow(symbol: DaySymbol, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) { DaySymbolMark(symbol) }
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

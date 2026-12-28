@@ -1,6 +1,7 @@
 package com.fernandoyz.lottie.presentation
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -13,9 +14,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.fernandoyz.lottie.R
 import com.fernandoyz.lottie.domain.PeriodEstimation
+import com.fernandoyz.lottie.domain.model.DailyLog
+import com.fernandoyz.lottie.domain.model.SexActivity
 import com.fernandoyz.lottie.domain.model.MenstruationRecord
 import com.fernandoyz.lottie.presentation.calendar.CalendarScreen
 import com.fernandoyz.lottie.presentation.calendar.CalendarUiState
+import com.fernandoyz.lottie.presentation.common.CalendarLegend
+import com.fernandoyz.lottie.presentation.common.LocalHideSexualContent
 import com.fernandoyz.lottie.ui.theme.LottieTheme
 import org.junit.Rule
 import org.junit.Test
@@ -80,5 +85,68 @@ class CalendarMonthYearScreenTest {
 
         composeRule.onNodeWithText("Marzo de 2026").assertExists()
         composeRule.onNodeWithText(text(R.string.calendar_edit)).assertExists()
+    }
+
+    /** calendar-one-symbol: the full legend names only the symbols on screen, and never sex while it is hidden. */
+    private fun setLegend(hideSexualContent: Boolean) {
+        val logs = listOf(
+            DailyLog(LocalDate.of(2026, 6, 3), sex = setOf(SexActivity.Protected), note = "x"),
+            DailyLog(LocalDate.of(2026, 6, 4), note = "x"),
+        )
+        composeRule.setContent {
+            LottieTheme {
+                CompositionLocalProvider(LocalHideSexualContent provides hideSexualContent) { CalendarLegend(logs = logs) }
+            }
+        }
+    }
+
+    @Test
+    fun theLegendNamesTheHeartAndTheDot() {
+        setLegend(hideSexualContent = false)
+
+        composeRule.onNodeWithText(text(R.string.calendar_legend_sex)).assertExists()
+        composeRule.onNodeWithText(text(R.string.calendar_legend_logs)).assertExists()
+    }
+
+    @Test
+    fun theLegendLeavesSexOutWhileItIsHidden() {
+        setLegend(hideSexualContent = true)
+
+        composeRule.onNodeWithText(text(R.string.calendar_legend_sex)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.calendar_legend_logs)).assertExists()
+    }
+
+    private val ovulationMarks = listOf(
+        R.string.calendar_legend_follicular, R.string.calendar_legend_ovulation, R.string.calendar_legend_luteal, R.string.calendar_legend_fertile,
+    )
+
+    private fun openLegend(ovulationHidden: Boolean) {
+        composeRule.setContent {
+            LottieTheme {
+                CalendarScreen(
+                    uiState = CalendarUiState(today = today, isLoading = false, records = records, ovulationHidden = ovulationHidden),
+                    onMonthChanged = {}, onDayTapped = {}, onDayLongPressed = {}, onDismissDayDetail = {},
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription(text(R.string.calendar_legend_action)).performClick()
+    }
+
+    /** calendar-one-symbol: with a hormonal method the legend says why there is no ovulation instead of listing it. */
+    @Test
+    fun theLegendExplainsWhyTheOvulationIsHidden() {
+        openLegend(ovulationHidden = true)
+
+        composeRule.onNodeWithText(text(R.string.contraception_ovulation_hidden)).assertExists()
+        composeRule.onNodeWithText(text(R.string.calendar_legend_estimated)).assertExists()
+        ovulationMarks.forEach { composeRule.onNodeWithText(text(it)).assertDoesNotExist() }
+    }
+
+    @Test
+    fun theLegendListsTheOvulationWithoutAHormonalMethod() {
+        openLegend(ovulationHidden = false)
+
+        composeRule.onNodeWithText(text(R.string.contraception_ovulation_hidden)).assertDoesNotExist()
+        ovulationMarks.forEach { composeRule.onNodeWithText(text(it)).assertExists() }
     }
 }

@@ -255,7 +255,7 @@ fun CalendarScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             // One compact line; tapping it opens the full legend.
-            CalendarLegendLine(onClick = { showLegend = true })
+            CalendarLegendLine(onClick = { showLegend = true }, ovulationHidden = uiState.ovulationHidden)
         }
         if (uiState.isEditing) {
             Row(
@@ -333,7 +333,13 @@ fun CalendarScreen(
             LottieAlertDialog(
                 onDismissRequest = { showLegend = false },
                 title = { Text(stringResource(R.string.calendar_legend_title)) },
-                text = { CalendarLegend(contraceptionMarks = uiState.contraceptionMarks.values, logs = uiState.logs.values) },
+                text = {
+                    CalendarLegend(
+                        contraceptionMarks = uiState.contraceptionMarks.values,
+                        logs = uiState.logs.values,
+                        ovulationHidden = uiState.ovulationHidden,
+                    )
+                },
                 confirmButton = { TextButton(onClick = { showLegend = false }) { Text(stringResource(R.string.action_close)) } },
             )
         }
